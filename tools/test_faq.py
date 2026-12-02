@@ -1,9 +1,13 @@
-import sys, logging
+import logging
+import os
+import sys
 from pathlib import Path
-sys.path.insert(0, str(Path.home() / "zse-avatar/LiveTalking"))
+
+ZSE_HOME = Path(os.environ.get("ZSE_HOME", Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(ZSE_HOME / "LiveTalking"))
 logging.disable(logging.INFO)
-import numpy as np
-from zse import faq, rag
+import numpy as np  # noqa: E402
+from zse import faq, rag  # noqa: E402
 faq.load()
 SHOULD = [("no a co to za szkoła, jakie macie profile", "kierunki"), ("jakie są u was zawody", "kierunki"),
           ("kto to był ten Staszic", "staszic"), ("czemu szkoła nosi imię Staszica", "staszic"),

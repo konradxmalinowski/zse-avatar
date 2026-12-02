@@ -1,7 +1,7 @@
 # Builds the app image and publishes it to GitHub Container Registry on every change that affects it.
 #   ghcr.io/<owner>/zse-avatar:latest      newest main
 #   ghcr.io/<owner>/zse-avatar:sha-<short>  exact commit (for rollback)
-# Public image – pull without logging in: docker pull ghcr.io/<owner>/zse-avatar:latest
+# Public image: pull without logging in: docker pull ghcr.io/<owner>/zse-avatar:latest
 name: Docker image
 
 on:
@@ -61,7 +61,7 @@ jobs:
             type=sha,prefix=sha-
           labels: |
             org.opencontainers.image.title=zse-avatar
-            org.opencontainers.image.description=Wirtualny ambasador ZSE – lokalny awatar AI (PL)
+            org.opencontainers.image.description=Wirtualny ambasador ZSE, lokalny awatar AI (PL)
 
       - uses: docker/build-push-action@v6
         with:
