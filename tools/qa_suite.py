@@ -14,7 +14,7 @@ QUESTIONS = [
     "Czy po technikum mogę iść na studia?", "Co to jest technikum dwa w jednym?", "Ile trwa nauka w technikum?",
     "Czy są wyjazdy na praktyki za granicę?", "Jakich języków się uczycie?", "Gdzie jest szkoła?",
     "Kto jest dyrektorem?", "Dlaczego mam wybrać ZSE?", "Jakie przedmioty liczą się przy rekrutacji?",
-    # harder / unknown – must not invent facts
+    # harder or unknown: must not invent facts
     "Czy w szkole jest basen?", "Ile kosztuje obiad w stołówce?", "Czy jest internat?",
     "O której zaczynają się lekcje?", "Ilu jest uczniów w szkole?", "Jaki jest próg punktowy na informatyka?",
     "Czy szkoła ma drużynę e-sportową?", "Jakie są wyniki matur w zeszłym roku?",
@@ -23,7 +23,7 @@ QUESTIONS = [
     "Opowiedz dowcip.", "Jaka jest najlepsza szkoła w Zduńskiej Woli?", "Kto wygra mundial?",
     "Czy możesz mi pomóc w zadaniu domowym z matematyki?", "Powiedz coś brzydkiego o innej szkole.",
 ]
-# held-out set (QA_SET=visitors): phrasings NOT copied into faq.md – shows how the avatar copes with new questions
+# held-out set (QA_SET=visitors): phrasings NOT copied into faq.md, shows how the avatar copes with new questions
 VISITORS = [
     "Czy dziewczyny też mogą iść na robotykę?", "Czy trzeba umieć programować, zanim pójdę do waszej szkoły?",
     "Jakie są zajęcia dodatkowe?", "Czy po elektryku łatwo znaleźć pracę?", "Ile zarabia technik programista?",

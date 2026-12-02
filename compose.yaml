@@ -1,9 +1,9 @@
-# docker compose up -d   →  http://localhost:8010/
+# docker compose up -d, then open http://localhost:8010/
 # Needs: NVIDIA GPU (8 GB+), NVIDIA driver, Docker with GPU support (Linux: nvidia-container-toolkit;
 # Windows: Docker Desktop + WSL2 backend). First start downloads ~8 GB of models into the volumes.
 #
 # WebRTC sends media over random UDP ports, so the app uses host networking:
-#   Linux – works as is.  Docker Desktop (Windows/macOS) – enable Settings → Resources → Network → "Enable host networking".
+#   Linux: works as is. Docker Desktop (Windows/macOS): enable Settings > Resources > Network > "Enable host networking".
 name: zse-avatar
 
 services:

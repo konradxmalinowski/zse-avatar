@@ -63,7 +63,7 @@ async def main():
 
         await ask("Jakie kierunki mogę wybrać w waszej szkole?", label="T1 FAQ")
         await ask("Czy w technikum uczycie języka niemieckiego?", label="T2 LLM+RAG")
-        # T3: press while the avatar is talking -> must interrupt immediately
+        # T3: press while the avatar is talking, must interrupt immediately
         print("\n== T3 interrupt by pressing")
         await ws.send_str(json.dumps({"type": "text", "text": "Opowiedz dokładnie o patronie szkoły."}))
         mark["t"] = time.perf_counter()

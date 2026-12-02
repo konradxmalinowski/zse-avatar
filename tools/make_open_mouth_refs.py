@@ -3,9 +3,9 @@
 wav2lip gets two inputs per frame: the face with the lower half masked, and a *reference* face. It largely copies
 the mouth state of the reference, so an avatar recorded with closed lips articulates timidly. This tool re-renders
 every avatar frame with parted lips (LivePortrait lip retargeting, same head pose) and stores 256x256 crops in
-<avatar>/ref_imgs – LiveTalking (patched wav2lip_avatar.py) then uses them as the reference input.
+<avatar>/ref_imgs. LiveTalking (patched wav2lip_avatar.py) then uses them as the reference input.
 
-Run with the LivePortrait venv (stop the avatar server first – GPU memory):
+Run with the LivePortrait venv (stop the avatar server first, it holds the GPU memory):
   cd LivePortrait && source .venv/bin/activate
   python ../tools/make_open_mouth_refs.py zse_kuba3 0.32
 Lip ratio: 0.22 = slightly parted, 0.32 = clearly open (chosen), 0.5 = exaggerated.

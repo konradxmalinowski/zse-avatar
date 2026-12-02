@@ -24,7 +24,7 @@ fi
 
 # Ollama must be up. The model is preloaded only after the app has taken its GPU memory (Whisper, wav2lip),
 # so Ollama fits into what is left (on 6 GB cards it may keep a few layers on the CPU instead of running out of memory).
-# Same num_ctx as the app's requests – a different value would make Ollama reload the model on the first question.
+# Same num_ctx as the app's requests: a different value makes Ollama reload the model on the first question.
 for i in $(seq 30); do curl -sf "$OLLAMA_URL/api/version" >/dev/null && break; sleep 1; done
 curl -sf "$OLLAMA_URL/api/version" >/dev/null || { echo "Ollama nie odpowiada pod $OLLAMA_URL (sudo systemctl start ollama)"; exit 1; }
 curl -s "$OLLAMA_URL/api/generate" -d "{\"model\":\"$LLM_MODEL\",\"keep_alive\":0}" >/dev/null   # unload stale copy
@@ -52,7 +52,7 @@ else
     "${CMD[@]}" 2>&1 | tee -a "$ZSE_HOME/server.log"
     rc=${PIPESTATUS[0]}
     { [ -n "$STOP" ] || [ "$rc" = 0 ] || [ "$rc" = 130 ]; } && break
-    echo "$(date '+%F %T') [start.sh] serwer zakończył się błędem (kod $rc) – ponowne uruchomienie za 3 s" \
+    echo "$(date '+%F %T') [start.sh] serwer zakończył się błędem (kod $rc), ponowne uruchomienie za 3 s" \
       | tee -a "$ZSE_HOME/server.log"
     sleep 3
   done

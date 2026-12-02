@@ -20,7 +20,7 @@ if git diff --quiet; then
 elif git apply --reverse --check "$ZSE_HOME/patches/livetalking.patch" 2>/dev/null; then
   echo "patch already applied"
 else
-  echo "UWAGA: LiveTalking ma lokalne zmiany niezgodne z patches/livetalking.patch – sprawdź 'git diff' w $LT"; exit 1
+  echo "UWAGA: LiveTalking ma lokalne zmiany niezgodne z patches/livetalking.patch, sprawdź 'git diff' w $LT"; exit 1
 fi
 
 ln -sfn ../app/zse "$LT/zse"
