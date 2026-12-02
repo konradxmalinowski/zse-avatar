@@ -36,9 +36,20 @@ def _load_voice(name_or_path: str):
 _EMOJI = re.compile("[\U0001F000-\U0001FAFF☀-➿️]")
 
 
+# acronyms espeak reads as a word ("ZSE" -> "sse"); spelled the Polish way
+_ACRONYMS = {"ZSE": "zet es e", "UE": "u e", "PLC": "pe el ce", "IT": "aj ti", "CNC": "ce en ce",
+             "PDF": "pe de ef", "SMS": "es em es", "USB": "u es be"}
+_ACR = re.compile(r"\b(" + "|".join(_ACRONYMS) + r")\b")
+
+
 def clean_for_speech(text: str) -> str:
     text = _EMOJI.sub("", text)
-    text = re.sub(r"https?://\S+", "stronę internetową", text)
+    text = re.sub(r"https?://\S+|www\.\S+", "stronę internetową", text)
+    text = _ACR.sub(lambda m: _ACRONYMS[m.group(1)], text)
+    text = re.sub(r"(\d{4})\s?r\.", r"\1 roku", text)                    # 2019r. -> 2019 roku
+    text = re.sub(r"\bgodz\.\s?", "", text)                               # "od godz. 8" -> "od 8"
+    text = re.sub(r"\b(\d{1,2}):00\b", r"\1", text)                       # 8:00 -> 8
+    text = re.sub(r"\b(\d{1,2}):(\d{2})\b", r"\1 \2", text)               # 7:45 -> 7 45
     text = re.sub(r"[*_#`>|]+", "", text)
     text = text.replace("–", ",").replace("—", ",")
     return re.sub(r"\s+", " ", text).strip()

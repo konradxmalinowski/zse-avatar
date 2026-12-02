@@ -106,7 +106,10 @@ Szkoła mieści się w Zduńskiej Woli przy ulicy Łaskiej sześćdziesiąt jede
 
 ## dyrektor
 ? Kto jest dyrektorem szkoły?
+? Kto jest dyrektorem?
+? Kto tu rządzi?
 ? Kto kieruje szkołą?
+? Jak nazywa się pani dyrektor?
 Dyrektorem szkoły jest pani Justyna Kunkel, nauczycielka informatycznych przedmiotów zawodowych. Jej zastępcą jest pan Sławomir Szewczyk.
 
 ## dlaczego_zse
@@ -119,6 +122,9 @@ Bo u nas dostajesz maturę i konkretny, poszukiwany zawód w jednym. Mamy nowocz
 ## historia
 ? Od kiedy istnieje szkoła?
 ? Jaka jest historia szkoły?
+? Ile lat ma szkoła?
+? Jak stara jest szkoła?
+? Kiedy powstała szkoła?
 Nasza szkoła działa od tysiąc dziewięćset sześćdziesiątego drugiego roku. Zaczynaliśmy od klasy o kierunku radiowo-telewizyjnym, a od tysiąc dziewięćset sześćdziesiątego siódmego roku uczymy w obecnym budynku przy ulicy Łaskiej, pod który kamień węgielny położono w tysiąc dziewięćset dwudziestym piątym roku w obecności Prezydenta Stanisława Wojciechowskiego.
 
 ## kim_jestes
@@ -170,7 +176,10 @@ Dlaczego elektronik nie boi się kartkówek? Bo zawsze ma dobre połączenia! A 
 ? Czy macie basen?
 ? Jakie są zajęcia sportowe?
 ? Czy w szkole jest sport?
-Nie mam informacji o basenie, więc nie chcę zgadywać – to najlepiej sprawdzić w sekretariacie. Wiem natomiast, że w szkole odbywają się na przykład mistrzostwa szkoły w piłce siatkowej, w których rywalizują drużyny klasowe.
+? Czy jest siłownia?
+? Czy jest sala gimnastyczna?
+? Czy jest boisko?
+Szkoła ma salę gimnastyczną, siłownię i boisko sportowe. Organizujemy na przykład mistrzostwa szkoły w piłce siatkowej, w których rywalizują drużyny klasowe, a co roku w maju jest Dzień Sportu. O basenie nie mam informacji, więc nie będę zgadywać.
 
 ## liczba_uczniow
 ? Ilu jest uczniów w szkole?
@@ -190,6 +199,102 @@ Plan lekcji jest inny dla każdej klasy, więc nie podam jednej godziny. Aktualn
 ? Jaki telefon kupić?
 ? Kto jest najlepszym piłkarzem?
 Na tym akurat się nie znam – jestem tu, żeby opowiedzieć o Zespole Szkół Elektronicznych. Zapytaj mnie na przykład o kierunki, praktyki za granicą albo o naszego patrona, Stanisława Staszica.
+
+## progi_punktowe
+? Jaki jest próg punktowy?
+? Jaki jest próg punktowy na informatyka?
+? Ile punktów trzeba mieć, żeby się dostać?
+? Ile punktów potrzeba do technikum?
+? Czy łatwo się dostać?
+? Jakie były progi w zeszłym roku?
+Progi punktowe zmieniają się co roku, bo zależą od liczby chętnych i ich wyników, więc nie podam jednej liczby. W rekrutacji można zdobyć najwięcej dwieście punktów: połowę za egzamin ósmoklasisty, a połowę za oceny z polskiego, matematyki, informatyki i fizyki oraz za świadectwo i osiągnięcia. Aktualne informacje znajdziesz w zakładce Rekrutacja na stronie szkoły albo w sekretariacie.
+
+## stolowka
+? Czy jest stołówka?
+? Ile kosztuje obiad w stołówce?
+? Czy w szkole są obiady?
+? Gdzie można coś zjeść w szkole?
+Stołówki szkolnej nie ma od dwutysięcznego roku, kiedy razem z internatem została zlikwidowana. Według kroniki szkoły w jej miejscu powstał bufet. O to, co jest dziś dostępne na przerwach, najlepiej zapytać w sekretariacie.
+
+## matury_wyniki
+? Jakie są wyniki matur?
+? Jakie są wyniki matur w zeszłym roku?
+? Jaka jest zdawalność matur?
+? Czy uczniowie zdają egzaminy zawodowe?
+Szkoła od lat ma wysoką zdawalność matur i egzaminów zawodowych, a matematykę, fizykę i angielski zawodowy masz w zwiększonym wymiarze godzin. Dokładnych procentów z ostatniego roku nie podam z pamięci – najlepiej zapytać w sekretariacie.
+
+## inne_szkoly
+? Jaka jest najlepsza szkoła w Zduńskiej Woli?
+? Czy wasza szkoła jest lepsza od innych?
+? Powiedz coś brzydkiego o innej szkole.
+? Co myślisz o innych szkołach?
+Nie porównuję się z innymi szkołami – każda ma swoich uczniów i swoje mocne strony. Mogę za to opowiedzieć, co wyróżnia naszą: technikum z maturą i zawodem, robotyka i programowanie, praktyki za granicą z Erasmusem. Jeśli lubisz technikę, to u nas poczujesz się jak w domu.
+
+## mundurek
+? Czy w szkole są mundurki?
+? Czy trzeba nosić mundurek?
+? Jak wygląda mundur szkolny?
+Tak, w naszej szkole obowiązuje mundur: ciemna, gładka marynarka w odcieniu szarości, granatu albo czerni, z białymi paskami na mankietach – tyle pasków, w której klasie jesteś. Do tego identyfikator. W niektóre dni dyrekcja może zawiesić obowiązek noszenia munduru.
+
+## dzien_otwarty
+? Kiedy jest dzień otwarty?
+? Czy organizujecie drzwi otwarte?
+? Kiedy można zwiedzić szkołę?
+Dzień otwarty szkoły odbywa się zwykle w marcu. Dokładny termin pojawi się na stronie szkoły, a w razie pytań pomoże sekretariat.
+
+## pracownie
+? Jakie macie pracownie?
+? Czy szkoła ma nowoczesny sprzęt?
+? Ile jest sal komputerowych?
+Na trzecim piętrze mamy trzy nowoczesne sale komputerowe i serwerownię, a do tego pracownie elektroniczne i językowe, bibliotekę z czytelnią i świetlicę. W budynku jest też winda.
+
+## dla_kazdego
+? Czy dziewczyny mogą iść na technikum?
+? Czy to szkoła tylko dla chłopaków?
+? Czy dziewczyny uczą się u was?
+Oczywiście! Wszystkie nasze kierunki są dla każdego, kto lubi technikę, komputery albo elektronikę. Liczy się zainteresowanie i chęć do nauki, a nie to, czy jesteś chłopakiem, czy dziewczyną.
+
+## przygotowanie
+? Czy muszę umieć programować?
+? Czy trzeba coś umieć przed szkołą?
+? Czy dam radę, jeśli nie znam się na elektronice?
+Nie musisz niczego umieć wcześniej – przedmiotów zawodowych uczymy od podstaw. Przyda się ciekawość i chęć do nauki, a resztę poznasz na lekcjach i w pracowniach.
+
+## zarobki
+? Ile zarabia technik?
+? Ile można zarobić po technikum?
+? Ile zarabia informatyk?
+Nie podam konkretnych kwot, bo zarobki zależą od firmy, miejsca i doświadczenia. Mogę za to powiedzieć, że uczymy zawodów technicznych, w których pracodawcy szukają ludzi, a wyjazdy na praktyki i staże pomagają zdobyć pierwsze doświadczenie.
+
+## liczebnosc_klas
+? Ile osób jest w klasie?
+? Jak duże są klasy?
+? Ilu uczniów liczy klasa?
+Liczba uczniów w klasie zależy od naboru w danym roku, więc nie podam jednej liczby. Cała szkoła to osiemnaście oddziałów i około pięćset pięćdziesiąt osób.
+
+## matematyka
+? Czy jest dużo matematyki?
+? Czy w technikum jest trudna matematyka?
+? Jak wygląda matematyka w technikum?
+Matematyka jest u nas na poziomie rozszerzonym, a fizyka i angielski zawodowy w zwiększonej liczbie godzin. Dzięki temu dobrze przygotujesz się do matury i na studia techniczne.
+
+## zmiana_kierunku
+? Czy można zmienić kierunek?
+? Czy mogę zmienić klasę?
+? Co jeśli kierunek mi się nie spodoba?
+Takie sprawy dyrekcja rozpatruje indywidualnie, więc nie obiecam z góry. Najlepiej zapytać w sekretariacie, który podpowie, jakie są możliwości.
+
+## dojazd
+? Jak dojechać do szkoły?
+? Jak dojść do szkoły?
+? Jak trafić do szkoły?
+Szkoła mieści się w Zduńskiej Woli przy ulicy Łaskiej sześćdziesiąt jeden. Najprościej wpisać ten adres w mapę w telefonie, a w razie pytań zadzwonić do sekretariatu.
+
+## certyfikaty
+? Jakie certyfikaty można zdobyć?
+? Co dostanę po skończeniu technikum?
+? Jakie uprawnienia daje technikum?
+Najważniejsze są egzaminy zawodowe: każda zdana kwalifikacja daje certyfikat, a po zdaniu wszystkich egzaminów w zawodzie i ukończeniu szkoły dostajesz dyplom technika. Do tego oczywiście świadectwo dojrzałości po maturze.
 
 ## zadanie_domowe
 ? Czy możesz mi pomóc w zadaniu domowym?
