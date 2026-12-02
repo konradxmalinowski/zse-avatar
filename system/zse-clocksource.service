@@ -1,0 +1,12 @@
+[Unit]
+Description=ZSE avatar: use Hyper-V clocksource (stable media timing in WSL)
+DefaultDependencies=no
+Before=sysinit.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'echo hyperv_clocksource_tsc_page > /sys/devices/system/clocksource/clocksource0/current_clocksource'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target

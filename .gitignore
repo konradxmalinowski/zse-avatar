@@ -1,0 +1,29 @@
+# --- upstream checkout (recreated by scripts/setup.sh at the pinned commit + patches/livetalking.patch)
+/LiveTalking/
+/LivePortrait/
+
+# --- environments
+.venv/
+tts-venv/
+__pycache__/
+*.pyc
+
+# --- large / downloaded assets (models: HF/Ollama/Piper download; avatar + wav2lip: GitHub Release "assets-v1")
+/models/
+/downloads/
+/avatar_src/
+/assets/
+/data/
+*.pth
+*.onnx
+*.tar.gz
+
+# --- generated / private data
+# raw crawl of the school website (contains pages excluded from the index for privacy)
+/knowledge/raw/
+/eval/fleurs_pl/
+/tests_out/
+*.mp4
+*.wav
+*.log
+.env
