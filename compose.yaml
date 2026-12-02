@@ -1,7 +1,6 @@
 # docker compose up -d   →  http://localhost:8010/
 # Needs: NVIDIA GPU (8 GB+), NVIDIA driver, Docker with GPU support (Linux: nvidia-container-toolkit;
 # Windows: Docker Desktop + WSL2 backend). First start downloads ~8 GB of models into the volumes.
-# GH_TOKEN (in .env next to this file) = token with read access to this private repo (avatar + wav2lip release assets).
 #
 # WebRTC sends media over random UDP ports, so the app uses host networking:
 #   Linux – works as is.  Docker Desktop (Windows/macOS) – enable Settings → Resources → Network → "Enable host networking".
@@ -33,7 +32,6 @@ services:
     depends_on: [ollama]
     network_mode: host
     environment:
-      GH_TOKEN: ${GH_TOKEN:-}
       OLLAMA_URL: http://127.0.0.1:11434
       AVATAR_ID: ${AVATAR_ID:-zse_kuba3}
       LLM_MODEL: ${LLM_MODEL:-qwen3.5:4b}

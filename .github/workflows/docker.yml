@@ -1,7 +1,7 @@
 # Builds the app image and publishes it to GitHub Container Registry on every change that affects it.
 #   ghcr.io/<owner>/zse-avatar:latest      newest main
 #   ghcr.io/<owner>/zse-avatar:sha-<short>  exact commit (for rollback)
-# Pull (private package): echo <token with read:packages> | docker login ghcr.io -u <user> --password-stdin
+# Public image – pull without logging in: docker pull ghcr.io/<owner>/zse-avatar:latest
 name: Docker image
 
 on:

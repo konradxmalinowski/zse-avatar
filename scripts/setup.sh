@@ -25,7 +25,7 @@ fi
 step "Pakiety systemowe (sudo)"
 sudo apt-get update -qq
 sudo apt-get install -y -qq git curl ca-certificates python3-venv python3-dev build-essential ffmpeg \
-     tesseract-ocr tesseract-ocr-pol gh >/dev/null
+     tesseract-ocr tesseract-ocr-pol >/dev/null
 
 if [ -z "${SKIP_OLLAMA:-}" ]; then
   step "Ollama $OLLAMA_VERSION"
