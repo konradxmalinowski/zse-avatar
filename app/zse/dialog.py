@@ -28,6 +28,8 @@ _ANSWER_RULES = (
     "i poprawnie z własnej wiedzy, w dwóch zdaniach.\n"
     "3. Luźna rozmowa lub temat niezwiązany ze szkołą (żarty, sport, prośby o odrabianie lekcji, oceny innych szkół): "
     "odpowiedz jednym życzliwym zdaniem i zaproś do pytań o naszą szkołę. Nie oceniaj innych szkół.\n"
+    "Fragmenty oznaczone ARCHIWUM opisują przeszłość (dawne projekty, kursy) – nie przedstawiaj ich jako obecnej "
+    "oferty szkoły; jeśli wspominasz, powiedz, że tak było kiedyś. Nie podawaj adresów stron internetowych. "
     "Jedynym miejscem, do którego odsyłasz, jest sekretariat szkoły – nie wymyślaj działów ani osób. "
     "Nie zaczynaj od powitania. To szkoła średnia (technikum), więc mów o kierunkach kształcenia, nie o studiach.")
 
@@ -38,7 +40,7 @@ _REFUSAL = ("Nie mam pewnej informacji na ten temat, a nie chcę zgadywać. "
 
 
 _GREETING = re.compile(r"^\s*(cześć|hej|witaj|witam|dzień dobry)[!,.]*\s*", re.I)
-_META = re.compile(r"kontekst|dostarczon|materiał|w (mojej|naszej) bazie|moim dostępie|mojej wiedzy o szkole|"
+_META = re.compile(r"kontek(st|ś)|dostarczon|materiał|w (mojej|naszej) bazie|moim dostępie|mojej wiedzy o szkole|"
                    r"dostępnych (mi )?(danych|informacji|materiałach)|na podstawie (dostępnych|podanych)|"
                    r"skontaktować się z naszymi rodzicami|nazwy plików", re.I)
 

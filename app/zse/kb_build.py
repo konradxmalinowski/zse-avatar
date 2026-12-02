@@ -109,6 +109,10 @@ def crawl():
 
 _UP, _LO = "A-ZĄĆĘŁŃÓŚŹŻ", "a-ząćęłńóśźż"
 NAME_LIST = re.compile(rf"\b\d{{1,3}}[.)]?\s*\|?\s*[{_UP}][{_LO}]+(?:-[{_UP}][{_LO}]+)?\s+[{_UP}][{_LO}]+")
+# a whole line that is just "<nr> Surname Firstname" = an entry of a list of people; removed even when the rest of the
+# list was cut away into another chunk (a lone "9 Kowalski Jan" at a chunk boundary is still personal data)
+NAME_LINE = re.compile(rf"^[ \t|]*\d{{1,3}}[.)]?[ \t|]*[{_UP}][{_LO}]+(?:-[{_UP}][{_LO}]+)?[ \t]+[{_UP}][{_LO}]+"
+                       rf"(?:[ \t]+[{_UP}][{_LO}]+)?[ \t|]*$", re.M)
 COOKIE = re.compile(r"Używamy informacji zapisanych za pomocą plików cookies.*?(„Odrzuć”|\"Odrzuć\")", re.S)
 
 
@@ -260,7 +264,11 @@ def build_index():
     from sentence_transformers import SentenceTransformer
     docs = load_documents()
     seen_hash, chunks = set(), []
+    dropped = 0
     for d in docs:
+        if not d.get("pinned"):
+            d["text"], n = NAME_LINE.subn("", d["text"])
+            dropped += n
         pieces = [d["text"].strip()] if d.get("pinned") and len(d["text"]) < 2500 else chunk(d["text"])
         for c in pieces:
             if len(NAME_LIST.findall(c)) >= 6:   # numbered list of people (students) -> personal data
@@ -271,7 +279,7 @@ def build_index():
             seen_hash.add(h)
             chunks.append({"text": c, "title": d["title"], "url": d["url"], "date": d.get("date", ""),
                            "pinned": bool(d.get("pinned"))})
-    print(f"documents: {len(docs)}, chunks: {len(chunks)}")
+    print(f"documents: {len(docs)}, chunks: {len(chunks)}, removed person-list lines: {dropped}")
     import torch
     model = SentenceTransformer(C.RAG_EMBED_MODEL, device="cpu", model_kwargs={"dtype": torch.float32})
     t = time.perf_counter()

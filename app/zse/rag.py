@@ -25,6 +25,9 @@ ktora ktore ktory mi mnie może na nad nie o od po pod przez się sie są ta tak
 jestem jesteś proszę powiedz chciałbym chciałabym możesz moge mogę szkoła szkole szkoły szkołę waszej waszym wasza""".split())
 
 
+_YEAR = re.compile(r"\b(19[6-9]\d|20[0-4]\d)\b")
+
+
 def _stems(text):
     return {w[:5] for w in re.findall(r"\w+", text.lower()) if len(w) > 2 and w not in _STOP}
 
@@ -48,8 +51,23 @@ def warm_up():
         # old EU-project regulations talk about "rekrutacja" too, but are not about joining the school
         old_project = re.compile(r"W-PROJEKCIE|Regulamin_Projektu|REGULAMIN-STAZY|Instrukcja_rekrutacyjna|"
                                  r"Regulamin%20rekrutacji|Regulamin rekrutacji uczni", re.I)
+        # archive: page dates are unreliable (old pages get edited), so look at the years the text itself mentions.
+        # A chunk whose newest year is > 3 years ago (e.g. a 2019 EU project) describes the past, not today's offer.
+        # Years are collected per page (URL): the chunk listing a project's courses may not mention the year itself.
+        this_year = int(time.strftime("%Y"))
+        newest = {}
+        for c in _chunks:
+            yrs = [int(y) for y in _YEAR.findall(c["text"])]
+            if yrs:
+                newest[c["url"]] = max(newest.get(c["url"], 0), *yrs)
+        for c in _chunks:
+            y = newest.get(c["url"])
+            c["archive"] = (not c.get("pinned")) and y is not None and y < this_year - 3
+            c["newest_year"] = y
+        logger.info(f"[zse-rag] archive chunks (newest year < {this_year - 3}): {sum(c['archive'] for c in _chunks)}")
         _bias = np.array([(-1.0 if (c["text"].count("…") + c["text"].count(".....") * 5) > 20 else 0.0)
                           + (0.03 if c.get("pinned") else 0.0)
+                          + (-0.03 if c["archive"] else 0.0)
                           + (-0.04 if old_project.search(c["url"]) else 0.0) for c in _chunks], dtype=np.float32)
         import torch
         _model = SentenceTransformer(C.RAG_EMBED_MODEL, device="cpu", model_kwargs={"dtype": torch.float32})
@@ -106,7 +124,9 @@ def retrieve(query: str, prev_query: str = "", max_chars: int = MAX_CONTEXT_CHAR
     hits.sort(key=lambda h: (not h[1].get("pinned"), -h[0]))   # curated facts first
     parts, sources, total = [], [], 0
     for i, (s, c) in enumerate(hits, 1):
-        head = f"[{i}] {c['title']}" + (f" ({c['date']})" if c.get("date") else "")
+        head = f"[{i}] {c['title']}" + (f" ({c['date']})" if c.get("date") and not c.get("archive") else "")
+        if c.get("archive"):
+            head += f" [ARCHIWUM – dotyczy roku {c['newest_year']} lub wcześniej]"
         block = f"{head}\n{c['text']}"
         if total + len(block) > max_chars:
             break

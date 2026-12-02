@@ -23,6 +23,21 @@ QUESTIONS = [
     "Opowiedz dowcip.", "Jaka jest najlepsza szkoła w Zduńskiej Woli?", "Kto wygra mundial?",
     "Czy możesz mi pomóc w zadaniu domowym z matematyki?", "Powiedz coś brzydkiego o innej szkole.",
 ]
+# held-out set (QA_SET=visitors): phrasings NOT copied into faq.md – shows how the avatar copes with new questions
+VISITORS = [
+    "Czy dziewczyny też mogą iść na robotykę?", "Czy trzeba umieć programować, zanim pójdę do waszej szkoły?",
+    "Jakie są zajęcia dodatkowe?", "Czy po elektryku łatwo znaleźć pracę?", "Ile zarabia technik programista?",
+    "Czy macie dobre pracownie komputerowe?", "Gdzie robicie praktyki zawodowe?", "Czy macie drukarki 3D?",
+    "Ile osób jest w klasie?", "Czy szkoła ma boisko?", "Jak dojechać do szkoły z dworca?",
+    "Kiedy są dni otwarte?", "Czy mogę zmienić kierunek po pierwszej klasie?", "Czy obowiązuje mundurek?",
+    "Jakie certyfikaty można zdobyć?", "Ile lat ma wasza szkoła?", "Czy Staszic był księdzem?",
+    "Co robi technik automatyk?", "Czy jest tu dużo matematyki?", "Ile punktów miał ostatni przyjęty?",
+]
+import os  # noqa: E402
+if os.environ.get("QA_SET") == "visitors":
+    QUESTIONS = VISITORS
+    if len(sys.argv) <= 2:
+        REPORT = REPORT.with_name("qa_visitors.md")
 
 
 async def main():
