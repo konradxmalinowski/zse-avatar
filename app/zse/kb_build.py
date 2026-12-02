@@ -4,7 +4,7 @@
   python -m zse.kb_build index     # chunk raw + knowledge/docs/* and build the embedding index
   python -m zse.kb_build all
 
-Own documents (PDF, DOCX, TXT, MD) go to knowledge/docs/ (in the repo) — then run `index`.
+Own documents (PDF, DOCX, TXT, MD) go to knowledge/docs/ (in the repo), then run `index`.
 """
 import hashlib
 import json
@@ -33,8 +33,7 @@ SKIP = re.compile(r"/(wp-admin|wp-json|feed|comments|xmlrpc|tag|author|page/\d+)
 def _get(sess, url, **kw):
     for attempt in range(3):
         try:
-            r = sess.get(url, timeout=30, **kw)
-            return r
+            return sess.get(url, timeout=30, **kw)
         except requests.RequestException:
             time.sleep(2 * (attempt + 1))
     return None
@@ -83,7 +82,7 @@ def crawl():
         date = meta.date if meta and meta.date else ""
         if len(text) > 80:
             fn = RAW / (hashlib.md5(url.encode()).hexdigest() + ".json")
-            fn.write_text(json.dumps({"url": url, "title": title, "date": date, "text": text}, ensure_ascii=False))
+            fn.write_text(json.dumps({"url": url, "title": title, "date": date, "text": text}, ensure_ascii=False), encoding="utf-8")
         for href in re.findall(r'href="([^"]+)"', html):
             u = urljoin(url, href.replace("&#038;", "&"))
             if urlparse(u).netloc.endswith("zse-zdwola.pl"):
@@ -103,14 +102,13 @@ def crawl():
         time.sleep(DELAY)
         if r and r.status_code == 200 and r.content[:4] == b"%PDF":
             fn.write_bytes(r.content)
-            (pdir / (fn.stem + ".url")).write_text(u)
+            (pdir / (fn.stem + ".url")).write_text(u, encoding="utf-8")
             print(f"pdf {u}")
 
 
 _UP, _LO = "A-ZĄĆĘŁŃÓŚŹŻ", "a-ząćęłńóśźż"
 NAME_LIST = re.compile(rf"\b\d{{1,3}}[.)]?\s*\|?\s*[{_UP}][{_LO}]+(?:-[{_UP}][{_LO}]+)?\s+[{_UP}][{_LO}]+")
-# a whole line that is just "<nr> Surname Firstname" = an entry of a list of people; removed even when the rest of the
-# list was cut away into another chunk (a lone "9 Kowalski Jan" at a chunk boundary is still personal data)
+# A line that is only "<nr> Surname Firstname" is a list entry; removed even if the rest of the list sits in another chunk.
 NAME_LINE = re.compile(rf"^[ \t|]*\d{{1,3}}[.)]?[ \t|]*[{_UP}][{_LO}]+(?:-[{_UP}][{_LO}]+)?[ \t]+[{_UP}][{_LO}]+"
                        rf"(?:[ \t]+[{_UP}][{_LO}]+)?[ \t|]*$", re.M)
 COOKIE = re.compile(r"Używamy informacji zapisanych za pomocą plików cookies.*?(„Odrzuć”|\"Odrzuć\")", re.S)
@@ -125,7 +123,7 @@ def ocr_pages():
     sess = requests.Session()
     sess.headers["User-Agent"] = UA
     for f in sorted(RAW.glob("*.json")):
-        d = json.loads(f.read_text())
+        d = json.loads(f.read_text(encoding="utf-8"))
         body = COOKIE.sub("", d["text"]).strip()
         if len(body) > 300 or d.get("ocr"):
             continue
@@ -153,11 +151,10 @@ def ocr_pages():
         if texts:
             d["text"] = (body + "\n" + "\n\n".join(texts)).strip()
             d["ocr"] = True
-            f.write_text(json.dumps(d, ensure_ascii=False))
+            f.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
             print(f"OCR {d['title']}: {len(d['text'])} chars")
 
 
-# ------------------------------------------------------------------ index
 def _pdf_text(path):
     from pypdf import PdfReader
     try:
@@ -167,14 +164,14 @@ def _pdf_text(path):
         return ""
 
 
-# Not for the avatar: personal data (lists of students), procurement, military notices, blank forms.
+# Excluded from the knowledge base: student lists, procurement, military notices, blank forms.
 EXCLUDE = re.compile(r"lista-zakwalifikowanych|lista_|BZP-|Obwieszczenie|Zalacznik-nr-[12]-Wzor|Wzor-|"
                      r"formularz|deklaracj|kwalifikacja-wojskowa|nekrolog|lista_obecnosci|-lista/?$|"
                      r"wycieczka-pracownicza|Turcja_ZSE|oferta-pracy|dokumenty-dla-pracownika|fundusz-socjalny|zfz-|"
-                     # old EU-project rules: their 'rekrutacja do projektu' / bonus points confuse school admission
+                     # old EU-project rules: their project recruitment and bonus points confuse school admission
                      r"W-PROJEKCIE|Regulamin_Projektu|REGULAMIN-STAZY|Instrukcja_rekrutacyjna|"
                      r"Regulamin%20rekrutacji|Regulamin rekrutacji uczni|HARMONOGRAM-UDZIELANIA|harmonogram-udzielania", re.I)
-# content-based: tables of student names / ranking lists must never reach the avatar
+# Content-based: student name tables and ranking lists must never reach the avatar.
 PERSONAL = re.compile(r"imi[eę] (i )?nazwisko|lista (os[oó]b|uczni[oó]w|kandydat[oó]w) zakwalifikowanych|"
                       r"zdobyte punkty|lista rankingowa", re.I)
 
@@ -182,7 +179,7 @@ PERSONAL = re.compile(r"imi[eę] (i )?nazwisko|lista (os[oó]b|uczni[oó]w|kandy
 def load_documents():
     docs = []
     for f in sorted(RAW.glob("*.json")):
-        d = json.loads(f.read_text())
+        d = json.loads(f.read_text(encoding="utf-8"))
         if EXCLUDE.search(d["url"]):
             continue
         d["text"] = COOKIE.sub("", d["text"]).strip()
@@ -192,7 +189,7 @@ def load_documents():
         if len(d["text"]) > 60:
             docs.append(d)
     for f in sorted((RAW / "pdf").glob("*.pdf")):
-        url = (f.with_suffix(".url")).read_text().strip()
+        url = (f.with_suffix(".url")).read_text(encoding="utf-8").strip()
         if EXCLUDE.search(url):
             print(f"  excluded: {url}")
             continue
@@ -204,10 +201,10 @@ def load_documents():
             docs.append({"url": url, "title": Path(urlparse(url).path).stem.replace("_", " "), "date": "", "text": t})
         else:
             print(f"  skip (scan/no text): {url}")
-    # verified FAQ answers are also searchable (pinned) so the LLM sees them for paraphrased questions
+    # FAQ answers are indexed as pinned chunks so the LLM sees them for paraphrased questions
     faq_file = C.KB_DIR / "faq.md"
     if faq_file.exists():
-        for block in re.split(r"\n(?=## )", faq_file.read_text()):
+        for block in re.split(r"\n(?=## )", faq_file.read_text(encoding="utf-8")):
             lines = block.strip().splitlines()
             if not block.startswith("## ") or len(lines) < 2:
                 continue
@@ -222,14 +219,14 @@ def load_documents():
         if f.suffix.lower() == ".pdf":
             t = _pdf_text(f)
         elif f.suffix.lower() == ".md":   # one document per "## " section
-            for sec in re.split(r"\n(?=## )", f.read_text(errors="ignore")):
+            for sec in re.split(r"\n(?=## )", f.read_text(encoding="utf-8", errors="ignore")):
                 head = sec.splitlines()[0].lstrip("# ").strip() if sec.strip() else ""
                 if len(sec.strip()) > 60:
                     docs.append({"url": f"dokument: {f.name}", "title": head or f.stem, "date": "", "text": sec,
                                  "pinned": True})
             continue
         elif f.suffix.lower() == ".txt":
-            t = f.read_text(errors="ignore")
+            t = f.read_text(encoding="utf-8", errors="ignore")
         elif f.suffix.lower() == ".docx":
             import docx
             t = "\n".join(p.text for p in docx.Document(str(f)).paragraphs)
@@ -288,11 +285,11 @@ def build_index():
     print(f"embedded in {time.perf_counter()-t:.0f}s, dim={emb.shape[1]}")
     INDEX.mkdir(parents=True, exist_ok=True)
     np.save(INDEX / "emb.npy", emb.astype(np.float32))
-    with open(INDEX / "chunks.jsonl", "w") as f:
+    with open(INDEX / "chunks.jsonl", "w", encoding="utf-8") as f:
         for c in chunks:
             f.write(json.dumps(c, ensure_ascii=False) + "\n")
     (INDEX / "meta.json").write_text(json.dumps({"model": C.RAG_EMBED_MODEL, "built": time.strftime("%Y-%m-%d %H:%M"),
-                                                 "chunks": len(chunks), "documents": len(docs)}))
+                                                 "chunks": len(chunks), "documents": len(docs)}), encoding="utf-8")
     print(f"index saved to {INDEX}")
 
 

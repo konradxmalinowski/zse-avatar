@@ -16,7 +16,7 @@ _whisper = None
 _whisper_lock = threading.Lock()
 _vad_model = None
 
-# Typical Whisper hallucinations on silence/noise in Polish
+# Whisper hallucinations on silence or noise in Polish.
 _HALLUCINATIONS = re.compile(
     r"(napisy|subtitles|dzi[eę]kuj[eęi]\w* (za|wam|państwu|bardzo)|zapraszam na (kolejny|następny)|"
     r"^(dzi[eę]kuj[eę]( bardzo)?|aha|mhm|yhm|hmm+|eee+)[.!?]*$|"
@@ -33,7 +33,7 @@ def get_whisper():
                 from faster_whisper import WhisperModel
                 t = time.perf_counter()
                 _whisper = WhisperModel(C.WHISPER_MODEL, device=C.WHISPER_DEVICE, compute_type=C.WHISPER_COMPUTE)
-                # warm-up so the first real utterance is fast
+                # warm-up: the first real utterance would otherwise pay for CUDA init
                 list(_whisper.transcribe(np.zeros(SR, np.float32), language="pl")[0])
                 logger.info(f"[zse-asr] whisper {C.WHISPER_MODEL}/{C.WHISPER_COMPUTE} on {C.WHISPER_DEVICE} "
                             f"ready in {time.perf_counter()-t:.1f}s")
@@ -50,7 +50,7 @@ def get_vad_model():
 
 
 def is_echo(text: str, recent_avatar_text: str) -> bool:
-    """True when the recognized text is mostly the avatar's own words (speaker -> microphone leak)."""
+    """True when the text is mostly the avatar's own words (speaker leaking into the microphone)."""
     words = [w for w in re.findall(r"\w+", text.lower()) if len(w) > 2]
     if not words or not recent_avatar_text:
         return False
@@ -58,13 +58,13 @@ def is_echo(text: str, recent_avatar_text: str) -> bool:
     return sum(w in avatar for w in words) / len(words) >= 0.6
 
 
-_PROMPT_WORDS = set(re.findall(r"\w+", C.WHISPER_PROMPT.lower()))
+_PROMPT_STEMS = {w[:6] for w in re.findall(r"\w+", C.WHISPER_PROMPT.lower())}
 
 
 def _copies_prompt(text: str) -> bool:
-    """Whisper on noise often 'hears' its own initial prompt (e.g. 'Zespołu Szkół Elektronik...')."""
+    """On noise Whisper often 'hears' its own initial prompt (e.g. 'Zespołu Szkół Elektronik...')."""
     words = [w for w in re.findall(r"\w+", text.lower()) if len(w) > 2]
-    return bool(words) and len(words) <= 8 and sum(w[:6] in {p[:6] for p in _PROMPT_WORDS} for w in words) / len(words) >= 0.7
+    return bool(words) and len(words) <= 8 and sum(w[:6] in _PROMPT_STEMS for w in words) / len(words) >= 0.7
 
 
 def transcribe(audio: np.ndarray) -> str:
@@ -72,7 +72,7 @@ def transcribe(audio: np.ndarray) -> str:
     t = time.perf_counter()
     rms = float(np.sqrt(np.mean(audio ** 2))) if len(audio) else 0.0
     if rms < C.MIN_RMS:
-        logger.info(f"[zse-asr] too quiet (rms {rms:.4f}) – ignored")
+        logger.info(f"[zse-asr] too quiet (rms {rms:.4f}), ignored")
         return ""
     with _whisper_lock:
         dur = len(audio) / SR
@@ -80,7 +80,7 @@ def transcribe(audio: np.ndarray) -> str:
             audio, language="pl", beam_size=1, vad_filter=False,
             condition_on_previous_text=False, initial_prompt=C.WHISPER_PROMPT,
             no_speech_threshold=0.5, temperature=0.0,
-            max_new_tokens=int(12 + dur * 9))   # ~4 tokens/s of Polish speech, generous; stops repetition loops
+            max_new_tokens=int(12 + dur * 9))   # ~4 tokens/s of Polish speech; the cap also stops repetition loops
         segs = list(segments)
     kept = [s for s in segs if s.no_speech_prob < 0.5 and s.avg_logprob > -1.0]
     if len(kept) < len(segs):
@@ -88,7 +88,7 @@ def transcribe(audio: np.ndarray) -> str:
                     + "; ".join(f"{s.text.strip()!r} nsp={s.no_speech_prob:.2f} lp={s.avg_logprob:.2f}"
                                 for s in segs if s not in kept))
     text = " ".join(s.text.strip() for s in kept).strip()
-    # prompt leak at the start ("Pytania o szkołę, ..." – seen with large-v3-turbo on noise)
+    # large-v3-turbo on noise sometimes starts with the prompt itself ("Pytania o szkołę, ...")
     text = re.sub(r"^\s*pytania o szkoł\w*( ZSE)?( w Zduńskiej Woli)?[\s,:.]*", "", text, flags=re.I).strip()
     if text and _copies_prompt(text):
         logger.info(f"[zse-asr] dropped prompt echo: {text!r}")
@@ -96,7 +96,7 @@ def transcribe(audio: np.ndarray) -> str:
     if _HALLUCINATIONS.search(text) and len(text) < 60:
         logger.info(f"[zse-asr] dropped hallucination: {text!r}")
         text = ""
-    # repetition loop ("A, w A, w A, w ...") -> keep the first occurrence only
+    # repetition loop ("A, w A, w A, w ..."): keep the first occurrence
     m = re.match(r"^(.{6,}?)(?:[\s,.]*\1){2,}", text)
     if m:
         logger.info(f"[zse-asr] collapsed repetition loop: {text[:80]!r}")
@@ -128,7 +128,7 @@ class StreamingVAD:
         self.speech, self.in_speech, self.speech_samples, self.barge_sent = [], False, 0, 0
 
     def feed(self, audio: np.ndarray):
-        """Returns list of events: ('start',), ('barge',), ('utterance', np.ndarray)."""
+        """Returns events: ('start',), ('barge',), ('noise',), ('utterance', np.ndarray)."""
         events = []
         self.pending = np.concatenate([self.pending, audio])
         while len(self.pending) >= VAD_CHUNK:
@@ -143,7 +143,7 @@ class StreamingVAD:
             if self.in_speech:
                 self.speech.append(chunk)
                 self.speech_samples += VAD_CHUNK
-                # barge-in candidates at BARGE_IN_MS and again at ~1 s (second chance if the first was unclear)
+                # barge-in checks at BARGE_IN_MS and again at 1 s, in case the first was unclear
                 marks = (SR * C.BARGE_IN_MS // 1000, SR)
                 if self.barge_sent < len(marks) and self.speech_samples >= marks[self.barge_sent]:
                     self.barge_sent += 1
