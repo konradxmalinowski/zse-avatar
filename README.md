@@ -135,6 +135,17 @@ LiveTalking (app.py, aiohttp :8010)                                │
 | Przerwanie przyciskiem | < 0.05 s |
 | Płynność obrazu | stałe 25 fps |
 
+**Rozumienie mowy** (`tools/eval_asr_intent.py`, raport `eval/asr_intent.md`): 50 pytań × 3 obce głosy, czysto i
+w gwarze sali (inne rozmowy + szum). Miara: czy z mowy awatar wybiera tę samą odpowiedź co z wpisanego tekstu.
+
+| | czysto | gwar 10 dB | gwar 5 dB (głośna sala) |
+|---|---|---|---|
+| large-v3 (PC 8 GB) | 99 % | 95 % | 92 % |
+| large-v3-turbo (laptop 6 GB) | 99 % | 91 % | 86 % |
+
+Słownictwo szkolne w podpowiedzi dla Whispera (`WHISPER_PROMPT`) podniosło wynik w głośnej sali z 83 % do 92 %.
+Na sali mikrofon trzymać blisko ust (zestaw nagłowny lub mikrofon kierunkowy pomaga najbardziej).
+
 ## Poprawka systemowa: zegar WSL
 Na komputerze pokazowym zegar WSL oscylował (synchronizacja Hyper-V i NTP walczyły ze sobą): co ~32 s czas cofał się
 o ~2,3 s, a obraz i dźwięk zamierały. `scripts/install-wsl-fixes.sh` (wywoływany przez setup.sh w WSL):

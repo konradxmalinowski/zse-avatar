@@ -24,8 +24,12 @@ HISTORY_TURNS = _env("HISTORY_TURNS", 1)          # small model copies earlier a
 WHISPER_MODEL = _env("WHISPER_MODEL", "large-v3")   # FLEURS-pl: large-v3 WER 5.2% vs turbo 6.8%
 WHISPER_DEVICE = _env("WHISPER_DEVICE", "cuda")
 WHISPER_COMPUTE = _env("WHISPER_COMPUTE", "int8_float16")
-WHISPER_PROMPT = ("Pytania o szkołę: technik informatyk, programista, elektronik, automatyk, robotyk, "
-                  "rekrutacja, matura, egzamin zawodowy, praktyki, Erasmus, Staszic.")
+# vocabulary hint for Whisper: rare words it otherwise confuses in a noisy hall (internat -> "internet",
+# mundurek -> "on murek", ZSE -> "złotesę"); tested with tools/eval_asr_intent.py incl. noise-only clips
+WHISPER_PROMPT = _env("WHISPER_PROMPT", (
+    "Pytania o szkołę ZSE w Zduńskiej Woli: technikum, technik informatyk, programista, elektronik, automatyk, "
+    "robotyk, rekrutacja, matura, egzamin zawodowy, praktyki, Erasmus, Staszic, Dzień Patrona, internat, stołówka, "
+    "mundurek, dowcip."))
 
 # --- VAD / turn taking ---
 VAD_THRESHOLD = _env("VAD_THRESHOLD", 0.6)        # stricter than default 0.5 – fewer phantom "utterances"
