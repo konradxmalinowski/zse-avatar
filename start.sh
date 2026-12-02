@@ -44,5 +44,16 @@ if [ "$1" = "--bg" ]; then
 elif [ -n "$ZSE_DOCKER" ]; then
   exec "${CMD[@]}"
 else
-  "${CMD[@]}" 2>&1 | tee "$ZSE_HOME/server.log"
+  # all-day show: if the server ever crashes, start it again (Ctrl+C / closing the window stops for good)
+  : > "$ZSE_HOME/server.log"
+  STOP=
+  trap 'STOP=1' INT TERM HUP
+  while :; do
+    "${CMD[@]}" 2>&1 | tee -a "$ZSE_HOME/server.log"
+    rc=${PIPESTATUS[0]}
+    { [ -n "$STOP" ] || [ "$rc" = 0 ] || [ "$rc" = 130 ]; } && break
+    echo "$(date '+%F %T') [start.sh] serwer zakończył się błędem (kod $rc) – ponowne uruchomienie za 3 s" \
+      | tee -a "$ZSE_HOME/server.log"
+    sleep 3
+  done
 fi
