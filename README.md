@@ -7,16 +7,15 @@ bez płatnych API: rozpoznawanie mowy → baza wiedzy + model językowy → synt
 ## Szybki start na nowym komputerze
 
 Wymagania: Windows 11 lub Linux, karta NVIDIA ≥ 8 GB VRAM (testowane: RTX 5060 8 GB), aktualny sterownik NVIDIA,
-~30 GB wolnego miejsca, dostęp do tego (prywatnego) repozytorium.
+~30 GB wolnego miejsca. Konto GitHub nie jest potrzebne – repozytorium, pliki z Release i obraz są publiczne.
 
 ### Wariant A – Windows + WSL2 (zalecany, tak działa wersja pokazowa)
 1. Zainstaluj sterownik NVIDIA **w Windows** (w WSL nie instaluj sterownika linuksowego).
 2. PowerShell (admin): `wsl --install -d Ubuntu-24.04`, uruchom Ubuntu, utwórz użytkownika.
 3. W Ubuntu:
    ```bash
-   sudo apt update && sudo apt install -y gh git
-   gh auth login                                   # konto z dostępem do repo
-   gh repo clone konradxmalinowski/zse-avatar ~/zse-avatar
+   sudo apt update && sudo apt install -y git
+   git clone https://github.com/konradxmalinowski/zse-avatar ~/zse-avatar
    bash ~/zse-avatar/scripts/setup.sh              # ~20–40 min: pakiety, Ollama, PyTorch, modele, awatar
    ```
 4. Skopiuj `windows\Uruchom-awatara.cmd` na Pulpit (np. `cp ~/zse-avatar/windows/Uruchom-awatara.cmd /mnt/c/Users/$USER_WIN/Desktop/`)
@@ -42,8 +41,6 @@ Gotowy obraz jest budowany automatycznie przez GitHub Actions po każdej zmianie
 (`ghcr.io/konradxmalinowski/zse-avatar:latest`, oraz `:sha-<commit>` do cofnięcia wersji).
 ```bash
 git clone https://github.com/konradxmalinowski/zse-avatar && cd zse-avatar
-echo <token z read:packages> | docker login ghcr.io -u <użytkownik> --password-stdin   # pakiet jest prywatny
-echo "GH_TOKEN=<token z dostępem do repo>" > .env        # do pobrania awatara z Release
 docker compose pull && docker compose up -d            # pierwszy start pobiera ~8 GB modeli do wolumenów
 ```
 Aktualizacja: `git pull && docker compose pull && docker compose up -d`. Lokalne budowanie: `docker compose build`.
@@ -182,7 +179,7 @@ ma naturalnie zamknięte usta (oryginalne klatki). Awatar na pytanie „czy jest
 | Element | Licencja |
 |---|---|
 | LiveTalking | Apache 2.0; wymaga znaku LiveTalking w filmach publikowanych na platformach wideo |
-| model wav2lip256 | brak jasnej licencji; oryginalny Wav2Lip – tylko niekomercyjnie/badawczo (dlatego repo prywatne) |
+| model wav2lip256 | brak jasnej licencji; oryginalny Wav2Lip – tylko niekomercyjnie/badawczo (projekt jest niekomercyjny, szkolny) |
 | Piper (silnik) | GPL-3.0; głos pl_PL mc_speech – CC0 |
 | faster-whisper / Whisper, Silero VAD | MIT |
 | qwen3.5 | Apache 2.0 |
