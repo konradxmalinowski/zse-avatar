@@ -191,9 +191,15 @@ Dlatego od `zse_kuba3` referencją są te same klatki z ustami rozchylonymi prze
 wyraźnie się otwierają, widać zęby, a kształty zmieniają się z głoskami. W ciszy awatar ma naturalnie zamknięte usta
 (oryginalne klatki). Zapytany „czy jesteś prawdziwy?”, mówi, że jest AI.
 
-## Licencje do sprawdzenia przed publikacją
+## Licencje
+Kod i dokumentacja tego repozytorium: **MIT** (plik [LICENSE](LICENSE)). Licencja MIT nie obejmuje elementów
+poniżej ani treści w `knowledge/` i logo szkoły, które są własnością Zespołu Szkół Elektronicznych
+(zakres opisany na końcu pliku LICENSE).
+
 | Element | Licencja |
 |---|---|
+| patches/livetalking.patch | Apache 2.0 (zmiany w LiveTalking) |
+| knowledge/ (teksty ze strony szkoły, FAQ), logo ZSE | własność szkoły, tylko do promocji szkoły |
 | LiveTalking | Apache 2.0; wymaga znaku LiveTalking w filmach publikowanych na platformach wideo |
 | model wav2lip256 | brak jasnej licencji; oryginalny Wav2Lip tylko niekomercyjnie/badawczo (projekt jest niekomercyjny, szkolny) |
 | Piper (silnik) | GPL-3.0; głos pl_PL mc_speech: CC0 |
@@ -202,7 +208,6 @@ wyraźnie się otwierają, widać zęby, a kształty zmieniają się z głoskami
 | mmlw-retrieval-roberta-base | Apache 2.0 |
 | RealVisXL V5 (portret) | CreativeML OpenRAIL++-M |
 | LivePortrait | MIT; modele InsightFace tylko niekomercyjnie (użyte do przygotowania klatek) |
-| logo ZSE | własność szkoły |
 
 ## Wdrożenie na serwer (przyszłość)
 - Mikrofon poza localhost wymaga HTTPS: reverse proxy (Caddy/nginx) z certyfikatem, przekazujące WebSocket `/zse/ws`.
