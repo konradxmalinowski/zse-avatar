@@ -12,7 +12,7 @@ y1, y2, x1, x2 = np.median(np.array(coords), axis=0).astype(int)
 my1, my2 = y1 + int((y2 - y1) * 0.62), y2
 mx1, mx2 = x1 + int((x2 - x1) * 0.2), x2 - int((x2 - x1) * 0.2)
 cap = cv2.VideoCapture(video)
-# output frames may be downscaled (OUT_WIDTH) from the 832 px wide avatar frames -> scale the mouth box
+# output frames may be downscaled (OUT_WIDTH) from the 832 px wide avatar frames, so scale the mouth box
 fw = cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 832
 k = fw / 832.0
 my1, my2, mx1, mx2 = (int(v * k) for v in (my1, my2, mx1, mx2))

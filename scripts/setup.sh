@@ -1,6 +1,6 @@
 #!/bin/bash
 # One-shot install on Ubuntu 24.04 (WSL2 or native) with an NVIDIA GPU.
-# Prerequisite: NVIDIA driver installed (on Windows for WSL2 – never install a Linux driver inside WSL).
+# Prerequisite: NVIDIA driver installed (on Windows for WSL2; never install a Linux driver inside WSL).
 # Idempotent: safe to run again (skips what is already done).
 #
 #   bash scripts/setup.sh              full install
@@ -42,7 +42,7 @@ fi
 step "LiveTalking (upstream, przypięty commit) + nasze zmiany"
 bash scripts/link-livetalking.sh
 
-step "Środowisko Python (.venv) – PyTorch 2.9.1 cu128 + zależności"
+step "Środowisko Python (.venv): PyTorch 2.9.1 cu128 i zależności"
 [ -d .venv ] || python3 -m venv .venv
 source .venv/bin/activate
 pip install -q --upgrade pip
@@ -61,7 +61,7 @@ import os
 import subprocess
 vram = int(subprocess.run(["nvidia-smi", "--query-gpu=memory.total", "--format=csv,noheader,nounits"],
                           capture_output=True, text=True).stdout.split()[0])
-# start.sh picks large-v3-turbo on GPUs below 7.5 GB (6 GB laptops) – download the one that will be used
+# start.sh picks large-v3-turbo on GPUs below 7.5 GB (6 GB laptops), so download the one that will be used
 WhisperModel(os.environ.get("WHISPER_MODEL", "large-v3" if vram >= 7500 else "large-v3-turbo"),
              device="cpu", compute_type="int8")
 SentenceTransformer("sdadas/mmlw-retrieval-roberta-base")

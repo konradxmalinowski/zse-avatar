@@ -1,0 +1,17 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+extend-exclude = ["LiveTalking", "LivePortrait", "models", "downloads", "avatar_src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]
+# E501: a few long strings and URLs in the code; E701/E702/E741: compact one-letter style used in the scripts.
+# B007/B905: loop variables kept for readability, zip over equal-length lists.
+ignore = ["E501", "E701", "E702", "E741", "B007", "B905"]
+
+[tool.ruff.lint.per-file-ignores]
+"tools/*" = ["E401", "E402", "F401", "F841"]

@@ -1,8 +1,7 @@
-###############################################################################
-#  Piper TTS (local, CPU, ONNX) — Polish voices for the ZSE avatar.
-#  Voices: rhasspy/piper-voices (pl_PL darkman / mc_speech / gosia, all CC0).
-#  --REF_FILE = path to *.onnx voice (or bare voice name looked up in models/piper)
-###############################################################################
+"""Piper TTS (local, CPU, ONNX) with Polish voices from rhasspy/piper-voices (pl_PL darkman, mc_speech, gosia; CC0).
+
+REF_FILE is a path to a *.onnx voice, or a bare voice name looked up in models/piper.
+"""
 import os
 import re
 import time
@@ -36,7 +35,7 @@ def _load_voice(name_or_path: str):
 _EMOJI = re.compile("[\U0001F000-\U0001FAFF☀-➿️]")
 
 
-# acronyms espeak reads as a word ("ZSE" -> "sse"); spelled the Polish way
+# Acronyms espeak would read as a word ("ZSE" -> "sse"), spelled out in Polish.
 _ACRONYMS = {"ZSE": "zet es e", "UE": "u e", "PLC": "pe el ce", "IT": "aj ti", "CNC": "ce en ce",
              "PDF": "pe de ef", "SMS": "es em es", "USB": "u es be"}
 _ACR = re.compile(r"\b(" + "|".join(_ACRONYMS) + r")\b")
@@ -51,7 +50,7 @@ def clean_for_speech(text: str) -> str:
     text = re.sub(r"\b(\d{1,2}):00\b", r"\1", text)                       # 8:00 -> 8
     text = re.sub(r"\b(\d{1,2}):(\d{2})\b", r"\1 \2", text)               # 7:45 -> 7 45
     text = re.sub(r"[*_#`>|]+", "", text)
-    text = text.replace("–", ",").replace("—", ",")
+    text = text.replace("\u2013", ",").replace("\u2014", ",")
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -93,7 +92,7 @@ class PiperTTS(BaseTTS):
             pieces.append(chunk.audio_float_array)
         if not pieces:
             return
-        # 120 ms pause between sentences sounds more natural
+        # 120 ms of silence between sentences
         stream = np.concatenate([self._resample(np.concatenate(pieces)),
                                  np.zeros(int(0.12 * self.sample_rate), np.float32)])
         logger.info(f"[piper] {len(speech)} chars -> {len(stream)/self.sample_rate:.1f}s audio in {time.perf_counter()-t:.2f}s")

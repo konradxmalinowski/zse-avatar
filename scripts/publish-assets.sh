@@ -14,6 +14,6 @@ cp LiveTalking/models/wav2lip.pth downloads/wav2lip.pth
 cat assets.sha256
 gh release view "$TAG" -R "$REPO" >/dev/null 2>&1 || \
   gh release create "$TAG" -R "$REPO" --title "Assets v1 (avatar + wav2lip)" \
-     --notes "Large binary assets for scripts/fetch-assets.sh. Not for public redistribution (see README – licenses)."
+     --notes "Large binary assets for scripts/fetch-assets.sh. Not for public redistribution (see the licence section in README)."
 gh release upload "$TAG" -R "$REPO" --clobber downloads/wav2lip.pth downloads/$AV.tar.gz
 echo "uploaded. Commit assets.sha256."

@@ -1,4 +1,4 @@
-"""Retrieval over the school knowledge base (built by zse.kb_build). CPU only — no VRAM used."""
+"""Retrieval over the school knowledge base (built by zse.kb_build). CPU only, no VRAM."""
 import json
 import re
 import threading
@@ -10,7 +10,7 @@ from utils.logger import logger
 from . import config as C
 
 INDEX = C.KB_DIR / "index"
-MIN_SCORE = float(__import__("os").environ.get("RAG_MIN_SCORE", "0.80"))  # mmlw scores: relevant ~0.85+, unrelated ~0.70
+MIN_SCORE = C.RAG_MIN_SCORE
 MAX_CONTEXT_CHARS = 3600
 
 _lock = threading.Lock()
@@ -33,27 +33,25 @@ def _stems(text):
 
 
 def warm_up():
-    global _model, _emb, _chunks, _tokens
+    global _model, _emb, _chunks, _tokens, _bias
     with _lock:
         if _model is not None:
             return
         if not (INDEX / "emb.npy").exists():
-            logger.warning(f"[zse-rag] no index in {INDEX} — run: python -m zse.kb_build all")
+            logger.warning(f"[zse-rag] no index in {INDEX}, run: python -m zse.kb_build all")
             _model = False
             return
         from sentence_transformers import SentenceTransformer
         t = time.perf_counter()
         _emb = np.load(INDEX / "emb.npy")
-        _chunks = [json.loads(l) for l in open(INDEX / "chunks.jsonl")]
+        with open(INDEX / "chunks.jsonl", encoding="utf-8") as f:
+            _chunks = [json.loads(line) for line in f]
         _tokens = [_stems(c["title"] + " " + c["text"]) for c in _chunks]
-        # blank form templates ("……… / ......") are useless as answers
-        global _bias
-        # old EU-project regulations talk about "rekrutacja" too, but are not about joining the school
+        # Old EU-project regulations mention "rekrutacja" too but are not about joining the school.
         old_project = re.compile(r"W-PROJEKCIE|Regulamin_Projektu|REGULAMIN-STAZY|Instrukcja_rekrutacyjna|"
                                  r"Regulamin%20rekrutacji|Regulamin rekrutacji uczni", re.I)
-        # archive: page dates are unreliable (old pages get edited), so look at the years the text itself mentions.
-        # A chunk whose newest year is > 3 years ago (e.g. a 2019 EU project) describes the past, not today's offer.
-        # Years are collected per page (URL): the chunk listing a project's courses may not mention the year itself.
+        # Page dates are unreliable (old pages get edited), so use the years the text mentions, per page URL:
+        # a page whose newest year is over 3 years old (e.g. a 2019 EU project) describes the past.
         this_year = int(time.strftime("%Y"))
         newest = {}
         for c in _chunks:
@@ -65,6 +63,7 @@ def warm_up():
             c["archive"] = (not c.get("pinned")) and y is not None and y < this_year - 3
             c["newest_year"] = y
         logger.info(f"[zse-rag] archive chunks (newest year < {this_year - 3}): {sum(c['archive'] for c in _chunks)}")
+        # blank form templates -1.0, pinned +0.03, archive -0.03, old EU-project rules -0.04
         _bias = np.array([(-1.0 if (c["text"].count("…") + c["text"].count(".....") * 5) > 20 else 0.0)
                           + (0.03 if c.get("pinned") else 0.0)
                           + (-0.03 if c["archive"] else 0.0)
@@ -111,22 +110,22 @@ def _is_followup(q: str) -> bool:
 
 
 def retrieve(query: str, prev_query: str = "", max_chars: int = MAX_CONTEXT_CHARS):
-    """Returns (context_text, sources). Short follow-ups are expanded with the previous question."""
+    """Return (context_text, sources). A short follow-up also searches with the previous question."""
     t = time.perf_counter()
     q = query
     hits = search(query)
-    if prev_query and _is_followup(query):      # follow-up ("a ile to trwa?") – add, don't replace
+    if prev_query and _is_followup(query):      # follow-up ("a ile to trwa?"): add results, don't replace
         q = prev_query + " | " + query
         seen = {id(c) for _, c in hits}
         hits += [(s - 0.02, c) for s, c in search(q) if id(c) not in seen]
         hits = sorted(hits, key=lambda h: -h[0])[: C.RAG_TOP_K]
     hits = [(s, c) for s, c in hits if s >= MIN_SCORE]
-    hits.sort(key=lambda h: (not h[1].get("pinned"), -h[0]))   # curated facts first
+    hits.sort(key=lambda h: (not h[1].get("pinned"), -h[0]))   # curated chunks first
     parts, sources, total = [], [], 0
     for i, (s, c) in enumerate(hits, 1):
         head = f"[{i}] {c['title']}" + (f" ({c['date']})" if c.get("date") and not c.get("archive") else "")
         if c.get("archive"):
-            head += f" [ARCHIWUM – dotyczy roku {c['newest_year']} lub wcześniej]"
+            head += f" [ARCHIWUM: dotyczy roku {c['newest_year']} lub wcześniej]"
         block = f"{head}\n{c['text']}"
         if total + len(block) > max_chars:
             break
