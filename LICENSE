@@ -1,0 +1,49 @@
+MIT License
+
+Copyright (c) 2026 konradxmalinowski and contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+Scope of this license
+
+The MIT license above covers the original source code and documentation of
+this repository (app/, scripts/, tools/, tests/, docker/, windows/, system/,
+.github/, start.sh, env.sh and the README).
+
+It does NOT cover the following, which keep their own terms:
+
+- patches/livetalking.patch: modifies LiveTalking (https://github.com/lipku/LiveTalking),
+  Apache License 2.0; the patch is distributed under Apache License 2.0.
+- Third-party software installed by the scripts or contained in the Docker
+  image (LiveTalking, Piper TTS (GPL-3.0), faster-whisper, PyTorch, Ollama, ...),
+  each under its own license.
+- Models and weights downloaded at install time or attached to the GitHub
+  Release (wav2lip256 weights, Whisper, Piper voices, qwen3.5, mmlw embeddings),
+  each under its own license. The wav2lip weights have no clear license; the
+  original Wav2Lip is for non-commercial / research use only.
+- The avatar "Kuba" (app/web/zse/poster.jpg and the release asset zse_kuba3):
+  a fictional person generated with RealVisXL V5 (CreativeML Open RAIL++-M)
+  and animated with LivePortrait.
+- knowledge/ (texts from the school website zse-zdwola.pl, the school's
+  documents and the curated FAQ) and the school logo (app/web/zse/logo.png):
+  property of Zespół Szkół Elektronicznych w Zduńskiej Woli, used with the
+  school's consent for its own promotion; not licensed for other uses.
+
+See the "Licencje" section of README.md for details.
