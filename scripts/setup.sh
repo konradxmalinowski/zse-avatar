@@ -16,6 +16,12 @@ step "Sprawdzam GPU"
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader || {
   echo "Brak nvidia-smi. Zainstaluj sterownik NVIDIA (w Windows dla WSL2) i uruchom ponownie."; exit 1; }
 
+MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
+if [ "$MEM_MB" -lt 10000 ]; then
+  echo "UWAGA: WSL/Linux ma tylko ${MEM_MB} MiB RAM, awatar potrzebuje ~8 GB."
+  echo "       W Windows skopiuj windows/wslconfig.example do C:\\Users\\<użytkownik>\\.wslconfig i wykonaj: wsl --shutdown"
+fi
+
 step "Pakiety systemowe (sudo)"
 sudo apt-get update -qq
 sudo apt-get install -y -qq git curl ca-certificates python3-venv python3-dev build-essential ffmpeg \
@@ -52,7 +58,12 @@ python - <<'PY'
 from faster_whisper import WhisperModel
 from sentence_transformers import SentenceTransformer
 import os
-WhisperModel(os.environ.get("WHISPER_MODEL", "large-v3"), device="cpu", compute_type="int8")
+import subprocess
+vram = int(subprocess.run(["nvidia-smi", "--query-gpu=memory.total", "--format=csv,noheader,nounits"],
+                          capture_output=True, text=True).stdout.split()[0])
+# start.sh picks large-v3-turbo on GPUs below 7.5 GB (6 GB laptops) – download the one that will be used
+WhisperModel(os.environ.get("WHISPER_MODEL", "large-v3" if vram >= 7500 else "large-v3-turbo"),
+             device="cpu", compute_type="int8")
 SentenceTransformer("sdadas/mmlw-retrieval-roberta-base")
 print("ok")
 PY

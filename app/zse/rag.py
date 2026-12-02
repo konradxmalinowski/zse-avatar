@@ -92,7 +92,7 @@ def _is_followup(q: str) -> bool:
     return len(q.split()) <= 7 and bool(_FOLLOW_START.search(q) or _FOLLOW_PRON.search(q))
 
 
-def retrieve(query: str, prev_query: str = ""):
+def retrieve(query: str, prev_query: str = "", max_chars: int = MAX_CONTEXT_CHARS):
     """Returns (context_text, sources). Short follow-ups are expanded with the previous question."""
     t = time.perf_counter()
     q = query
@@ -108,7 +108,7 @@ def retrieve(query: str, prev_query: str = ""):
     for i, (s, c) in enumerate(hits, 1):
         head = f"[{i}] {c['title']}" + (f" ({c['date']})" if c.get("date") else "")
         block = f"{head}\n{c['text']}"
-        if total + len(block) > MAX_CONTEXT_CHARS:
+        if total + len(block) > max_chars:
             break
         parts.append(block)
         total += len(block)
