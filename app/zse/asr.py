@@ -20,7 +20,8 @@ _vad_model = None
 _HALLUCINATIONS = re.compile(
     r"(napisy|subtitles|dzi[eę]kuj[eęi]\w* (za|wam|państwu|bardzo)|zapraszam na (kolejny|następny)|"
     r"^(dzi[eę]kuj[eę]( bardzo)?|aha|mhm|yhm|hmm+|eee+)[.!?]*$|"
-    r"zdjęcia i montaż|montaż i|tłumaczenie|korekta|subskryb|łapk[ęi] w górę|do zobaczenia w (następnym|kolejnym)|"
+    r"zdjęcia i montaż|montaż i|tłumaczenie|korekta|subskryb|łapk[ęi] w górę|do zobaczenia w (następn|kolejn)\w*|"
+    r"(kolejn|następn)\w* odcin|wielkie dzięki|dzięki za (uwagę|obejrzenie|oglądanie)|"
     r"amara\.org|transkrypcja|www\.|\.pl$|♪|muzyka|\[.*\]|\(.*\))", re.I)
 
 
@@ -87,6 +88,8 @@ def transcribe(audio: np.ndarray) -> str:
                     + "; ".join(f"{s.text.strip()!r} nsp={s.no_speech_prob:.2f} lp={s.avg_logprob:.2f}"
                                 for s in segs if s not in kept))
     text = " ".join(s.text.strip() for s in kept).strip()
+    # prompt leak at the start ("Pytania o szkołę, ..." – seen with large-v3-turbo on noise)
+    text = re.sub(r"^\s*pytania o szkoł\w*( ZSE)?( w Zduńskiej Woli)?[\s,:.]*", "", text, flags=re.I).strip()
     if text and _copies_prompt(text):
         logger.info(f"[zse-asr] dropped prompt echo: {text!r}")
         text = ""
