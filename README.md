@@ -38,11 +38,15 @@ odpowiedź modelu ≤ 1,5 s. Przed pokazem:
 4. Profil można wymusić: `ZSE_PROFILE=6gb` albo wyłączyć: `ZSE_PROFILE=full`.
 
 ### Wariant B – Docker (Linux z nvidia-container-toolkit; Windows: Docker Desktop)
+Gotowy obraz jest budowany automatycznie przez GitHub Actions po każdej zmianie w `main`
+(`ghcr.io/konradxmalinowski/zse-avatar:latest`, oraz `:sha-<commit>` do cofnięcia wersji).
 ```bash
 git clone https://github.com/konradxmalinowski/zse-avatar && cd zse-avatar
+echo <token z read:packages> | docker login ghcr.io -u <użytkownik> --password-stdin   # pakiet jest prywatny
 echo "GH_TOKEN=<token z dostępem do repo>" > .env        # do pobrania awatara z Release
-docker compose up -d --build                           # pierwszy start pobiera ~8 GB modeli do wolumenów
+docker compose pull && docker compose up -d            # pierwszy start pobiera ~8 GB modeli do wolumenów
 ```
+Aktualizacja: `git pull && docker compose pull && docker compose up -d`. Lokalne budowanie: `docker compose build`.
 → http://localhost:8010/ . Obraz awatara idzie po WebRTC (losowe porty UDP), dlatego kontener używa `network_mode: host`.
 Na Docker Desktop trzeba włączyć *Settings → Resources → Network → Enable host networking*. Na Windows
 **wariant A jest pewniejszy** (sprawdzony, zawiera poprawkę zegara WSL).
@@ -89,6 +93,7 @@ knowledge/           faq.md, docs/, index/ (gotowy indeks – bez ponownego pobi
 scripts/             setup.sh, link-livetalking.sh, fetch-assets.sh, publish-assets.sh, install-wsl-fixes.sh
 system/              usługa zegara WSL, konfiguracja Ollamy
 docker/, compose.yaml  obraz aplikacji + Ollama
+.github/workflows/   ci.yml (testy przy każdym pushu), docker.yml (budowa i publikacja obrazu w GHCR)
 windows/             Uruchom-awatara.cmd
 tools/               generowanie portretu/awatara, testy (QA, ASR, TTS, lip-sync)
 env.sh, start.sh     środowisko i start

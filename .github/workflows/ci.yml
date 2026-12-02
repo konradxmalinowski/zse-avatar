@@ -1,0 +1,50 @@
+# Fast checks on every push / pull request (no GPU, ~1 min).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Shell scripts – syntax
+        run: for f in env.sh start.sh scripts/*.sh docker/entrypoint.sh; do bash -n "$f" && echo "ok $f"; done
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python – compiles
+        run: python -m compileall -q app tools
+
+      - name: Patch applies to pinned upstream LiveTalking
+        run: |
+          git clone -q https://github.com/lipku/LiveTalking.git /tmp/lt
+          cd /tmp/lt && git checkout -q "$(cat $GITHUB_WORKSPACE/patches/LIVETALKING_COMMIT)"
+          git apply --check "$GITHUB_WORKSPACE/patches/livetalking.patch" && echo "patch ok"
+
+      - name: FAQ – parses, every entry has questions and an answer
+        run: |
+          python - <<'PY'
+          import re
+          blocks = re.split(r"^## ", open("knowledge/faq.md", encoding="utf-8").read(), flags=re.M)[1:]
+          bad = []
+          for b in blocks:
+              lines = [l for l in b.splitlines()[1:] if l.strip()]
+              qs = [l for l in lines if l.startswith("? ")]
+              ans = [l for l in lines if not l.startswith("? ") and not l.startswith("<!--")]
+              if not qs or not ans:
+                  bad.append(b.splitlines()[0])
+          print(f"{len(blocks)} FAQ entries")
+          assert not bad, f"entries without questions/answer: {bad}"
+          PY
+
+      - name: Compose file – valid
+        run: docker compose -f compose.yaml config -q && echo "compose ok"

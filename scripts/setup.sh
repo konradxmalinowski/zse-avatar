@@ -53,7 +53,7 @@ step "Modele i awatar"
 bash scripts/fetch-assets.sh
 
 step "Wstępne pobranie modeli Whisper i wyszukiwarki (Hugging Face)"
-source env.sh
+HF_HUB_OFFLINE=0 source env.sh
 python - <<'PY'
 from faster_whisper import WhisperModel
 from sentence_transformers import SentenceTransformer
