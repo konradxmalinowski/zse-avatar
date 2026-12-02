@@ -24,6 +24,19 @@ Wymagania: Windows 11 lub Linux, karta NVIDIA ≥ 8 GB VRAM (testowane: RTX 5060
 
 `setup.sh` jest idempotentny – można go uruchomić ponownie po przerwaniu lub po `git pull`.
 
+### Laptop z kartą 6 GB (np. Core Ultra 5 + RTX PRO 500 Blackwell)
+`start.sh` sam wykrywa kartę < 7,5 GB i włącza **profil 6 GB**: Whisper large-v3-turbo (szybszy, ~0,7 GB mniej VRAM,
+WER 6,8 % zamiast 5,2 %), kontekst modelu językowego 3072, mniejsze paczki lip-sync. Model językowy ładuje się po
+starcie aplikacji, więc Ollama dopasowuje się do pozostałej pamięci (w razie potrzeby część warstw idzie na CPU).
+Sprawdzone na symulacji (z 8 GB zajęte tyle, że zostało 5,7 GB wolnego): 30 pytań bez błędów, szczyt ~5,4 GB,
+odpowiedź modelu ≤ 1,5 s. Przed pokazem:
+1. **RAM dla WSL:** skopiuj `windows\wslconfig.example` do `C:\Users\<użytkownik>\.wslconfig`, potem `wsl --shutdown`
+   (16 GB RAM → `memory=11GB`; awatar potrzebuje ~8 GB w WSL).
+2. **Ekran i przeglądarka na zintegrowanej grafice Intel** (żeby nie zabierały pamięci karty NVIDIA):
+   Ustawienia → System → Ekran → Grafika → Chrome/Edge → „Oszczędzanie energii”.
+3. **Zasilacz podłączony** i tryb zasilania „Najlepsza wydajność” (na baterii karta zwalnia).
+4. Profil można wymusić: `ZSE_PROFILE=6gb` albo wyłączyć: `ZSE_PROFILE=full`.
+
 ### Wariant B – Docker (Linux z nvidia-container-toolkit; Windows: Docker Desktop)
 ```bash
 git clone https://github.com/konradxmalinowski/zse-avatar && cd zse-avatar

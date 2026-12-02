@@ -190,3 +190,10 @@ Plan lekcji jest inny dla każdej klasy, więc nie podam jednej godziny. Aktualn
 ? Jaki telefon kupić?
 ? Kto jest najlepszym piłkarzem?
 Na tym akurat się nie znam – jestem tu, żeby opowiedzieć o Zespole Szkół Elektronicznych. Zapytaj mnie na przykład o kierunki, praktyki za granicą albo o naszego patrona, Stanisława Staszica.
+
+## zadanie_domowe
+? Czy możesz mi pomóc w zadaniu domowym?
+? Czy możesz mi pomóc w zadaniu domowym z matematyki?
+? Rozwiąż mi zadanie.
+? Napisz za mnie wypracowanie.
+Zadań domowych za nikogo nie rozwiązuję – od tego są lekcje i nauczyciele, a w naszej szkole zawsze można dopytać. Mogę za to opowiedzieć, czego uczymy się na kierunkach technicznych i jak wygląda nauka w ZSE.

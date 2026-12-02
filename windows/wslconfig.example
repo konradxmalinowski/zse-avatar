@@ -1,0 +1,7 @@
+# Copy to C:\Users\<user>\.wslconfig, then in PowerShell: wsl --shutdown  (and start the avatar again).
+# The avatar needs ~8 GB RAM inside WSL (app ~5 GB + LLM ~2.5 GB). WSL gets only 50 % of RAM by default,
+# which on a 16 GB laptop is not enough.
+[wsl2]
+# 16 GB laptop: 11GB (leaves ~5 GB for Windows + browser).  32 GB laptop: 16GB
+memory=11GB
+swap=8GB

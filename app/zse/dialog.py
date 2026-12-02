@@ -113,25 +113,37 @@ class Dialog:
                 self.emit({"type": "assistant", "text": answer, "sources": ["FAQ: " + key]})
                 return
             prev = next((m["content"] for m in reversed(self.history) if m["role"] == "user"), "")
-            ctx, sources = rag.retrieve(user_text, prev) if use_rag else ("", [])
             sys_prompt = C.SYSTEM_PROMPT + f"\n\nDzisiejsza data: {time.strftime('%d.%m.%Y')}."
-            if use_rag:
-                # small models use context best when it sits right next to the question
-                follow = (f"(Poprzednie pytanie użytkownika – tylko do zrozumienia dopytań typu „a ile to trwa?”: "
-                          f"{prev})\n" if prev and rag._is_followup(user_text) else "")
-                user_msg = ("KONTEKST (fragmenty strony i dokumentów szkoły):\n"
-                            + (ctx or "(brak pasujących informacji w bazie wiedzy)")
-                            + f"\n\n{follow}PYTANIE UŻYTKOWNIKA: {user_text}\n\n" + _ANSWER_RULES)
-            else:
-                user_msg = user_text
-            # no previous *answers* in the prompt: the 4B model copies their wording into unrelated replies
-            messages = [{"role": "system", "content": sys_prompt}, {"role": "user", "content": user_msg}]
-            body = {"model": C.LLM_MODEL, "messages": messages, "stream": False, "think": False,
-                    "keep_alive": -1,
-                    "options": {"temperature": C.LLM_TEMPERATURE, "num_ctx": C.LLM_NUM_CTX,
-                                "num_predict": C.LLM_MAX_TOKENS, "repeat_penalty": 1.1}}
+            # context budget follows the LLM window: ~1100 tokens go to the system prompt, rules and the answer;
+            # Polish text with names/numbers can take ~1 token per 1.5 chars, so stay conservative
+            budget = max(800, int((C.LLM_NUM_CTX - 1100) * 1.2))
             self.emit({"type": "state", "state": "thinking"})
-            r = requests.post(f"{C.OLLAMA_URL}/api/chat", json=body, timeout=120)
+            for attempt in range(3):
+                ctx, sources = rag.retrieve(user_text, prev, max_chars=budget) if use_rag else ("", [])
+                if use_rag:
+                    # small models use context best when it sits right next to the question
+                    follow = (f"(Poprzednie pytanie użytkownika – tylko do zrozumienia dopytań typu „a ile to trwa?”: "
+                              f"{prev})\n" if prev and rag._is_followup(user_text) else "")
+                    user_msg = ("KONTEKST (fragmenty strony i dokumentów szkoły):\n"
+                                + (ctx or "(brak pasujących informacji w bazie wiedzy)")
+                                + f"\n\n{follow}PYTANIE UŻYTKOWNIKA: {user_text}\n\n" + _ANSWER_RULES)
+                else:
+                    user_msg = user_text
+                # no previous *answers* in the prompt: the 4B model copies their wording into unrelated replies
+                messages = [{"role": "system", "content": sys_prompt}, {"role": "user", "content": user_msg}]
+                body = {"model": C.LLM_MODEL, "messages": messages, "stream": False, "think": False,
+                        "keep_alive": -1,
+                        "options": {"temperature": C.LLM_TEMPERATURE, "num_ctx": C.LLM_NUM_CTX,
+                                    "num_predict": C.LLM_MAX_TOKENS, "repeat_penalty": 1.1}}
+                r = requests.post(f"{C.OLLAMA_URL}/api/chat", json=body, timeout=120)
+                if r.status_code == 400 and "context length" in r.text and use_rag and budget > 400:
+                    logger.info(f"[zse-llm] prompt too long for num_ctx {C.LLM_NUM_CTX} "
+                                f"(context {len(ctx)} chars) – retrying with less context")
+                    budget //= 2
+                    continue
+                break
+            if r.status_code >= 400:
+                logger.error(f"[zse-llm] Ollama {r.status_code}: {r.text[:300]}")
             r.raise_for_status()
             d = r.json()
             if my_id != self.gen_id:
