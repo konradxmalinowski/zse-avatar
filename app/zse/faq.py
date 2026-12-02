@@ -1,5 +1,5 @@
-"""Verified answers (knowledge/faq.md): if a question means the same as a FAQ entry, speak the curated answer
-instead of letting the small LLM improvise. Matching uses the same Polish embedding model as RAG (CPU)."""
+"""Curated answers from knowledge/faq.md: a question that means the same as an FAQ entry gets the written answer
+instead of an LLM improvisation. Matching uses the RAG embedding model (CPU)."""
 import re
 import time
 
@@ -10,11 +10,26 @@ from . import config as C
 from . import rag
 
 FAQ_FILE = C.KB_DIR / "faq.md"
-MIN_SIM = float(__import__("os").environ.get("FAQ_MIN_SIM", "0.90"))
+MIN_SIM = C.FAQ_MIN_SIM
 
 _entries = []      # [(key, answer)]
 _qemb = None       # (n_questions, dim)
 _qidx = []         # question -> entry index
+
+
+def parse_faq(text):
+    """Parse faq.md into [(key, [questions], answer)]. Blocks start with "## key", questions with "? "."""
+    out = []
+    for block in re.split(r"\n(?=## )", text):
+        if not block.startswith("## "):
+            continue
+        lines = block.strip().splitlines()
+        key = lines[0][3:].strip()
+        qs = [l[2:].strip() for l in lines[1:] if l.startswith("? ")]
+        answer = " ".join(l.strip() for l in lines[1:] if l.strip() and not l.startswith(("? ", "#")))
+        if qs and answer:
+            out.append((key, qs, answer))
+    return out
 
 
 def load():
@@ -24,18 +39,11 @@ def load():
         return
     t = time.perf_counter()
     _entries, questions, _qidx = [], [], []
-    for block in re.split(r"\n(?=## )", FAQ_FILE.read_text()):
-        if not block.startswith("## "):
-            continue
-        lines = block.strip().splitlines()
-        key = lines[0][3:].strip()
-        qs = [l[2:].strip() for l in lines[1:] if l.startswith("? ")]
-        answer = " ".join(l.strip() for l in lines[1:] if l.strip() and not l.startswith(("? ", "#")))
-        if qs and answer:
-            for q in qs:
-                questions.append(q)
-                _qidx.append(len(_entries))
-            _entries.append((key, answer))
+    for key, qs, answer in parse_faq(FAQ_FILE.read_text(encoding="utf-8")):
+        for q in qs:
+            questions.append(q)
+            _qidx.append(len(_entries))
+        _entries.append((key, answer))
     rag.warm_up()
     if rag._model and questions:
         _qemb = rag._model.encode([f"zapytanie: {q}" for q in questions], normalize_embeddings=True)
@@ -43,7 +51,7 @@ def load():
 
 
 def match(question: str):
-    """Returns (key, answer, score) or None."""
+    """Return (key, answer, score) for the closest FAQ question above MIN_SIM, else None."""
     if _qemb is None or not question.strip():
         return None
     q = rag._model.encode([f"zapytanie: {question}"], normalize_embeddings=True)[0]

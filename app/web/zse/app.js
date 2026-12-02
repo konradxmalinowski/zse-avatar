@@ -21,13 +21,13 @@
 
   let pc = null, ws = null, ctx = null, micStream = null, node = null, micReady = null, micSrc = null;
   let micOn = true, held = false, botBubble = null, lastActivity = Date.now(), state = 'idle', idleTimer = null;
-  let holdPeak = 0;
+  let holdPeak = 0, gen = 0, retries = 0, restartTimer = null, dropTimer = null;
   const MIC_KEY = 'zse-mic';
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
                   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   const transcript = [];
+  $('video').addEventListener('playing', () => { $('video').hidden = false; });
 
-  // ---------------------------------------------------------------- UI helpers
   function setState(s) {
     state = s;
     $('nametag').dataset.s = s;
@@ -55,11 +55,12 @@
     hint.t = setTimeout(resetPttLabel, 3500);
   }
   function resetPttLabel() {
-    $('pttLabel').innerHTML = AUTO ? 'Mów śmiało – słucham' : 'Przytrzymaj i mów <kbd>spacja</kbd>';
+    $('pttLabel').innerHTML = AUTO ? 'Mów śmiało, słucham' : 'Przytrzymaj i mów <kbd>spacja</kbd>';
   }
+  function setStartNote(text) { $('startNote').textContent = text || ''; }
+  function userError(pl, detail) { const e = new Error(detail); e.pl = pl; return e; }
   function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
 
-  // ---------------------------------------------------------------- server events
   function onEvent(ev) {
     switch (ev.type) {
       case 'state': setState(ev.state); break;
@@ -84,12 +85,11 @@
         botBubble = null;
         showSubs(undefined, '');
         break;
-      case 'not_heard': hint('Nie usłyszałem – przytrzymaj dłużej i mów wyraźnie'); break;
+      case 'not_heard': hint('Nie usłyszałem. Przytrzymaj dłużej i mów wyraźnie.'); break;
       case 'error': addMsg('sys', ev.text); break;
     }
   }
 
-  // ---------------------------------------------------------------- connection
   async function waitIce(pc) {
     if (pc.iceGatheringState === 'complete') return;
     await new Promise((res) => {
@@ -99,18 +99,22 @@
   }
 
   async function start() {
+    clearTimeout(restartTimer);
+    const my = ++gen;
+    setStartNote('');
     $('startBtn').disabled = true;
     $('startBtn').textContent = 'Łączę…';
     touch();
     micReady = openMic(store.get(MIC_KEY))
       .then(async (s) => {
+        if (my !== gen) { s.getTracks().forEach((t) => t.stop()); return false; }
         micStream = s;
         try { await ensureLiveMic(); } catch (e) { console.warn('mic check', e); }
-        return true;
+        return my === gen;
       })
-      .catch(() => { addMsg('sys', 'Brak dostępu do mikrofonu – możesz pisać pytania.'); return false; });
+      .catch(() => { if (my === gen) addMsg('sys', 'Brak dostępu do mikrofonu. Możesz pisać pytania.'); return false; });
 
-    pc = new RTCPeerConnection(STUN ? { iceServers: [{ urls: STUN }] } : {});
+    const conn = pc = new RTCPeerConnection(STUN ? { iceServers: [{ urls: STUN }] } : {});
     pc.addTransceiver('video', { direction: 'recvonly' });
     pc.addTransceiver('audio', { direction: 'recvonly' });
     pc.addEventListener('track', (e) => {
@@ -118,33 +122,47 @@
       if (v.srcObject !== e.streams[0]) v.srcObject = e.streams[0];
       v.play().catch(() => {});
     });
-    $('video').addEventListener('playing', () => { $('video').hidden = false; }, { once: true });
     pc.addEventListener('connectionstatechange', () => {
-      if (pc && ['failed', 'disconnected'].includes(pc.connectionState)) { addMsg('sys', 'Połączenie przerwane – uruchamiam ponownie.'); restart(); }
+      if (pc !== conn) return;
+      const st = conn.connectionState;
+      clearTimeout(dropTimer);
+      if (st === 'connected') retries = 0;
+      else if (st === 'failed') connectionLost();
+      else if (st === 'disconnected') {
+        dropTimer = setTimeout(() => { if (pc === conn && conn.connectionState === 'disconnected') connectionLost(); }, 4000);
+      }
     });
-    await pc.setLocalDescription(await pc.createOffer());
-    await waitIce(pc);
+    await conn.setLocalDescription(await conn.createOffer());
+    await waitIce(conn);
+    if (pc !== conn) return;
     const r = await fetch(BASE + '/offer', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sdp: pc.localDescription.sdp, type: pc.localDescription.type }),
+      body: JSON.stringify({ sdp: conn.localDescription.sdp, type: conn.localDescription.type }),
     });
+    if (!r.ok) throw userError('Serwer avatara jest teraz niedostępny. Spróbuj za chwilę.', 'offer HTTP ' + r.status);
     const answer = await r.json();
-    if (!answer.sdp) throw new Error(answer.msg || 'serwer zajęty');
-    await pc.setRemoteDescription(answer);
+    if (!answer.sdp) throw userError('Serwer avatara jest teraz zajęty. Spróbuj za chwilę.', answer.msg || 'offer without sdp');
+    if (pc !== conn) return;
+    await conn.setRemoteDescription(answer);
+    if (pc !== conn) return;
 
-    ws = new WebSocket((BASE || location.origin).replace(/^http/, 'ws') + '/zse/ws?sessionid=' + encodeURIComponent(answer.sessionid));
-    ws.binaryType = 'arraybuffer';
-    ws.onmessage = (m) => onEvent(JSON.parse(m.data));
-    ws.onclose = () => { if (pc) { addMsg('sys', 'Połączenie z serwerem zakończone.'); } };
-    ws.onopen = async () => {
+    const sock = ws = new WebSocket((BASE || location.origin).replace(/^http/, 'ws') + '/zse/ws?sessionid=' + encodeURIComponent(answer.sessionid));
+    sock.binaryType = 'arraybuffer';
+    sock.onmessage = (m) => {
+      let ev;
+      try { ev = JSON.parse(m.data); } catch (e) { return; }
+      if (ev && typeof ev === 'object') onEvent(ev);
+    };
+    sock.onclose = () => { if (ws === sock) addMsg('sys', 'Połączenie z serwerem zakończone.'); };
+    sock.onopen = async () => {
       send({ type: 'mode', mode: AUTO ? 'auto' : 'ptt' });
       send({ type: 'mic', on: false });
       send({ type: 'greet' });
-      if (await micReady && ws && ws.readyState === 1) {
+      if (await micReady && ws === sock && sock.readyState === 1) {
         await startMic();
         send({ type: 'mic', on: true });
         $('micBtn').hidden = !AUTO;
-      } else {
+      } else if (ws === sock) {
         $('pttWrap').hidden = true;
       }
     };
@@ -159,9 +177,10 @@
   }
 
   async function startMic() {
-    ctx = new AudioContext();
-    await ctx.audioWorklet.addModule('mic-worklet.js');
-    node = new AudioWorkletNode(ctx, 'mic-processor');
+    const c = ctx = new AudioContext();
+    await c.audioWorklet.addModule('mic-worklet.js');
+    if (ctx !== c) return;
+    node = new AudioWorkletNode(c, 'mic-processor');
     node.port.onmessage = (e) => {
       if (e.data instanceof ArrayBuffer) {
         if (micOn && ws && ws.readyState === 1) ws.send(e.data);
@@ -179,9 +198,7 @@
     micSrc.connect(node);
   }
 
-  // ---------------------------------------------------------------- microphone choice
-  // A virtual microphone (phone apps like AudioRelay / Iriun) that is not connected delivers *digital silence*
-  // (exactly 0). Then the avatar "hears nothing" – detect it, switch to a microphone that works, or tell the user.
+  // A virtual microphone (AudioRelay, Iriun) that is not connected delivers digital silence (exactly 0), so the avatar hears nothing.
   function openMic(deviceId) {
     const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
     if (!deviceId) return navigator.mediaDevices.getUserMedia({ audio });
@@ -206,6 +223,7 @@
   const SILENT = 1e-5;
   function micLabel(s) { const t = s && s.getAudioTracks()[0]; return (t && t.label) || 'mikrofon'; }
   async function ensureLiveMic() {
+    const g = gen;
     if (await peakOf(micStream) > SILENT) { hideMicWarn(); await fillMicList(); return; }
     const current = micStream.getAudioTracks()[0].getSettings().deviceId;
     const devs = (await navigator.mediaDevices.enumerateDevices())
@@ -213,8 +231,10 @@
     for (const d of devs) {
       let s = null;
       try { s = await openMic(d.deviceId); } catch (e) { continue; }
-      if (await peakOf(s) > SILENT) {
-        addMsg('sys', `„${micLabel(micStream)}” nie daje dźwięku – przełączam na „${micLabel(s)}”.`);
+      const live = await peakOf(s) > SILENT;
+      if (g !== gen) { s.getTracks().forEach((t) => t.stop()); return; }
+      if (live) {
+        addMsg('sys', `Mikrofon „${micLabel(micStream)}” nie daje dźwięku. Przełączam na „${micLabel(s)}”.`);
         micStream.getTracks().forEach((t) => t.stop());
         micStream = s; store.set(MIC_KEY, d.deviceId);
         hideMicWarn(); await fillMicList(); return;
@@ -223,7 +243,7 @@
     }
     await fillMicList();
     showMicWarn(`Mikrofon „${micLabel(micStream)}” nie przesyła dźwięku. Podłącz mikrofon (albo uruchom aplikację ` +
-                `mikrofonu w telefonie) i wybierz go z listy obok przycisku – możesz też klikać gotowe pytania.`);
+                `mikrofonu w telefonie) i wybierz go z listy obok przycisku. Możesz też kliknąć gotowe pytanie.`);
   }
   async function fillMicList() {
     const sel = $('micSelect');
@@ -245,14 +265,17 @@
     micStream = s; store.set(MIC_KEY, deviceId);
     if (ctx && node) connectMic();
     if (await peakOf(s) > SILENT) hideMicWarn();
-    else showMicWarn(`„${micLabel(s)}” też nie przesyła dźwięku – sprawdź, czy jest podłączony i włączony.`);
+    else showMicWarn(`Mikrofon „${micLabel(s)}” też nie przesyła dźwięku. Sprawdź, czy jest podłączony i włączony.`);
   }
   function showMicWarn(text) { $('micWarn').textContent = text; $('micWarn').hidden = false; $('micPick').classList.add('alert'); }
   function hideMicWarn() { $('micWarn').hidden = true; $('micPick').classList.remove('alert'); }
-  $('micSelect').onchange = (e) => switchMic(e.target.value);
+  $('micSelect').onchange = (e) => { switchMic(e.target.value); e.target.blur(); };
 
   function end() {
+    gen++;
     clearInterval(idleTimer);
+    clearTimeout(restartTimer);
+    clearTimeout(dropTimer);
     try { ws && ws.close(); } catch (e) {}
     try { pc && pc.close(); } catch (e) {}
     try { micStream && micStream.getTracks().forEach((t) => t.stop()); } catch (e) {}
@@ -271,23 +294,33 @@
     botBubble = null; micOn = true; held = false;
     setState('idle');
   }
-  function restart() { end(); setTimeout(() => start().catch(fail), 500); }
-  function fail(e) { addMsg('sys', 'Nie udało się połączyć: ' + e.message); end(); }
+  function restart() { end(); restartTimer = setTimeout(() => start().catch(fail), 2000); }
+  function fail(e) {
+    console.warn('connection failed', e);
+    end();
+    setStartNote((e && e.pl) || 'Nie udało się połączyć. Spróbuj ponownie za chwilę.');
+  }
+  // One automatic retry per session; after that show the start screen instead of looping.
+  function connectionLost() {
+    if (retries >= 1) { fail(userError('Połączenie z serwerem nie wraca. Naciśnij „Porozmawiaj ze mną”, żeby spróbować jeszcze raz.', 'connection lost after retry')); return; }
+    retries++;
+    restart();
+    setStartNote('Połączenie przerwane. Łączę ponownie…');
+  }
 
-  // kiosk: return to the start screen after inactivity so the next visitor starts fresh
+  // Kiosk: back to the start screen after inactivity, so the next visitor starts fresh.
   function checkIdle() {
     if (state === 'listening' || state === 'idle') {
       if (Date.now() - lastActivity > IDLE_RESET_MS) end();
     }
   }
 
-  // ---------------------------------------------------------------- push-to-talk
   function pttDown(e) {
     if (e) e.preventDefault();
     if (held || !ws || !micStream) return;
     held = true; touch(); holdPeak = 0;
     $('pttBtn').classList.add('held');
-    $('pttLabel').textContent = 'Mów… puść, gdy skończysz';
+    $('pttLabel').textContent = 'Mów, a gdy skończysz, puść';
     showSubs('', '');
     send({ type: 'ptt_down' });
   }
@@ -297,8 +330,10 @@
     held = false;
     $('pttBtn').classList.remove('held');
     resetPttLabel();
-    setTimeout(() => {
-      send({ type: 'ptt_up' });   // 250 ms later: keep the last syllable
+    const sock = ws;
+    setTimeout(() => {   // 250 ms delay keeps the last syllable
+      if (ws !== sock) return;
+      send({ type: 'ptt_up' });
       if (holdPeak < 0.0005) {
         showMicWarn(`Nie dociera żaden dźwięk z mikrofonu „${micLabel(micStream)}”. Sprawdź, czy jest włączony, ` +
                     `albo wybierz inny z listy obok przycisku.`);
@@ -311,11 +346,14 @@
   ptt.addEventListener('pointercancel', pttUp);
   ptt.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('keydown', (e) => {
-    if (e.code === 'Space' && !e.repeat && document.activeElement !== $('textInput') && ws && !AUTO) pttDown(e);
+    if (e.code !== 'Space' || e.repeat || !ws || AUTO) return;
+    const t = e.target;
+    if (t !== ptt && t.closest && t.closest('button, select, input, textarea, a, [contenteditable]')) return;
+    pttDown(e);
   });
   document.addEventListener('keyup', (e) => { if (e.code === 'Space' && !AUTO) pttUp(e); });
+  window.addEventListener('blur', () => pttUp());
 
-  // ---------------------------------------------------------------- other controls
   function ask(text) {
     if (!text || !ws || ws.readyState !== 1) return;
     touch();
@@ -324,7 +362,7 @@
   SUGGESTIONS.forEach((s) => {
     const b = document.createElement('button');
     b.className = 'chip'; b.textContent = s;
-    b.onclick = () => ask(s);
+    b.onclick = (e) => { ask(s); if (e.detail) b.blur(); };
     $('chips').appendChild(b);
   });
   function setMic(on) {
@@ -332,16 +370,18 @@
     $('micBtn').textContent = on ? 'Wycisz mikrofon' : 'Włącz mikrofon';
     send({ type: 'mic', on });
   }
-  $('micBtn').onclick = () => setMic(!micOn);
-  $('startBtn').onclick = () => start().catch(fail);
+  $('micBtn').onclick = (e) => { setMic(!micOn); if (e.detail) e.currentTarget.blur(); };
+  $('startBtn').onclick = () => { retries = 0; start().catch(fail); };
   $('endBtn').onclick = end;
-  $('stopTalkBtn').onclick = () => send({ type: 'interrupt' });
+  $('stopTalkBtn').onclick = (e) => { send({ type: 'interrupt' }); if (e.detail) e.currentTarget.blur(); };
   $('saveBtn').onclick = () => {
     const txt = transcript.map(([w, t]) => `${w}: ${t}`).join('\n\n');
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
+    const url = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
+    a.href = url;
     a.download = 'rozmowa-z-kuba-zse.txt';
     a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   $('textForm').onsubmit = (e) => { e.preventDefault(); ask($('textInput').value.trim()); $('textInput').value = ''; };
   window.addEventListener('pagehide', end);
