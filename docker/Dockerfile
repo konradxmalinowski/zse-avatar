@@ -37,7 +37,7 @@ RUN ln -s ../app/zse LiveTalking/zse \
     && ln -s /data/data/avatars LiveTalking/data/avatars \
     && ln -s /data/models LiveTalking/models
 
-ENV ZSE_HOME=/opt/zse ZSE_DOCKER=1 LT_DATA=/data HF_HOME=/models/hf PIPER_VOICE_DIR=/models/piper \
+ENV ZSE_HOME=/opt/zse ZSE_DOCKER=1 HF_HUB_OFFLINE=0 LT_DATA=/data HF_HOME=/models/hf PIPER_VOICE_DIR=/models/piper \
     DL_DIR=/models/downloads OLLAMA_URL=http://127.0.0.1:11434
 EXPOSE 8010
 HEALTHCHECK --interval=15s --timeout=5s --start-period=180s CMD curl -sf http://127.0.0.1:${PORT:-8010}/zse/index.html >/dev/null || exit 1
