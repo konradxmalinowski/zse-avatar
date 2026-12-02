@@ -1,26 +1,31 @@
-"""WebSocket /zse/ws?sessionid=... — mic audio up (int16 PCM 16 kHz mono), events down (JSON)."""
+"""WebSocket /zse/ws?sessionid=...: mic audio up (int16 PCM 16 kHz mono), events down (JSON)."""
 import asyncio
 import collections
 import json
 import queue
+import sys
+import threading
 import time
+import traceback
 
 import numpy as np
+import torch
 from aiohttp import web, WSMsgType
 
 from server.session_manager import session_manager
 from utils.logger import logger
 from . import asr
 from . import config as C
+from . import faq
+from . import rag
 from .dialog import Dialog
 
 
 def _free_cuda_cache():
     try:
-        import torch
         torch.cuda.empty_cache()
     except Exception:
-        pass
+        logger.debug("[zse-ws] cuda empty_cache failed", exc_info=True)
 
 
 async def zse_ws(request):
@@ -36,7 +41,7 @@ async def zse_ws(request):
     loop = asyncio.get_running_loop()
     out_q: asyncio.Queue = asyncio.Queue()
 
-    def emit(ev: dict):  # thread-safe
+    def emit(ev: dict):  # callable from worker threads
         loop.call_soon_threadsafe(out_q.put_nowait, ev)
 
     dialog = Dialog(avatar, emit)
@@ -46,12 +51,24 @@ async def zse_ws(request):
     mic_on = True
     hearing = False
     recent_spoken = collections.deque(maxlen=3)   # avatar sentences just played (for echo detection)
-    mode = {"ptt": False, "held": False, "buf": [], "pre": np.zeros(0, np.float32)}
+    mode = {"ptt": False, "held": False, "buf": [], "samples": 0, "pre": np.zeros(0, np.float32)}
     barge_state = {"done": False}
+    tasks = set()   # strong references: the loop keeps only weak ones to running tasks
     logger.info(f"[zse-ws] connected session {sessionid}")
 
     def recent_text():
         return " ".join(recent_spoken)
+
+    def spawn(awaitable):
+        task = asyncio.ensure_future(awaitable)
+        tasks.add(task)
+        task.add_done_callback(_task_done)
+        return task
+
+    def _task_done(task):
+        tasks.discard(task)
+        if not task.cancelled() and task.exception() is not None:
+            logger.error(f"[zse-ws] background task failed: {task.exception()!r}", exc_info=task.exception())
 
     async def verify_barge(audio):
         """Interrupt only if the user really said words that are not the avatar's own voice (echo)."""
@@ -72,34 +89,40 @@ async def zse_ws(request):
     async def sender():
         last_state = None
         while not ws.closed:
-            # forward avatar subtitle events
-            while True:
-                try:
-                    ev = json.loads(avatar_q.get_nowait())
-                    if ev.get("status") == "start" and ev.get("text"):
-                        recent_spoken.append(ev["text"])
-                    await ws.send_json({"type": "avatar", **ev})
-                except queue.Empty:
-                    break
-                except Exception:
-                    pass
-            while not out_q.empty():
-                await ws.send_json(out_q.get_nowait())
-            # derived state
-            if hearing:
-                state = "hearing"
-            elif avatar.is_speaking() or (not avatar.tts.msgqueue.empty()) or getattr(avatar.tts, "busy", False):
-                state = "speaking"
-            elif dialog.busy:
-                state = "thinking"
-            else:
-                state = "listening" if mic_on else "idle"
-            if state != last_state and state in ("listening", "idle") and last_state == "speaking":
-                # avatar finished talking: return cached CUDA memory (8 GB card shared with Ollama + Windows)
-                loop.run_in_executor(None, _free_cuda_cache)
-            if state != last_state:
-                await ws.send_json({"type": "state", "state": state})
-                last_state = state
+            try:
+                while True:
+                    try:
+                        raw = avatar_q.get_nowait()
+                    except queue.Empty:
+                        break
+                    try:
+                        ev = json.loads(raw)
+                        if ev.get("status") == "start" and ev.get("text"):
+                            recent_spoken.append(ev["text"])
+                        await ws.send_json({"type": "avatar", **ev})
+                    except (ValueError, AttributeError, TypeError):
+                        logger.warning(f"[zse-ws] dropped malformed avatar event: {raw!r}")
+                while not out_q.empty():
+                    await ws.send_json(out_q.get_nowait())
+                if hearing:
+                    state = "hearing"
+                elif avatar.is_speaking() or (not avatar.tts.msgqueue.empty()) or getattr(avatar.tts, "busy", False):
+                    state = "speaking"
+                elif dialog.busy:
+                    state = "thinking"
+                else:
+                    state = "listening" if mic_on else "idle"
+                if state != last_state and state in ("listening", "idle") and last_state == "speaking":
+                    # 8 GB card is shared with Ollama and Windows: give cached CUDA memory back after speaking
+                    spawn(loop.run_in_executor(None, _free_cuda_cache))
+                if state != last_state:
+                    await ws.send_json({"type": "state", "state": state})
+                    last_state = state
+            except Exception:
+                # A failed send means the socket is gone; a live socket with a dead sender would be a zombie session.
+                logger.exception("[zse-ws] sender failed, closing socket")
+                await ws.close()
+                return
             await asyncio.sleep(0.05)
 
     async def handle_utterance(audio, ptt=False):
@@ -122,17 +145,20 @@ async def zse_ws(request):
         emit({"type": "user", "text": text})
         await loop.run_in_executor(None, dialog.respond, text)
 
-    send_task = asyncio.create_task(sender())
+    spawn(sender())
     try:
         async for msg in ws:
             if msg.type == WSMsgType.BINARY:
                 if not mic_on:
                     continue
-                audio = np.frombuffer(msg.data, dtype=np.int16).astype(np.float32) / 32768.0
+                pcm = msg.data[: len(msg.data) // 2 * 2]   # a stray odd byte would make frombuffer raise
+                audio = np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
                 if mode["ptt"]:
-                    # push-to-talk: record exactly while the button is held (+ short pre-roll), no VAD
+                    # push-to-talk: exactly while the button is held, plus a short pre-roll, no VAD
                     if mode["held"]:
-                        mode["buf"].append(audio)
+                        if mode["samples"] < asr.SR * C.MAX_UTTERANCE_S:
+                            mode["buf"].append(audio)
+                            mode["samples"] += len(audio)
                     else:
                         mode["pre"] = np.concatenate([mode["pre"], audio])[-int(asr.SR * 0.25):]
                     continue
@@ -143,19 +169,28 @@ async def zse_ws(request):
                         barge_state["done"] = False
                     elif kind == "barge":
                         if dialog.is_active() and not barge_state["done"]:
-                            asyncio.create_task(verify_barge(vad.current_audio()))
+                            spawn(verify_barge(vad.current_audio()))
                     elif kind == "noise":
                         hearing = False
                     elif kind == "utterance":
                         hearing = False
-                        asyncio.create_task(handle_utterance(ev[1]))
+                        spawn(handle_utterance(ev[1]))
             elif msg.type == WSMsgType.TEXT:
-                data = json.loads(msg.data)
+                try:
+                    data = json.loads(msg.data)
+                except ValueError:
+                    logger.warning("[zse-ws] ignored text message: invalid JSON")
+                    continue
+                if not isinstance(data, dict):
+                    logger.warning("[zse-ws] ignored text message: not a JSON object")
+                    continue
                 t = data.get("type")
-                if t == "text" and data.get("text", "").strip():
+                text = data.get("text") if t == "text" else None
+                if isinstance(text, str) and text.strip():
+                    text = text.strip()[: C.MAX_TEXT_CHARS].strip()
                     dialog.cancel()
-                    emit({"type": "user", "text": data["text"].strip()})
-                    loop.run_in_executor(None, dialog.respond, data["text"].strip())
+                    emit({"type": "user", "text": text})
+                    spawn(loop.run_in_executor(None, dialog.respond, text))
                 elif t == "interrupt":
                     dialog.cancel()
                     emit({"type": "interrupted"})
@@ -165,7 +200,7 @@ async def zse_ws(request):
                     hearing = False
                 elif t == "mode":
                     mode["ptt"] = data.get("mode") == "ptt"
-                    mode["held"], mode["buf"] = False, []
+                    mode["held"], mode["buf"], mode["samples"] = False, [], 0
                     vad.reset()
                     hearing = False
                     logger.info(f"[zse-ws] input mode: {'push-to-talk' if mode['ptt'] else 'auto (VAD)'}")
@@ -173,7 +208,7 @@ async def zse_ws(request):
                     if dialog.is_active():
                         dialog.cancel()
                         emit({"type": "interrupted"})
-                    mode["held"], mode["buf"] = True, [mode["pre"]]
+                    mode["held"], mode["buf"], mode["samples"] = True, [mode["pre"]], len(mode["pre"])
                     hearing = True
                 elif t == "ptt_up":
                     hearing = False
@@ -182,16 +217,19 @@ async def zse_ws(request):
                         clip = np.concatenate(mode["buf"]) if mode["buf"] else np.zeros(0, np.float32)
                         mode["buf"] = []
                         if len(clip) >= asr.SR * 0.35:
-                            asyncio.create_task(handle_utterance(clip, ptt=True))
+                            spawn(handle_utterance(clip, ptt=True))
                         else:
                             emit({"type": "not_heard"})
                 elif t == "greet":
-                    loop.run_in_executor(None, dialog.say, C.GREETING)
+                    spawn(loop.run_in_executor(None, dialog.say, C.GREETING))
             elif msg.type in (WSMsgType.ERROR, WSMsgType.CLOSE):
                 break
     finally:
         dialog.cancel()
-        send_task.cancel()
+        pending = list(tasks)
+        for task in pending:
+            task.cancel()
+        await asyncio.gather(*pending, return_exceptions=True)
         if avatar_q in avatar.msgqueues:
             avatar.msgqueues.remove(avatar_q)
         logger.info(f"[zse-ws] closed session {sessionid}")
@@ -199,9 +237,7 @@ async def zse_ws(request):
 
 
 def _start_loop_watchdog(app):
-    """Diagnostics: if the asyncio loop (which feeds WebRTC) is blocked > 0.5 s, log the blocking stack."""
-    import sys, threading, traceback
-
+    """Log the blocking stack when the asyncio loop (which feeds WebRTC) stalls for more than 0.5 s."""
     async def on_startup(_app):
         loop = asyncio.get_running_loop()
         state = {"beat": time.perf_counter(), "tid": threading.get_ident(), "reported": 0.0}
@@ -230,23 +266,20 @@ def setup_zse(app: web.Application):
     t = time.perf_counter()
     asr.get_vad_model()
     asr.get_whisper()
-    from . import rag
-    if hasattr(rag, "warm_up"):
-        rag.warm_up()
-    from . import faq
+    rag.warm_up()
     faq.load()
-    # POST /human {"type":"chat"} -> local Ollama + RAG instead of the cloud provider in llm.py
-    def local_llm_response(message, avatar_session, datainfo={}):
+
+    # POST /human {"type": "chat"} goes to local Ollama + RAG instead of the cloud provider in llm.py
+    def local_llm_response(message, avatar_session, datainfo=None):
         dlg = getattr(avatar_session, "_zse_dialog", None)
         if dlg is None:
             dlg = avatar_session._zse_dialog = Dialog(avatar_session, lambda ev: None)
         dlg.respond(message)
     app["llm_response"] = local_llm_response
 
-    import torch
     if torch.cuda.is_available():
         before = torch.cuda.memory_reserved() / 2**20
-        torch.cuda.empty_cache()      # give warm-up scratch memory back (8 GB card is shared with Ollama + Windows)
+        torch.cuda.empty_cache()      # return warm-up scratch memory (8 GB card shared with Ollama)
         logger.info(f"[zse] torch CUDA reserved {before:.0f} -> {torch.cuda.memory_reserved()/2**20:.0f} MiB, "
                     f"allocated {torch.cuda.memory_allocated()/2**20:.0f} MiB")
 
