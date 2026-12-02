@@ -1,0 +1,218 @@
+diff --git a/app.py b/app.py
+index 6c7a224..bb92f8e 100644
+--- a/app.py
++++ b/app.py
+@@ -184,6 +184,10 @@ def main():
+     appasync.router.add_post("/offer", offer)
+     appasync.router.add_get("/record/{sessionid}", download_record)
+ 
++    # ZSE: local ASR (faster-whisper) + Ollama dialog + RAG over WebSocket /zse/ws
++    from zse.ws import setup_zse
++    setup_zse(appasync)
++
+     # 注册 server/routes.py 中的通用 API 路由
+     setup_routes(appasync)
+ 
+diff --git a/avatars/base_avatar.py b/avatars/base_avatar.py
+index 28c826a..8fc334d 100644
+--- a/avatars/base_avatar.py
++++ b/avatars/base_avatar.py
+@@ -60,6 +60,10 @@ class AudioFrameData:
+     type: int = 0  # 默认值
+     userdata: dict = field(default_factory=dict)
+ 
++_OUT_W = int(os.environ.get("OUT_WIDTH", "640"))
++_OUT_KEEP = float(os.environ.get("OUT_KEEP", "0.86"))
++
++
+ class BaseAvatar:
+     def __init__(self, opt):
+         self.opt = opt
+@@ -88,6 +92,7 @@ class BaseAvatar:
+ 
+         _tts_modules = {
+             'edgetts': 'tts.edge',
++            'piper': 'tts.piper',
+             'gpt-sovits': 'tts.sovits',
+             'xtts': 'tts.xtts',
+             # 'cosyvoice': 'tts.cosyvoice',
+@@ -446,6 +451,13 @@ class BaseAvatar:
+                 else:
+                     combine_frame = current_frame
+ 
++            # ZSE: crop the empty bottom of the frame and downscale before software video encoding
++            # (832x1088 VP8 at 25 fps is CPU-bound and caused visible stutter); face stays sharp.
++            if _OUT_W and combine_frame.shape[1] > _OUT_W:
++                h0, w0 = combine_frame.shape[:2]
++                hk = int(h0 * _OUT_KEEP) // 2 * 2
++                nh = int(hk * _OUT_W / w0) // 2 * 2
++                combine_frame = cv2.resize(combine_frame[:hk], (_OUT_W, nh), interpolation=cv2.INTER_AREA)
+             cv2.putText(combine_frame, "LiveTalking", (10, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.3, (128,128,128), 1)
+             
+             # 使用统一输出接口推送视频帧
+diff --git a/avatars/wav2lip_avatar.py b/avatars/wav2lip_avatar.py
+index e69c72e..435de5b 100644
+--- a/avatars/wav2lip_avatar.py
++++ b/avatars/wav2lip_avatar.py
+@@ -84,9 +84,19 @@ def load_avatar(avatar_id):
+     input_face_list = glob.glob(os.path.join(face_imgs_path, '*.[jpJP][pnPN]*[gG]'))
+     input_face_list = sorted(input_face_list, key=lambda x: int(os.path.splitext(os.path.basename(x))[0]))
+     face_list_cycle = read_imgs(input_face_list)
++    # ZSE: optional reference faces (same frames, lips parted via LivePortrait). wav2lip copies the mouth state of
++    # its reference input, so a closed-mouth reference gives timid articulation; an open one gives clear lip-sync.
++    ref_path = f"{avatar_path}/ref_imgs"
++    ref_list = sorted(glob.glob(os.path.join(ref_path, '*.[jpJP][pnPN]*[gG]')),
++                      key=lambda x: int(os.path.splitext(os.path.basename(x))[0]))
++    if len(ref_list) == len(face_list_cycle):
++        _REF_FACES[id(face_list_cycle)] = read_imgs(ref_list)
++        logger.info(f"avatar {avatar_id}: using {len(ref_list)} open-mouth reference faces")
+ 
+     return frame_list_cycle,face_list_cycle,coord_list_cycle
+ 
++_REF_FACES = {}
++
+ @torch.no_grad()
+ def warm_up(batch_size,model,modelres):
+     # 预热函数
+@@ -109,6 +119,7 @@ class LipReal(BaseAvatar):
+         self.model = model
+ 
+         self.frame_list_cycle,self.face_list_cycle,self.coord_list_cycle = avatar
++        self.ref_list_cycle = _REF_FACES.get(id(self.face_list_cycle), self.face_list_cycle)
+ 
+         self.asr = MelASR(opt,self)
+         self.asr.warm_up()
+@@ -117,17 +128,18 @@ class LipReal(BaseAvatar):
+         # 这里的 index 是针对当前 avatar 的索引
+         # 返回一个 batch 的推理结果，batch 大小由 self.batch_size 决定
+         length = len(self.face_list_cycle)
+-        img_batch = []
++        img_batch, ref_batch = [], []
+         for i in range(self.batch_size):
+             idx = mirror_index(length, index + i)
+             face = self.face_list_cycle[idx]
+             img_batch.append(face)
++            ref_batch.append(self.ref_list_cycle[idx])
+         img_batch, audiofeat_batch = np.asarray(img_batch), np.asarray(audiofeat_batch)
+ 
+         img_masked = img_batch.copy()
+         img_masked[:, face.shape[0]//2:] = 0
+ 
+-        img_batch = np.concatenate((img_masked, img_batch), axis=3) / 255.
++        img_batch = np.concatenate((img_masked, np.asarray(ref_batch)), axis=3) / 255.
+         audiofeat_batch = np.reshape(audiofeat_batch, [len(audiofeat_batch), audiofeat_batch.shape[1], audiofeat_batch.shape[2], 1])
+         
+         img_batch = torch.FloatTensor(np.transpose(img_batch, (0, 3, 1, 2))).to(device)
+diff --git a/server/routes.py b/server/routes.py
+index b1af524..bab7393 100644
+--- a/server/routes.py
++++ b/server/routes.py
+@@ -295,4 +295,4 @@ def setup_routes(app):
+     # 注册 avatar 生成 / 形象管理路由
+     setup_avatar_routes(app)
+ 
+-    app.router.add_static('/', path='web')
++    app.router.add_static('/', path='web', follow_symlinks=True)
+diff --git a/server/rtc_manager.py b/server/rtc_manager.py
+index c62ccd9..ee04675 100644
+--- a/server/rtc_manager.py
++++ b/server/rtc_manager.py
+@@ -1,3 +1,4 @@
++import os
+ ###############################################################################
+ #  WebRTC 连接管理 + RTC 音频/视频接收
+ ###############################################################################
+@@ -64,8 +65,12 @@ class RTCManager:
+ 
+         # 设置编解码器偏好
+         capabilities = RTCRtpSender.getCapabilities("video")
+-        preferences = list(filter(lambda x: x.name == "H264", capabilities.codecs))
+-        preferences += list(filter(lambda x: x.name == "VP8", capabilities.codecs))
++        # ZSE: codec order configurable (VIDEO_CODEC=vp8|h264). aiortc's software H264 encoder is re-created on
++        # every >10% bitrate change from the browser, which froze the video for ~2.3 s every ~30 s.
++        _first = os.environ.get("VIDEO_CODEC", "vp8").upper()
++        _order = ["VP8", "H264"] if _first == "VP8" else ["H264", "VP8"]
++        preferences = list(filter(lambda x: x.name == _order[0], capabilities.codecs))
++        preferences += list(filter(lambda x: x.name == _order[1], capabilities.codecs))
+         preferences += list(filter(lambda x: x.name == "rtx", capabilities.codecs))
+         transceiver = pc.getTransceivers()[1]
+         transceiver.setCodecPreferences(preferences)
+diff --git a/server/webrtc.py b/server/webrtc.py
+index 3382cc9..5817b60 100644
+--- a/server/webrtc.py
++++ b/server/webrtc.py
+@@ -72,37 +72,37 @@ class PlayerStreamTrack(MediaStreamTrack):
+ 
+         if self.kind == 'video':
+             if hasattr(self, "_timestamp"):
+-                #self._timestamp = (time.time()-self._start) * VIDEO_CLOCK_RATE
++                #self._timestamp = (time.monotonic()-self._start) * VIDEO_CLOCK_RATE
+                 self._timestamp += int(VIDEO_PTIME * VIDEO_CLOCK_RATE)
+                 self.current_frame_count += 1
+-                wait = self._start + self.current_frame_count * VIDEO_PTIME - time.time()
+-                # wait = self.timelist[0] + len(self.timelist)*VIDEO_PTIME - time.time()               
++                wait = self._start + self.current_frame_count * VIDEO_PTIME - time.monotonic()
++                # wait = self.timelist[0] + len(self.timelist)*VIDEO_PTIME - time.monotonic()               
+                 if wait>0:
+                     await asyncio.sleep(wait)
+                 # if len(self.timelist)>=100:
+                 #     self.timelist.pop(0)
+-                # self.timelist.append(time.time())
++                # self.timelist.append(time.monotonic())
+             else:
+-                self._start = time.time()
++                self._start = time.monotonic()
+                 self._timestamp = 0
+                 self.timelist.append(self._start)
+                 mylogger.info('video start:%f',self._start)
+             return self._timestamp, VIDEO_TIME_BASE
+         else: #audio
+             if hasattr(self, "_timestamp"):
+-                #self._timestamp = (time.time()-self._start) * SAMPLE_RATE
++                #self._timestamp = (time.monotonic()-self._start) * SAMPLE_RATE
+                 self._timestamp += int(AUDIO_PTIME * SAMPLE_RATE)
+                 self.current_frame_count += 1
+-                wait = self._start + self.current_frame_count * AUDIO_PTIME - time.time()
+-                # wait = self.timelist[0] + len(self.timelist)*AUDIO_PTIME - time.time()
++                wait = self._start + self.current_frame_count * AUDIO_PTIME - time.monotonic()
++                # wait = self.timelist[0] + len(self.timelist)*AUDIO_PTIME - time.monotonic()
+                 if wait>0:
+                     await asyncio.sleep(wait)
+                 # if len(self.timelist)>=200:
+                 #     self.timelist.pop(0)
+                 #     self.timelist.pop(0)
+-                # self.timelist.append(time.time())
++                # self.timelist.append(time.monotonic())
+             else:
+-                self._start = time.time()
++                self._start = time.monotonic()
+                 self._timestamp = 0
+                 self.timelist.append(self._start)
+                 mylogger.info('audio start:%f',self._start)
+@@ -126,12 +126,16 @@ class PlayerStreamTrack(MediaStreamTrack):
+         #         else:
+         #             frame = await self._queue.get()
+         #     else:
++        _w0 = time.perf_counter()
+         while True:
+             try:
+                 frame, eventpoint = self._queue.get_nowait()
+                 break
+             except queue.Empty:
+                 await asyncio.sleep(0.005)
++        _waited = time.perf_counter() - _w0
++        if self.kind == "video" and _waited > 0.08:   # ZSE: log video stalls (stutter diagnostics)
++            mylogger.info(f"[stall] video frame waited {_waited*1000:.0f} ms")
+                 
+         pts, time_base = await self.next_timestamp()
+         frame.pts = pts
+@@ -142,6 +146,9 @@ class PlayerStreamTrack(MediaStreamTrack):
+             self.stop()
+             raise Exception
+         if self.kind == 'video':
++            _gap = time.perf_counter() - self.lasttime
++            if _gap > 0.12 and self.framecount > 0:   # ZSE stutter diagnostics
++                mylogger.info(f"[gap] {_gap*1000:.0f} ms between video frames (queue wait {_waited*1000:.0f} ms, qsize {self._queue.qsize()})")
+             self.totaltime += (time.perf_counter() - self.lasttime)
+             self.framecount += 1
+             self.lasttime = time.perf_counter()

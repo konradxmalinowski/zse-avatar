@@ -1,0 +1,205 @@
+"""Conversation with the local LLM (Ollama): history, RAG context, sentence streaming to TTS, cancellation."""
+import json
+import re
+import threading
+import time
+
+import requests
+
+from utils.logger import logger
+from . import config as C
+from . import rag
+from . import faq
+
+# Split after sentence end; first chunk may also break on a comma to cut latency.
+_SENT_END = re.compile(r"([.!?…]+[\"”)]?)(\s+|$)")
+_SOFT_END = re.compile(r"([,;:])(\s+)")
+_ABBR = {"mgr", "inż", "dr", "prof", "hab", "ul", "nr", "tel", "godz", "r", "im", "np", "tj", "ok", "ds", "m", "in",
+         "św", "pt", "tzw", "itd", "itp", "al", "pl", "ks", "wg", "zob", "str", "s", "tys", "mln", "zł", "gr", "kl"}
+
+
+_ANSWER_RULES = (
+    "Zasady odpowiedzi (mów naturalnie, jak uczeń-ambasador szkoły, nie wspominaj o „kontekście”):\n"
+    "1. Pytanie o szkołę (kierunki, terminy, liczby, godziny, ludzie, wyposażenie, wydarzenia): odpowiedz w jednym "
+    "lub dwóch krótkich zdaniach WYŁĄCZNIE na podstawie KONTEKSTU. Nie dopowiadaj szczegółów, których tam nie ma. "
+    "Jeśli KONTEKST nie odpowiada wprost, NIE potwierdzaj i NIE zaprzeczaj – powiedz tylko, że nie masz tej "
+    "informacji, i zaproponuj sekretariat szkoły.\n"
+    "2. Pytanie z wiedzy ogólnej o nauce lub technice (np. prawo Ohma, czym jest procesor): wyjaśnij krótko "
+    "i poprawnie z własnej wiedzy, w dwóch zdaniach.\n"
+    "3. Luźna rozmowa lub temat niezwiązany ze szkołą (żarty, sport, prośby o odrabianie lekcji, oceny innych szkół): "
+    "odpowiedz jednym życzliwym zdaniem i zaproś do pytań o naszą szkołę. Nie oceniaj innych szkół.\n"
+    "Jedynym miejscem, do którego odsyłasz, jest sekretariat szkoły – nie wymyślaj działów ani osób. "
+    "Nie zaczynaj od powitania. To szkoła średnia (technikum), więc mów o kierunkach kształcenia, nie o studiach.")
+
+_NUM = re.compile(r"\d+(?:[.,:]\d+)*")
+_REFUSAL = ("Nie mam pewnej informacji na ten temat, a nie chcę zgadywać. "
+            "Najlepiej zapytać w sekretariacie szkoły, telefon czterdzieści trzy, osiemset dwadzieścia trzy, "
+            "trzydzieści jeden, pięćdziesiąt dziewięć.")
+
+
+_GREETING = re.compile(r"^\s*(cześć|hej|witaj|witam|dzień dobry)[!,.]*\s*", re.I)
+_META = re.compile(r"kontekst|dostarczon|materiał|w (mojej|naszej) bazie|moim dostępie|mojej wiedzy o szkole|"
+                   r"dostępnych (mi )?(danych|informacji|materiałach)|na podstawie (dostępnych|podanych)|"
+                   r"skontaktować się z naszymi rodzicami|nazwy plików", re.I)
+
+
+def _polish_answer(answer: str) -> str:
+    """Deterministic clean-up of small-model habits: greeting openers and talk about 'context/materials'."""
+    answer = _GREETING.sub("", answer).strip()
+    if answer and answer[0].islower():
+        answer = answer[0].upper() + answer[1:]
+    if _META.search(answer):
+        return _REFUSAL
+    return answer
+
+
+def _ground_numbers(answer: str, source: str) -> str:
+    """Small LLMs invent numbers (hours, thresholds, prices). Every number in the answer must appear in the sources."""
+    src = set(_NUM.findall(source))
+    src |= {s.replace(",", ".") for s in src}
+    bad = [n for n in _NUM.findall(answer) if n not in src and n.replace(",", ".") not in src]
+    return _REFUSAL if bad else answer
+
+
+class Dialog:
+    def __init__(self, avatar_session, emit):
+        self.avatar = avatar_session
+        self.emit = emit                      # emit(dict) -> sends event to browser
+        self.history = []                     # [{"role","content"}]
+        self.gen_id = 0
+        self.lock = threading.Lock()
+        self.busy = False
+
+    # -------------------------------------------------------------- control
+    def cancel(self):
+        """Stop LLM generation and avatar speech immediately (barge-in)."""
+        with self.lock:
+            self.gen_id += 1
+        self.avatar.flush_talk()
+
+    def say(self, text: str):
+        """Speak a fixed, pre-written text (greeting etc.) – no LLM, no risk of mistakes."""
+        with self.lock:
+            self.gen_id += 1
+            gen = self.gen_id
+        rest, n = self._flush_sentences(text + " ", early=False, gen=gen)
+        if rest.strip():
+            self._say(rest.strip(), gen)
+        self.history.append({"role": "assistant", "content": text})
+        self.emit({"type": "assistant", "text": text, "sources": []})
+
+    def is_active(self) -> bool:
+        tts = getattr(self.avatar, "tts", None)
+        queued = tts is not None and not tts.msgqueue.empty()
+        return self.busy or queued or self.avatar.is_speaking()
+
+    # -------------------------------------------------------------- main
+    def respond(self, user_text: str, use_rag: bool = True, remember: bool = True):
+        with self.lock:
+            self.gen_id += 1
+            my_id = self.gen_id
+        self.busy = True
+        t0 = time.perf_counter()
+        try:
+            hit = faq.match(user_text) if use_rag else None
+            if hit:                       # verified, pre-written answer – instant and always correct
+                key, answer, score = hit
+                logger.info(f"[zse-faq] answering from FAQ '{key}' ({score:.3f})")
+                rest, _ = self._flush_sentences(answer + " ", early=False, gen=my_id)
+                if rest.strip():
+                    self._say(rest.strip(), my_id)
+                if remember:
+                    self.history += [{"role": "user", "content": user_text}, {"role": "assistant", "content": answer}]
+                self.emit({"type": "assistant", "text": answer, "sources": ["FAQ: " + key]})
+                return
+            prev = next((m["content"] for m in reversed(self.history) if m["role"] == "user"), "")
+            ctx, sources = rag.retrieve(user_text, prev) if use_rag else ("", [])
+            sys_prompt = C.SYSTEM_PROMPT + f"\n\nDzisiejsza data: {time.strftime('%d.%m.%Y')}."
+            if use_rag:
+                # small models use context best when it sits right next to the question
+                follow = (f"(Poprzednie pytanie użytkownika – tylko do zrozumienia dopytań typu „a ile to trwa?”: "
+                          f"{prev})\n" if prev and rag._is_followup(user_text) else "")
+                user_msg = ("KONTEKST (fragmenty strony i dokumentów szkoły):\n"
+                            + (ctx or "(brak pasujących informacji w bazie wiedzy)")
+                            + f"\n\n{follow}PYTANIE UŻYTKOWNIKA: {user_text}\n\n" + _ANSWER_RULES)
+            else:
+                user_msg = user_text
+            # no previous *answers* in the prompt: the 4B model copies their wording into unrelated replies
+            messages = [{"role": "system", "content": sys_prompt}, {"role": "user", "content": user_msg}]
+            body = {"model": C.LLM_MODEL, "messages": messages, "stream": False, "think": False,
+                    "keep_alive": -1,
+                    "options": {"temperature": C.LLM_TEMPERATURE, "num_ctx": C.LLM_NUM_CTX,
+                                "num_predict": C.LLM_MAX_TOKENS, "repeat_penalty": 1.1}}
+            self.emit({"type": "state", "state": "thinking"})
+            r = requests.post(f"{C.OLLAMA_URL}/api/chat", json=body, timeout=120)
+            r.raise_for_status()
+            d = r.json()
+            if my_id != self.gen_id:
+                logger.info("[zse-llm] generation cancelled")
+                return
+            answer = d.get("message", {}).get("content", "").strip()
+            if d.get("done_reason") == "length":          # cut at the token limit: keep complete sentences only
+                m = list(re.finditer(r"[.!?…](\s|$)", answer))
+                answer = answer[: m[-1].end()].strip() if m else answer.rstrip(",;: ") + "."
+            raw = answer
+            answer = _ground_numbers(_polish_answer(answer), ctx + " " + user_text)
+            if answer == _REFUSAL and raw != _REFUSAL:
+                logger.info(f"[zse-llm] replaced by safe refusal (ungrounded number / meta-talk). Model said: {raw!r}")
+            logger.info(f"[zse-llm] done in {time.perf_counter()-t0:.2f}s: {answer!r}")
+            if my_id != self.gen_id:
+                return
+            rest, _ = self._flush_sentences(answer + " ", early=False, gen=my_id)
+            if rest.strip():
+                self._say(rest.strip(), my_id)
+            if remember:
+                self.history += [{"role": "user", "content": user_text}, {"role": "assistant", "content": answer}]
+            self.emit({"type": "assistant", "text": answer, "sources": sources})
+        except Exception as e:
+            logger.exception("[zse-llm] error")
+            self.emit({"type": "error", "text": f"Błąd modelu językowego: {e}"})
+            if my_id == self.gen_id:
+                self._say("Przepraszam, mam chwilowy problem techniczny. Spróbuj proszę ponownie.", my_id)
+        finally:
+            if my_id == self.gen_id:
+                self.busy = False
+
+    @staticmethod
+    def _sentence_end(buf):
+        """First real sentence end — skips abbreviations (mgr., inż., ul., np.) and numbers (4.0, 21.05)."""
+        for m in _SENT_END.finditer(buf):
+            before = buf[:m.start()]
+            word = re.search(r"(\w+)$", before)
+            if m.group(1) == "." and word:
+                w = word.group(1).lower()
+                if w in _ABBR or (w.isdigit() and m.end() == len(buf)):
+                    continue
+                if w.isdigit() and m.end() < len(buf) and buf[m.end():m.end() + 1].isdigit():
+                    continue
+            if m.end() == len(buf) and m.group(1) == ".":
+                continue   # wait for the next token: could be "4." followed by "0"
+            return m
+        return None
+
+    def _flush_sentences(self, buf, early, gen):
+        n = 0
+        while True:
+            m = self._sentence_end(buf)
+            if m and len(buf[:m.end()].strip()) >= 12:
+                self._say(buf[:m.end()].strip(), gen)
+                buf = buf[m.end():]
+                n += 1
+                early = False
+                continue
+            if early:  # first chunk: allow a comma split if it is long enough
+                m = _SOFT_END.search(buf)
+                if m and m.end() >= 40:
+                    self._say(buf[:m.end()].strip(), gen)
+                    buf = buf[m.end():]
+                    n += 1
+                    early = False
+                    continue
+            return buf, n
+
+    def _say(self, text, gen):
+        if gen == self.gen_id and text:
+            self.avatar.put_msg_txt(text, {})

@@ -1,0 +1,13 @@
+*
+!app/
+!patches/
+!knowledge/faq.md
+!knowledge/docs/
+!knowledge/index/
+!docker/
+!requirements.lock
+!env.sh
+!start.sh
+**/__pycache__
+!assets.sha256
+!scripts/fetch-assets.sh

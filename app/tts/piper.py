@@ -1,0 +1,100 @@
+###############################################################################
+#  Piper TTS (local, CPU, ONNX) — Polish voices for the ZSE avatar.
+#  Voices: rhasspy/piper-voices (pl_PL darkman / mc_speech / gosia, all CC0).
+#  --REF_FILE = path to *.onnx voice (or bare voice name looked up in models/piper)
+###############################################################################
+import os
+import re
+import time
+from pathlib import Path
+
+import numpy as np
+from scipy.signal import resample_poly
+
+from utils.logger import logger
+from registry import register
+from .base_tts import BaseTTS, State
+
+_VOICE_DIR = Path(os.environ.get("PIPER_VOICE_DIR", Path(os.environ.get("ZSE_HOME", Path(__file__).resolve().parents[2])) / "models/piper"))
+_DEFAULT_VOICE = "pl_PL-darkman-medium"
+_voice_cache = {}
+
+
+def _load_voice(name_or_path: str):
+    from piper import PiperVoice
+    p = Path(name_or_path)
+    if not p.suffix:
+        p = _VOICE_DIR / f"{name_or_path}.onnx"
+    key = str(p)
+    if key not in _voice_cache:
+        t = time.perf_counter()
+        _voice_cache[key] = PiperVoice.load(key)
+        logger.info(f"[piper] loaded {p.name} in {time.perf_counter() - t:.2f}s")
+    return _voice_cache[key]
+
+
+_EMOJI = re.compile("[\U0001F000-\U0001FAFF☀-➿️]")
+
+
+def clean_for_speech(text: str) -> str:
+    text = _EMOJI.sub("", text)
+    text = re.sub(r"https?://\S+", "stronę internetową", text)
+    text = re.sub(r"[*_#`>|]+", "", text)
+    text = text.replace("–", ",").replace("—", ",")
+    return re.sub(r"\s+", " ", text).strip()
+
+
+@register("tts", "piper")
+class PiperTTS(BaseTTS):
+    def __init__(self, opt, parent):
+        super().__init__(opt, parent)
+        ref = opt.REF_FILE if opt.REF_FILE and not str(opt.REF_FILE).startswith("zh-") else _DEFAULT_VOICE
+        self.voice = _load_voice(ref)
+        from piper import SynthesisConfig
+        self.syn_config = SynthesisConfig(
+            length_scale=float(os.environ.get("PIPER_LENGTH_SCALE", "1.0")),
+            noise_scale=0.5, noise_w_scale=0.333)
+        self.src_sr = self.voice.config.sample_rate
+
+    def _resample(self, audio: np.ndarray) -> np.ndarray:
+        if self.src_sr == self.sample_rate:
+            return audio
+        g = np.gcd(self.src_sr, self.sample_rate)
+        return resample_poly(audio, self.sample_rate // g, self.src_sr // g).astype(np.float32)
+
+    def txt_to_audio(self, msg):
+        self.busy = True
+        try:
+            self._txt_to_audio(msg)
+        finally:
+            self.busy = False
+
+    def _txt_to_audio(self, msg):
+        text, textevent = msg
+        speech = clean_for_speech(text)
+        if not speech:
+            return
+        t = time.perf_counter()
+        pieces = []
+        for chunk in self.voice.synthesize(speech, self.syn_config):
+            if self.state != State.RUNNING:
+                return
+            pieces.append(chunk.audio_float_array)
+        if not pieces:
+            return
+        # 120 ms pause between sentences sounds more natural
+        stream = np.concatenate([self._resample(np.concatenate(pieces)),
+                                 np.zeros(int(0.12 * self.sample_rate), np.float32)])
+        logger.info(f"[piper] {len(speech)} chars -> {len(stream)/self.sample_rate:.1f}s audio in {time.perf_counter()-t:.2f}s")
+
+        idx, streamlen = 0, stream.shape[0]
+        while streamlen >= self.chunk and self.state == State.RUNNING:
+            eventpoint = {}
+            streamlen -= self.chunk
+            if idx == 0:
+                eventpoint = {"status": "start", "text": text}
+            elif streamlen < self.chunk:
+                eventpoint = {"status": "end", "text": text}
+            eventpoint.update(**textevent)
+            self.parent.put_audio_frame(stream[idx:idx + self.chunk], eventpoint)
+            idx += self.chunk
