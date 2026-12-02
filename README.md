@@ -53,6 +53,9 @@ Na Docker Desktop trzeba włączyć *Settings → Resources → Network → Enab
 
 ## Uruchomienie i obsługa
 - Windows: `Uruchom-awatara.cmd` – otwiera okno „Awatar ZSE – serwer” i przeglądarkę. **Zamknięcie okna serwera wyłącza awatara.**
+- **Na pokaz: `Uruchom-pokaz.cmd`** – to samo, ale Edge na pełnym ekranie w trybie kiosku (`?kiosk=1`, osobny profil,
+  mikrofon bez pytania o zgodę). Wyjście: Alt+F4.
+- Gdyby serwer uległ awarii, `start.sh` uruchamia go ponownie po 3 s (strona sama się połączy); działa bez internetu.
 - Ubuntu: `bash ~/zse-avatar/start.sh` (Ctrl+C kończy; log: `server.log`), w tle: `start.sh --bg`.
 - Strona: **http://localhost:8010/** → „Porozmawiaj ze mną”.
 
