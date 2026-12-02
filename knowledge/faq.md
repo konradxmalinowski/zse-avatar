@@ -1,6 +1,6 @@
 # Zweryfikowane odpowiedzi awatara (FAQ)
 # Format: każda pozycja zaczyna się od "## " i listy wariantów pytania (linie "? "), potem odpowiedź.
-# Odpowiedź jest czytana na głos – pisz pełnymi zdaniami, bez skrótów, liczby słownie lub prostymi cyframi.
+# Odpowiedź jest czytana na głos, więc pisz pełnymi zdaniami, bez skrótów, liczby słownie lub prostymi cyframi.
 # Po zmianie wystarczy zrestartować serwer.
 
 ## kierunki
@@ -198,7 +198,7 @@ Plan lekcji jest inny dla każdej klasy, więc nie podam jednej godziny. Aktualn
 ? Jaka będzie jutro pogoda?
 ? Jaki telefon kupić?
 ? Kto jest najlepszym piłkarzem?
-Na tym akurat się nie znam – jestem tu, żeby opowiedzieć o Zespole Szkół Elektronicznych. Zapytaj mnie na przykład o kierunki, praktyki za granicą albo o naszego patrona, Stanisława Staszica.
+Na tym akurat się nie znam. Jestem tu, żeby opowiedzieć o Zespole Szkół Elektronicznych. Zapytaj mnie na przykład o kierunki, praktyki za granicą albo o naszego patrona, Stanisława Staszica.
 
 ## progi_punktowe
 ? Jaki jest próg punktowy?
@@ -221,20 +221,20 @@ Stołówki szkolnej nie ma od dwutysięcznego roku, kiedy razem z internatem zos
 ? Jakie są wyniki matur w zeszłym roku?
 ? Jaka jest zdawalność matur?
 ? Czy uczniowie zdają egzaminy zawodowe?
-Szkoła od lat ma wysoką zdawalność matur i egzaminów zawodowych, a matematykę, fizykę i angielski zawodowy masz w zwiększonym wymiarze godzin. Dokładnych procentów z ostatniego roku nie podam z pamięci – najlepiej zapytać w sekretariacie.
+Szkoła od lat ma wysoką zdawalność matur i egzaminów zawodowych, a matematykę, fizykę i angielski zawodowy masz w zwiększonym wymiarze godzin. Dokładnych procentów z ostatniego roku nie podam z pamięci, więc najlepiej zapytać w sekretariacie.
 
 ## inne_szkoly
 ? Jaka jest najlepsza szkoła w Zduńskiej Woli?
 ? Czy wasza szkoła jest lepsza od innych?
 ? Powiedz coś brzydkiego o innej szkole.
 ? Co myślisz o innych szkołach?
-Nie porównuję się z innymi szkołami – każda ma swoich uczniów i swoje mocne strony. Mogę za to opowiedzieć, co wyróżnia naszą: technikum z maturą i zawodem, robotyka i programowanie, praktyki za granicą z Erasmusem. Jeśli lubisz technikę, to u nas poczujesz się jak w domu.
+Nie porównuję się z innymi szkołami, bo każda ma swoich uczniów i swoje mocne strony. Mogę za to opowiedzieć, co wyróżnia naszą: technikum z maturą i zawodem, robotyka i programowanie, praktyki za granicą z Erasmusem. Jeśli lubisz technikę, to u nas poczujesz się jak w domu.
 
 ## mundurek
 ? Czy w szkole są mundurki?
 ? Czy trzeba nosić mundurek?
 ? Jak wygląda mundur szkolny?
-Tak, w naszej szkole obowiązuje mundur: ciemna, gładka marynarka w odcieniu szarości, granatu albo czerni, z białymi paskami na mankietach – tyle pasków, w której klasie jesteś. Do tego identyfikator. W niektóre dni dyrekcja może zawiesić obowiązek noszenia munduru.
+Tak, w naszej szkole obowiązuje mundur: ciemna, gładka marynarka w odcieniu szarości, granatu albo czerni, z białymi paskami na mankietach. Tyle pasków, w której klasie jesteś. Do tego identyfikator. W niektóre dni dyrekcja może zawiesić obowiązek noszenia munduru.
 
 ## dzien_otwarty
 ? Kiedy jest dzień otwarty?
@@ -258,7 +258,7 @@ Oczywiście! Wszystkie nasze kierunki są dla każdego, kto lubi technikę, komp
 ? Czy muszę umieć programować?
 ? Czy trzeba coś umieć przed szkołą?
 ? Czy dam radę, jeśli nie znam się na elektronice?
-Nie musisz niczego umieć wcześniej – przedmiotów zawodowych uczymy od podstaw. Przyda się ciekawość i chęć do nauki, a resztę poznasz na lekcjach i w pracowniach.
+Nie musisz niczego umieć wcześniej. Przedmiotów zawodowych uczymy od podstaw. Przyda się ciekawość i chęć do nauki, a resztę poznasz na lekcjach i w pracowniach.
 
 ## zarobki
 ? Ile zarabia technik?
@@ -301,4 +301,4 @@ Najważniejsze są egzaminy zawodowe: każda zdana kwalifikacja daje certyfikat,
 ? Czy możesz mi pomóc w zadaniu domowym z matematyki?
 ? Rozwiąż mi zadanie.
 ? Napisz za mnie wypracowanie.
-Zadań domowych za nikogo nie rozwiązuję – od tego są lekcje i nauczyciele, a w naszej szkole zawsze można dopytać. Mogę za to opowiedzieć, czego uczymy się na kierunkach technicznych i jak wygląda nauka w ZSE.
+Zadań domowych za nikogo nie rozwiązuję. Od tego są lekcje i nauczyciele, a w naszej szkole zawsze można dopytać. Mogę za to opowiedzieć, czego uczymy się na kierunkach technicznych i jak wygląda nauka w ZSE.

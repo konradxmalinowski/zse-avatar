@@ -1,4 +1,4 @@
-"""Download a small Polish ASR test set (Google FLEURS pl_pl test split, CC-BY 4.0) – real human speech."""
+"""Download a small Polish ASR test set (Google FLEURS pl_pl test split, CC-BY 4.0), real human speech."""
 import csv, io, tarfile, sys
 from pathlib import Path
 import requests

@@ -109,7 +109,7 @@ def main():
                 s["n"] += 1; s["ok"] += ok; s["wer"] += wer(q, hyp); s["t"] += dt
                 if not ok:
                     fails.append((cond, vn.split("-")[1], q, hyp, target[q], key))
-    # false triggers: button held but nobody asks anything – only hall babble (3 s each)
+    # false triggers: button held but nobody asks anything, only hall babble (3 s each)
     false_hits = []
     for i in range(40):
         noise = make_babble(babble_voices, 48000) * rng.uniform(0.02, 0.15)

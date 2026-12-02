@@ -1,4 +1,4 @@
-"""Repaint only the mouth of the avatar portrait (relaxed, slightly parted lips) – identity stays the same.
+"""Repaint only the mouth of the avatar portrait (relaxed, slightly parted lips), the identity stays the same.
 Wav2Lip animates mouths much more visibly when the reference mouth is not a tight closed smile."""
 import pickle, sys
 from pathlib import Path

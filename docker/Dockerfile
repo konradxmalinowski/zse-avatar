@@ -1,5 +1,5 @@
-# ZSE avatar – app image (LiveTalking + wav2lip + faster-whisper + Piper). Ollama runs as a separate service.
-# Build:  docker compose build        Run: docker compose up      (see README → Docker)
+# ZSE avatar app image (LiveTalking + wav2lip + faster-whisper + Piper). Ollama runs as a separate service.
+# Build: docker compose build, run: docker compose up (see README, "Wariant B").
 # PyTorch cu128 wheels bundle CUDA/cuDNN, so a plain Ubuntu base is enough; the NVIDIA Container Toolkit
 # injects the driver at run time.
 FROM ubuntu:24.04
