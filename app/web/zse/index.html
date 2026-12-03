@@ -53,12 +53,14 @@
   .nametag[data-s="transcribing"] .dot, .nametag[data-s="thinking"] .dot { background: var(--warn); animation: pulse 1s infinite; }
   .nametag[data-s="speaking"] .dot { background: var(--talk); animation: pulse .6s infinite; }
   @keyframes pulse { 50% { transform: scale(1.6); opacity: .55; } }
-  .subs { position: absolute; left: 0; right: 0; bottom: 0; max-height: calc(100% - 64px); overflow: hidden;
-          display: flex; flex-direction: column; justify-content: flex-end; padding: 56px 22px 20px;
+  /* subtitles stay in the bottom third: the mouth sits at ~65 % of the frame height and the lip-sync must stay visible */
+  .subs { position: absolute; left: 0; right: 0; bottom: 0; max-height: 34%; overflow: hidden;
+          display: flex; flex-direction: column; justify-content: flex-end; padding: 26px 18px 14px;
           background: linear-gradient(transparent, rgba(4,9,22,.86) 55%); text-align: center; pointer-events: none; }
   .subs .q { font-size: 14px; color: var(--ink-dim); margin-bottom: 6px; min-height: 1em; overflow-wrap: anywhere;
              display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-  .subs .a { font-size: clamp(17px, 2.1vh, 23px); font-size: clamp(14px, 4.6cqw, 23px); flex: none; font-weight: 500; line-height: 1.35; min-height: 1.35em; overflow-wrap: anywhere;
+  .subs .a { font-size: clamp(17px, 2.1vh, 23px); font-size: clamp(13px, 3.7cqw, 22px); flex: none; font-weight: 500; line-height: 1.3; min-height: 1.3em; overflow-wrap: anywhere;
+             display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
              text-shadow: 0 1px 2px rgba(0,0,0,.6); }
   .start { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
            padding: 28px; gap: 14px; background: linear-gradient(transparent 35%, rgba(4,9,22,.92)); text-align: center; }
@@ -176,7 +178,9 @@
   body.kiosk .nametag { font-size: clamp(14px, 2vh, 24px); gap: 10px; padding: 8px 16px 8px 12px; }
   body.kiosk .dot { width: 12px; height: 12px; }
   body.kiosk .subs .q { font-size: clamp(15px, 2vh, 24px); }
-  body.kiosk .subs .a { font-size: clamp(20px, 2.8vh, 38px); font-size: clamp(16px, 5cqw, 38px); }
+  body.kiosk .subs .a { font-size: clamp(20px, 2.8vh, 38px); font-size: clamp(15px, 4cqw, 34px); }
+  .subs .a.long { font-size: clamp(12px, 3.2cqw, 20px); } .subs .a.xlong { font-size: clamp(11px, 2.8cqw, 18px); }
+  body.kiosk .subs .a.long { font-size: clamp(14px, 3.4cqw, 30px); } body.kiosk .subs .a.xlong { font-size: clamp(13px, 2.9cqw, 26px); }
   body.kiosk .start h1 { font-size: clamp(28px, 4.2vh, 52px); }
   body.kiosk .start p { font-size: clamp(17px, 2.4vh, 28px); max-width: 80%; }
   body.kiosk .controls { max-width: 1200px; }
@@ -254,6 +258,6 @@
       <button class="send" id="sendBtn" disabled>Wyślij</button></form>
   </aside>
 </main>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

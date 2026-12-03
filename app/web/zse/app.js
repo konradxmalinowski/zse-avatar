@@ -65,7 +65,12 @@
   function showSubs(question, answer) {
     $('subs').hidden = false;
     if (question !== undefined) $('subQ').textContent = question ? '„' + question + '”' : '';
-    if (answer !== undefined) $('subA').textContent = answer;
+    if (answer !== undefined) {
+      $('subA').textContent = answer;
+      // long sentences get a smaller font so they fit the 3 subtitle lines below the mouth
+      $('subA').classList.toggle('long', answer.length > 95);
+      $('subA').classList.toggle('xlong', answer.length > 150);
+    }
   }
   function hint(text) {
     $('pttLabel').textContent = text;
