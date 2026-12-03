@@ -62,15 +62,52 @@
     $('log').scrollTop = $('log').scrollHeight;
     return el;
   }
+  // Subtitles stay in the bottom third of the video (the mouth must stay visible), at most 3 lines. A sentence
+  // that does not fit is shown in parts, paced like speech (~14 characters per second), so nothing is cut off.
+  const CHARS_PER_S = 14;
+  let subTimers = [];
+  function subChunks(text) {
+    const el = $('subA');
+    const fs = parseFloat(getComputedStyle(el).fontSize) || 18;
+    const perLine = Math.max(16, Math.floor(el.clientWidth / (fs * 0.53)));
+    const max = Math.floor(perLine * 3 * 0.92);
+    if (text.length <= max) return [text];
+    // split at the best break before `max` characters: prefer after . ! ? , ; : , else the last space
+    const out = []; let rest = text.trim();
+    while (rest.length > max) {
+      const win = rest.slice(0, max + 1);
+      let cut = -1;
+      for (const re of [/[.!?…]\s/g, /[,;:]\s/g]) {
+        let m; while ((m = re.exec(win))) if (m.index + 1 >= max * 0.45) cut = m.index + 1;
+        if (cut > 0) break;
+      }
+      if (cut < 0) {
+        cut = win.lastIndexOf(' ');
+        // do not leave a one/two-letter word ("w", "i", "na") hanging at the end of a part
+        const prev = rest.lastIndexOf(' ', cut - 1);
+        if (prev > max * 0.45 && cut - prev <= 3) cut = prev;
+      }
+      if (cut <= 0) cut = max;
+      out.push(rest.slice(0, cut).trim()); rest = rest.slice(cut).trim();
+    }
+    if (rest) out.push(rest);
+    return out;
+  }
+  function setAnswer(text) {
+    subTimers.forEach(clearTimeout); subTimers = [];
+    const chunks = text ? subChunks(text) : [''];
+    let t = 0;
+    chunks.forEach((c, i) => {
+      if (i === 0) $('subA').textContent = c;
+      else subTimers.push(setTimeout(() => { $('subA').textContent = c; }, t));
+      t += c.length / CHARS_PER_S * 1000;
+    });
+  }
+
   function showSubs(question, answer) {
     $('subs').hidden = false;
     if (question !== undefined) $('subQ').textContent = question ? '„' + question + '”' : '';
-    if (answer !== undefined) {
-      $('subA').textContent = answer;
-      // long sentences get a smaller font so they fit the 3 subtitle lines below the mouth
-      $('subA').classList.toggle('long', answer.length > 95);
-      $('subA').classList.toggle('xlong', answer.length > 150);
-    }
+    if (answer !== undefined) setAnswer(answer);
   }
   function hint(text) {
     $('pttLabel').textContent = text;
