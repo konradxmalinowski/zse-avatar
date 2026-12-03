@@ -12,6 +12,11 @@
   const AUTO = q.get('tryb') === 'auto';
   const IDLE_RESET_MS = (+q.get('reset') || 120) * 1000;
   const IDLE_WARN_MS = Math.min(10000, IDLE_RESET_MS / 2);
+  // ?zachecaj=SECONDS (kiosk, push-to-talk only): while nobody talks, Kuba invites passers-by every SECONDS and the
+  // session stays open (the previous visitor's conversation is cleared instead of returning to the start screen).
+  const ATTRACT_S = +q.get('zachecaj') || 0;
+  const ATTRACT_MS = !AUTO && ATTRACT_S > 0 ? Math.max(20, ATTRACT_S) * 1000 : 0;
+  let lastAttract = 0;
 
   const STATE_LABEL = {
     idle: 'Kuba · wirtualny ambasador', listening: AUTO ? 'Słucham…' : 'Kuba · czekam na pytanie',
@@ -386,9 +391,28 @@
     setStartNote('Połączenie przerwane. Łączę ponownie…');
   }
 
+  // Attract mode: the next visitor must not see the previous conversation, but the session stays connected.
+  function clearConversation() {
+    if (!transcript.length) return;
+    $('log').innerHTML = '';
+    transcript.length = 0; syncSave();
+    botBubble = null;
+    showSubs('', '');
+    $('subs').hidden = true;
+  }
+
   // Kiosk: back to the start screen after inactivity, so the next visitor starts fresh.
   function checkIdle() {
     if (held || !(state === 'listening' || state === 'idle')) { hideIdleWarn(); return; }
+    if (ATTRACT_MS) {
+      const now = Date.now();
+      if (now - lastActivity >= ATTRACT_MS && now - lastAttract >= ATTRACT_MS) {
+        clearConversation();
+        lastAttract = now;
+        send({ type: 'attract' });
+      }
+      return;
+    }
     const left = IDLE_RESET_MS - (Date.now() - lastActivity);
     if (left <= 0) end();
     else if (left <= IDLE_WARN_MS) showIdleWarn(Math.ceil(left / 1000));

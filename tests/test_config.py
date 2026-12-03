@@ -69,3 +69,11 @@ def test_should_parse_new_timeouts_from_environment(monkeypatch):
     monkeypatch.setenv("HEALTH_MAX_FRAME_AGE_S", "soon")
     with pytest.raises(ValueError, match="HEALTH_MAX_FRAME_AGE_S"):
         _env("HEALTH_MAX_FRAME_AGE_S", 10.0)
+
+
+def test_attract_lines_should_be_short_spoken_sentences():
+    from zse.config import ATTRACT_LINES
+    assert len(ATTRACT_LINES) >= 3
+    for line in ATTRACT_LINES:
+        assert 20 <= len(line) <= 160, line
+        assert line[-1] in ".!?", line

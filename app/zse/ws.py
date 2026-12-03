@@ -3,6 +3,7 @@ import asyncio
 import collections
 import json
 import queue
+import random
 import sys
 import threading
 import time
@@ -60,6 +61,18 @@ async def zse_ws(request):
 
     def recent_text():
         return " ".join(recent_spoken)
+
+    attract_order = []
+
+    def attract_line():
+        """Next invitation: every line once in random order, then a new shuffle (never the same line twice in a row)."""
+        if not attract_order:
+            last = attract_line.last if hasattr(attract_line, "last") else None
+            attract_order.extend(random.sample(C.ATTRACT_LINES, len(C.ATTRACT_LINES)))
+            if len(attract_order) > 1 and attract_order[-1] == last:
+                attract_order[0], attract_order[-1] = attract_order[-1], attract_order[0]
+        attract_line.last = attract_order.pop()
+        return attract_line.last
 
     def spawn(awaitable):
         task = asyncio.ensure_future(awaitable)
@@ -234,6 +247,12 @@ async def zse_ws(request):
                             emit({"type": "not_heard"})
                 elif t == "greet":
                     spawn(loop.run_in_executor(None, dialog.say, C.GREETING))
+                elif t == "attract":
+                    # kiosk invitation while nobody talks; never over the avatar's own speech or a visitor
+                    if C.ATTRACT_LINES and not dialog.is_active() and not mode["held"] and not hearing:
+                        line = attract_line()
+                        logger.info(f"[zse-ws] attract: {line!r}")
+                        spawn(loop.run_in_executor(None, dialog.say, line))
             elif msg.type in (WSMsgType.ERROR, WSMsgType.CLOSE):
                 break
     finally:

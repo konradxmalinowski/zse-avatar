@@ -64,6 +64,16 @@ GREETING = _env("GREETING", (
     f"Cześć! Jestem {AVATAR_NAME}, wirtualny ambasador Zespołu Szkół Elektronicznych imienia Stanisława Staszica "
     "w Zduńskiej Woli. Zapytaj mnie o kierunki, rekrutację albo życie szkoły, a chętnie odpowiem."))
 
+# Kiosk "attract" lines: spoken now and then while nobody is talking (web client option ?zachecaj=SECONDS).
+# Fixed texts, no LLM. Override with ATTRACT_LINES="line one|line two".
+ATTRACT_LINES = [s.strip() for s in _env("ATTRACT_LINES", "|".join([
+    "Hej, podejdź bliżej! Jestem Kuba, wirtualny ambasador naszej szkoły. Przytrzymaj czerwony przycisk i zapytaj mnie o coś.",
+    "Zastanawiasz się, jaki kierunek wybrać? Zapytaj mnie o robotykę, programowanie albo elektronikę.",
+    "Naszym patronem jest Stanisław Staszic. Chcesz wiedzieć, kim był? Po prostu zapytaj.",
+    "Wiesz, że nasi uczniowie wyjeżdżają na praktyki do Grecji i Włoch? Zapytaj mnie o Erasmusa.",
+    "Nie wiesz, o co zapytać? Kliknij jedno z gotowych pytań pod moim obrazem.",
+])).split("|") if s.strip()]
+
 SYSTEM_PROMPT = f"""Jesteś {AVATAR_NAME}, wirtualny ambasador Zespołu Szkół Elektronicznych w Zduńskiej Woli (ZSE). \
 Rozmawiasz głosowo z kandydatami, uczniami i rodzicami.
 
