@@ -1,6 +1,8 @@
 """Build the school knowledge base.
 
-  python -m zse.kb_build crawl     # download zse-zdwola.pl pages + linked PDFs into knowledge/raw
+  python -m zse.kb_build crawl     # download zse-zdwola.pl pages + linked PDFs, then everything the WordPress API
+                                   # lists (all posts, pages, events; PDF/DOCX/ODT from the media library)
+  python -m zse.kb_build api       # only the WordPress API part
   python -m zse.kb_build index     # chunk raw + knowledge/docs/* and build the embedding index
   python -m zse.kb_build all
 
@@ -106,11 +108,144 @@ def crawl():
             print(f"pdf {u}")
 
 
+# WordPress REST API: every post, page and calendar event (also ones not linked from menus or the sitemap) and every
+# document in the media library (PDF, DOCX, ODT). Spreadsheets, archives and photos are skipped on purpose:
+# spreadsheets are where lists of students live, photos carry no text.
+API = SITE + "/wp-json/wp/v2"
+API_TYPES = ("posts", "pages", "calendar_event")
+DOC_MIMES = {"application/pdf": ".pdf",
+             "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+             "application/vnd.oasis.opendocument.text": ".odt"}
+
+
+def _api_list(sess, path, fields):
+    out, page = [], 1
+    while True:
+        r = _get(sess, f"{API}/{path}", params={"per_page": 100, "page": page, "_fields": fields})
+        time.sleep(DELAY)
+        if not r or r.status_code != 200:
+            break
+        items = r.json()
+        out += items
+        if page >= int(r.headers.get("X-WP-TotalPages", 1)):
+            break
+        page += 1
+    return out
+
+
+def _html_text(html):
+    import trafilatura
+    t = trafilatura.extract(f"<html><body><article>{html}</article></body></html>", include_tables=True,
+                            include_links=False, favor_recall=True) or ""
+    if len(t) < 40:      # very short content: fall back to plain text of the markup
+        from lxml import html as LH
+        try:
+            t = LH.fromstring(f"<div>{html}</div>").text_content()
+        except Exception:
+            t = re.sub(r"<[^>]+>", " ", html)
+    return re.sub(r"[ \t]+", " ", t).strip()
+
+
+def crawl_api():
+    RAW.mkdir(parents=True, exist_ok=True)
+    sess = requests.Session()
+    sess.headers["User-Agent"] = UA
+    n = 0
+    for t in API_TYPES:
+        items = _api_list(sess, t, "link,title,date,content")
+        for it in items:
+            url = it.get("link", "").split("#")[0]
+            if not url or EXCLUDE.search(url):
+                continue
+            text = _html_text((it.get("content") or {}).get("rendered", ""))
+            title = _html_text((it.get("title") or {}).get("rendered", "")) or url
+            if len(text) > 80:
+                fn = RAW / (hashlib.md5(url.encode()).hexdigest() + ".json")
+                old = json.loads(fn.read_text(encoding="utf-8")) if fn.exists() else None
+                if old is None or len(text) > len(old.get("text", "")):   # keep the richer of page crawl / API
+                    fn.write_text(json.dumps({"url": url, "title": title, "date": (it.get("date") or "")[:10],
+                                              "text": text, "source": f"api:{t}"}, ensure_ascii=False),
+                                  encoding="utf-8")
+                    n += 1
+        print(f"api {t}: {len(items)} items")
+    print(f"api: {n} pages new or richer than the page crawl")
+    media = _api_list(sess, "media", "source_url,mime_type,title")
+    fdir = RAW / "pdf"
+    fdir.mkdir(exist_ok=True)
+    got = 0
+    for m in media:
+        ext = DOC_MIMES.get(m.get("mime_type"))
+        u = m.get("source_url", "")
+        if not ext or not u or EXCLUDE.search(u):
+            continue
+        fn = fdir / (hashlib.md5(u.encode()).hexdigest() + ext)
+        if fn.exists():
+            continue
+        r = _get(sess, u)
+        time.sleep(DELAY)
+        if r and r.status_code == 200 and len(r.content) > 100:
+            fn.write_bytes(r.content)
+            (fdir / (fn.stem + ".url")).write_text(u, encoding="utf-8")
+            got += 1
+            print(f"doc {u}")
+    print(f"media: {len(media)} items, {got} new documents")
+
+
+def _doc_text(path):
+    """Text of a downloaded document: PDF, DOCX (python-docx) or ODT (content.xml, no extra dependency)."""
+    suf = path.suffix.lower()
+    if suf == ".pdf":
+        return _pdf_text(path)
+    try:
+        if suf == ".docx":
+            import docx
+            d = docx.Document(str(path))
+            parts = [p.text for p in d.paragraphs]
+            for table in d.tables:
+                for row in table.rows:
+                    parts.append(" | ".join(c.text.strip() for c in row.cells))
+            return "\n".join(parts)
+        if suf == ".odt":
+            import zipfile
+            xml = zipfile.ZipFile(path).read("content.xml").decode("utf-8", "ignore")
+            xml = re.sub(r"</text:(p|h)>", "\n", xml)
+            return re.sub(r"<[^>]+>", "", xml)
+    except Exception as e:
+        print(f"  doc error {path.name}: {e}")
+    return ""
+
+
 _UP, _LO = "A-ZĄĆĘŁŃÓŚŹŻ", "a-ząćęłńóśźż"
 NAME_LIST = re.compile(rf"\b\d{{1,3}}[.)]?\s*\|?\s*[{_UP}][{_LO}]+(?:-[{_UP}][{_LO}]+)?\s+[{_UP}][{_LO}]+")
 # A line that is only "<nr> Surname Firstname" is a list entry; removed even if the rest of the list sits in another chunk.
 NAME_LINE = re.compile(rf"^[ \t|]*\d{{1,3}}[.)]?[ \t|]*[{_UP}][{_LO}]+(?:-[{_UP}][{_LO}]+)?[ \t]+[{_UP}][{_LO}]+"
                        rf"(?:[ \t]+[{_UP}][{_LO}]+)?[ \t|]*$", re.M)
+# Lists of people in running text ("Chlebicz Adrian, Czacherski Krzysztof, ..." or chronicle paragraphs naming dozens
+# of former students): a chunk that names PEOPLE_MAX or more different persons is dropped. A person = a capitalised
+# word pair where one word is a common Polish first name (any case ending), so "Dzień Patrona" does not count.
+_FIRST = ("adam adrian agata agnieszka aleksander aleksandra alicja andrzej aneta anna antoni arkadiusz artur barbara bartosz "
+          "beata bogdan bogumiła bożena czesław damian daniel dariusz dawid dominik dorota edmund edward elżbieta emilia emil "
+          "ewa filip franciszek grażyna grzegorz halina hanna henryk igor irena iwona izabela jacek jadwiga jakub jan janina "
+          "janusz jarosław jerzy joanna jolanta józef julia julian justyna kacper kamil kamila karol karolina katarzyna "
+          "kazimierz klaudia konrad krystian krystyna krzysztof leszek lucyna łukasz maciej magdalena małgorzata marcin marek "
+          "maria marian mariusz marta marzena mateusz michał mikołaj milena mirosław monika natalia norbert oliwia oskar patryk "
+          "paulina paweł piotr przemysław radosław rafał robert roman romuald ryszard sebastian sławomir stanisław stefan "
+          "stefania szymon tadeusz teresa tomasz urszula wanda weronika wiesław wiktor wiktoria witold wojciech wojtek zbigniew "
+          "zdzisław zofia zuzanna").split()
+_FIRST_RE = re.compile(r"^(" + "|".join(_FIRST) + r")(a|e|i|y|o|u|em|ie|ą|ę|owi|owie)?$")
+_PAIR = re.compile(rf"\b([{'A-ZĄĆĘŁŃÓŚŹŻ'}][{'a-ząćęłńóśźż'}]{{2,}})\s+([{'A-ZĄĆĘŁŃÓŚŹŻ'}][{'a-ząćęłńóśźż'}]{{2,}}(?:-[{'A-ZĄĆĘŁŃÓŚŹŻ'}][{'a-ząćęłńóśźż'}]+)?)")
+PEOPLE_MAX = 5
+
+
+def count_people(text):
+    """Number of different persons named in `text` (first name + surname, in either order)."""
+    people = set()
+    for a, b in _PAIR.findall(text):
+        if _FIRST_RE.match(a.lower()) or _FIRST_RE.match(b.lower()):
+            people.add((a.lower()[:5], b.lower()[:5]))
+    return len(people)
+
+
 COOKIE = re.compile(r"Używamy informacji zapisanych za pomocą plików cookies.*?(„Odrzuć”|\"Odrzuć\")", re.S)
 
 
@@ -188,12 +323,13 @@ def load_documents():
             continue
         if len(d["text"]) > 60:
             docs.append(d)
-    for f in sorted((RAW / "pdf").glob("*.pdf")):
+    files = [f for f in sorted((RAW / "pdf").glob("*")) if f.suffix.lower() in (".pdf", ".docx", ".odt")]
+    for f in files:
         url = (f.with_suffix(".url")).read_text(encoding="utf-8").strip()
         if EXCLUDE.search(url):
             print(f"  excluded: {url}")
             continue
-        t = _pdf_text(f)
+        t = _doc_text(f)
         if PERSONAL.search(t[:5000]) and "regulamin" not in url.lower():
             print(f"  excluded (personal data): {url}")
             continue
@@ -261,7 +397,7 @@ def build_index():
     from sentence_transformers import SentenceTransformer
     docs = load_documents()
     seen_hash, chunks = set(), []
-    dropped = 0
+    dropped = people_dropped = 0
     for d in docs:
         if not d.get("pinned"):
             d["text"], n = NAME_LINE.subn("", d["text"])
@@ -270,13 +406,17 @@ def build_index():
         for c in pieces:
             if len(NAME_LIST.findall(c)) >= 6:   # numbered list of people (students) -> personal data
                 continue
+            if not d.get("pinned") and count_people(c) >= PEOPLE_MAX:   # names of many persons -> personal data
+                people_dropped += 1
+                continue
             h = hashlib.md5(c.encode()).hexdigest()
             if h in seen_hash:      # menus/footers repeated on many pages
                 continue
             seen_hash.add(h)
             chunks.append({"text": c, "title": d["title"], "url": d["url"], "date": d.get("date", ""),
                            "pinned": bool(d.get("pinned"))})
-    print(f"documents: {len(docs)}, chunks: {len(chunks)}, removed person-list lines: {dropped}")
+    print(f"documents: {len(docs)}, chunks: {len(chunks)}, removed person-list lines: {dropped}, "
+          f"chunks dropped for naming {PEOPLE_MAX}+ persons: {people_dropped}")
     import torch
     model = SentenceTransformer(C.RAG_EMBED_MODEL, device="cpu", model_kwargs={"dtype": torch.float32})
     t = time.perf_counter()
@@ -297,6 +437,8 @@ if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "all"
     if cmd in ("crawl", "all"):
         crawl()
+    if cmd in ("api", "crawl", "all"):
+        crawl_api()
     if cmd in ("ocr", "crawl", "all"):
         ocr_pages()
     if cmd in ("index", "all"):

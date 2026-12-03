@@ -96,6 +96,8 @@ W technikum każdy uczeń ma dwieście osiemdziesiąt godzin praktyk zawodowych,
 
 ## kontakt
 ? Jaki jest numer telefonu do szkoły?
+? Jakie są godziny pracy sekretariatu?
+? Kiedy jest otwarty sekretariat?
 ? Gdzie jest szkoła?
 ? Jak się skontaktować ze szkołą?
 ? Jaki jest adres szkoły?
@@ -289,6 +291,12 @@ Takie sprawy dyrekcja rozpatruje indywidualnie, więc nie obiecam z góry. Najle
 ? Jak dojść do szkoły?
 ? Jak trafić do szkoły?
 Szkoła mieści się w Zduńskiej Woli przy ulicy Łaskiej sześćdziesiąt jeden. Najprościej wpisać ten adres w mapę w telefonie, a w razie pytań zadzwonić do sekretariatu.
+
+## druk_3d
+? Czy jest pracownia druku 3D?
+? Czy w szkole jest druk 3D?
+? Czy uczycie modelowania 3D?
+Modelowanie i drukowanie 3D jest w programie technika grafiki i poligrafii cyfrowej, który ma w planie zajęcia w pracowni druku 3D. O szczegóły sprzętu w pracowniach najlepiej zapytać w sekretariacie.
 
 ## certyfikaty
 ? Jakie certyfikaty można zdobyć?

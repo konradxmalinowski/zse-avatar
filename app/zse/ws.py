@@ -16,6 +16,7 @@ from aiohttp import web, WSMsgType
 from server.session_manager import session_manager
 from utils.logger import logger
 from . import asr
+from . import chat
 from . import config as C
 from . import faq
 from . import health
@@ -331,6 +332,8 @@ def setup_zse(app: web.Application):
     app.router.add_get("/zse/ws", zse_ws)
     app.router.add_get("/zse/health", health.zse_health)
     app.router.add_get("/zse/stats", stats.zse_stats)
+    app.router.add_post("/zse/chat", chat.zse_chat)
+    app.router.add_get("/zse/czat", lambda r: web.HTTPFound("/zse/czat.html"))
     for path in ("/", "/zse", "/zse/"):
         app.router.add_get(path, lambda r: web.HTTPFound("/zse/index.html" + (("?" + r.query_string) if r.query_string else "")))
     logger.info(f"[zse] ready in {time.perf_counter()-t:.1f}s")

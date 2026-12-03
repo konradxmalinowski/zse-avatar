@@ -74,13 +74,19 @@ Kontener ma `HEALTHCHECK` na `/zse/health`, ale Docker sam nie restartuje konten
 ### Jak się rozmawia
 Trzeba przytrzymać czerwony przycisk (albo spację), mówić i puścić po zakończeniu. Na gwarnej sali to jedyny pewny
 sposób, bo awatar w ten sposób nie reaguje na rozmowy w tle. Naciśnięcie przycisku od razu przerywa awatara.
-Można też kliknąć gotowe pytanie z podpowiedzi albo wpisać je w panelu „Rozmowa”. Po 2 minutach bez rozmowy strona
-wraca do ekranu startowego, gotowa dla następnej osoby.
+Można też kliknąć gotowe pytanie z podpowiedzi albo **napisać pytanie**: w polu pod rozmową, a w kiosku, na pionowym
+ekranie i na telefonie po kliknięciu „Napisz”. Wpisane pytanie działa tak samo jak zadane głosem: Kuba odpowiada głosem,
+z ruchem ust, a tekst pojawia się w panelu. Po 2 minutach bez rozmowy strona wraca do ekranu startowego.
+
+### Czat tekstowy
+**http://localhost:8010/zse/czat.html** (link „Wolisz pisać?” na ekranie startowym, poza kioskiem): rozmowa z Kubą
+tekstem, bez wideo, na telefonie albo osadzona na stronie szkoły (`?embed=1`). Odpowiedzi pochodzą z tej samej
+logiki co u awatara (FAQ, baza wiedzy, model z kontrolą faktów): `POST /zse/chat {"text", "prev"}`.
 
 ### Opcje adresu strony
 | Parametr | Działanie |
 |---|---|
-| `?kiosk=1` | bez panelu rozmowy: sam awatar, napisy i przycisk (tryb pokazowy na dużym ekranie) |
+| `?kiosk=1` | tryb pokazowy na dużym ekranie: większe litery i przyciski, bez zapisu rozmowy i linku do czatu |
 | `?tryb=auto` | rozmowa bez przycisku (ciągłe nasłuchiwanie), tylko w cichym pomieszczeniu |
 | `?embed=1` | bez górnego paska, do `<iframe allow="microphone; autoplay">` |
 | `?reset=180` | czas bezczynności (s) do powrotu na ekran startowy |
@@ -185,10 +191,14 @@ Dodatkowo tempo obrazu liczy się zegarem monotonicznym. Cofnięcie:
 - `knowledge/faq.md`: zweryfikowane odpowiedzi, najwyższy priorytet.
 - `knowledge/docs/`: własne dokumenty (PDF, DOCX, TXT, MD); `00_podstawowe_informacje_ZSE.md` zawiera fakty o szkole.
 - `knowledge/index/`: gotowy indeks wyszukiwarki, trzymany w repo.
-- Odświeżenie ze strony szkoły: `source env.sh && cd LiveTalking && python -m zse.kb_build all` (~15 min; surowa kopia
-  strony ląduje w `knowledge/raw/`, poza gitem) albo samo `python -m zse.kb_build index` (~3 min). Potem restart.
-- Automatycznie wykluczane są listy uczniów i inne dane osobowe, przetargi, obwieszczenia, puste formularze, treści dla
-  pracowników oraz regulaminy dawnych projektów unijnych.
+- Odświeżenie ze strony szkoły: `source env.sh && cd LiveTalking && python -m zse.kb_build all` (~30 min; surowa kopia
+  strony ląduje w `knowledge/raw/`, poza gitem) albo samo `python -m zse.kb_build index` (~5 min). Potem restart.
+  Pobierane są: wszystkie podstrony z mapy strony i linków, a przez API WordPressa wszystkie wpisy, strony i wydarzenia
+  (także niepodlinkowane) oraz wszystkie dokumenty PDF, DOCX i ODT z biblioteki mediów; plakaty-obrazki przez OCR.
+  Obecnie: 357 dokumentów, ~1800 fragmentów. Arkusze Excel, archiwa i zdjęcia są pomijane celowo.
+- Automatycznie wykluczane są listy uczniów i inne dane osobowe (także fragmenty z imionami i nazwiskami pięciu lub
+  więcej osób), przetargi, obwieszczenia, puste formularze, treści dla pracowników oraz regulaminy dawnych projektów
+  unijnych. Strony ze starymi latami są oznaczane jako ARCHIWUM.
 
 ## Konfiguracja (zmienne środowiskowe dla start.sh i compose)
 `AVATAR_ID` (zse_kuba3), `VOICE` (pl_PL-mc_speech-medium), `LLM_MODEL` (qwen3.5:4b), `WHISPER_MODEL`

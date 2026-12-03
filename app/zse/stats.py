@@ -75,8 +75,9 @@ def summary():
 
     def shape(c):
         topics = sorted(((k[4:], v) for k, v in c.items() if k.startswith("faq:")), key=lambda kv: -kv[1])
-        return {"conversations": c["conversations"], "questions": c["questions_voice"] + c["questions_text"],
+        return {"conversations": c["conversations"], "questions": c["questions_voice"] + c["questions_text"] + c["questions_chat"],
                 "questions_voice": c["questions_voice"], "questions_text": c["questions_text"],
+                "questions_chat": c["questions_chat"],
                 "answers_faq": sum(v for _, v in topics), "answers_llm": c["answers_llm"],
                 "refusals": c["refusals"], "not_heard": c["not_heard"], "attract": c["attract"],
                 "faq_topics": dict(topics)}
