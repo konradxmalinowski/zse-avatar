@@ -47,7 +47,8 @@ _GREETING = re.compile(r"^\s*(cześć|hej|witaj|witam|dzień dobry)(?![^\W\d_])(
 _DASH_RANGE = re.compile(r"(?<=\d)\s*[\u2013\u2014]\s*(?=\d)|(?<=\d)\s+-\s+(?=\d)")
 _DASH_PAUSE = re.compile(r"\s*[\u2013\u2014]\s*|\s+-\s+")
 _META = re.compile(r"kontek(st|ś)|dostarczon|materiał|w (mojej|naszej) bazie|moim dostępie|mojej wiedzy o szkole|"
-                   r"dostępnych (mi )?(danych|informacji|materiałach)|na podstawie (dostępnych|podanych)|"
+                   r"dostępnych (mi )?(danych|informacji|materiałach|dokumentach)|na podstawie (dostępnych|podanych)|"
+                   r"w (moich |tych |podanych |dostarczonych )?dokumentach|z (moich |tych |podanych )?dokumentów|"
                    r"skontaktować się z naszymi rodzicami|nazwy plików", re.I)
 
 

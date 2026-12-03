@@ -19,7 +19,7 @@
   let lastAttract = 0;
 
   const STATE_LABEL = {
-    idle: 'Kuba · wirtualny ambasador', listening: AUTO ? 'Słucham…' : 'Kuba · czekam na pytanie',
+    idle: 'wirtualny ambasador', listening: AUTO ? 'Słucham…' : 'czekam na pytanie',
     hearing: 'Słyszę Cię…', transcribing: 'Rozpoznaję…', thinking: 'Myślę…', speaking: 'Mówię…', connecting: 'Łączę…',
   };
   const SUGGESTIONS = ['Jakie kierunki mogę wybrać?', 'Kim był Stanisław Staszic?', 'Jak się zapisać do szkoły?',
@@ -493,6 +493,27 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   $('textForm').onsubmit = (e) => { e.preventDefault(); if (ask($('textInput').value.trim())) $('textInput').value = ''; };
+  // "Napisz": a text field under the video wherever the side panel (with its own text field) is hidden:
+  // kiosk mode, portrait and narrow screens.
+  function panelVisible() { return $('textInput').offsetParent !== null; }
+  function syncTypeBtn() {
+    const show = document.body.classList.contains('started') && !panelVisible();
+    $('typeBtn').hidden = !show;
+    if (!show) setTyping(false);
+  }
+  function setTyping(on) {
+    $('stageForm').hidden = !on;
+    $('typeBtn').setAttribute('aria-expanded', String(on));
+    if (on) $('stageInput').focus({ preventScroll: true });
+  }
+  $('typeBtn').onclick = () => { touch(); setTyping($('stageForm').hidden); };
+  $('stageForm').onsubmit = (e) => {
+    e.preventDefault();
+    if (ask($('stageInput').value.trim())) $('stageInput').value = '';
+  };
+  $('stageInput').addEventListener('input', touch);
+  window.addEventListener('resize', syncTypeBtn);
+  new MutationObserver(syncTypeBtn).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   $('textInput').addEventListener('input', touch);
   document.addEventListener('pointerdown', touch, true);
   document.addEventListener('keydown', touch, true);
