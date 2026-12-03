@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060d1f">
 <title>Kuba, wirtualny ambasador ZSE</title>
 <style>
   :root {
     --navy-900: #060d1f; --navy-800: #0b1733; --navy-700: #12234a; --navy-600: #1b3366;
     --red: #d7262f; --red-soft: #f0525a; --grey: #9aa7bd; --ink: #f3f6fb; --ink-dim: #b9c3d6;
     --ok: #36c27a; --warn: #f2b33d; --talk: #6f8cff;
-    --radius: 26px;
+    --radius: 26px; --top-h: 88px; --ptt: 86px;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -17,7 +18,7 @@
   body {
     color: var(--ink); font: 16px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
     background: radial-gradient(120% 80% at 50% 0%, var(--navy-700) 0%, var(--navy-800) 45%, var(--navy-900) 100%);
-    overflow: hidden;
+    overflow: hidden; overscroll-behavior: none; -webkit-tap-highlight-color: transparent;
   }
   .top { position: fixed; inset: 0 0 auto 0; display: flex; align-items: center; justify-content: space-between;
          padding: 18px 28px; z-index: 5; }
@@ -31,15 +32,16 @@
   body.embed .top { display: none; }
 
   main { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 28px;
-         padding: 88px 28px 24px; max-width: 1400px; margin: 0 auto; }
+         padding: var(--top-h) 28px 24px; max-width: 1400px; margin: 0 auto; }
   body.embed main { padding-top: 16px; }
   body.no-panel main, body.kiosk main, body:not(.started) main { grid-template-columns: minmax(0, 1fr); }
   body.no-panel aside, body.kiosk aside, body:not(.started) aside { display: none; }
-  @media (max-width: 1050px) { main { grid-template-columns: minmax(0,1fr); } aside { display: none; } }
+  @media (max-width: 1050px) { main { grid-template-columns: minmax(0,1fr); } }
 
-  .stage { min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
-  .frame { position: relative; height: min(68vh, 760px); aspect-ratio: 640 / 718; max-width: 100%;
-           border-radius: var(--radius); overflow: hidden; background: #1a2540;
+  .stage { min-height: 0; display: grid; grid-template-rows: minmax(min(260px, 45vh), 1fr); justify-items: center; align-content: stretch;
+           gap: 14px; overflow-y: auto; scrollbar-width: thin; }
+  .frame { position: relative; height: 100%; max-height: 900px; aspect-ratio: 640 / 718; max-width: 100%; min-height: 0;
+           border-radius: var(--radius); overflow: hidden; background: #1a2540; container-type: size;
            box-shadow: 0 30px 80px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.08); }
   .frame video, .frame img.poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .frame img.poster { filter: saturate(.9); }
@@ -51,21 +53,26 @@
   .nametag[data-s="transcribing"] .dot, .nametag[data-s="thinking"] .dot { background: var(--warn); animation: pulse 1s infinite; }
   .nametag[data-s="speaking"] .dot { background: var(--talk); animation: pulse .6s infinite; }
   @keyframes pulse { 50% { transform: scale(1.6); opacity: .55; } }
-  .subs { position: absolute; left: 0; right: 0; bottom: 0; padding: 70px 22px 20px;
+  .subs { position: absolute; left: 0; right: 0; bottom: 0; max-height: calc(100% - 64px); overflow: hidden;
+          display: flex; flex-direction: column; justify-content: flex-end; padding: 56px 22px 20px;
           background: linear-gradient(transparent, rgba(4,9,22,.86) 55%); text-align: center; pointer-events: none; }
-  .subs .q { font-size: 14px; color: var(--ink-dim); margin-bottom: 6px; min-height: 1em; }
-  .subs .a { font-size: clamp(17px, 2.1vh, 23px); font-weight: 500; line-height: 1.35; min-height: 1.35em;
+  .subs .q { font-size: 14px; color: var(--ink-dim); margin-bottom: 6px; min-height: 1em; overflow-wrap: anywhere;
+             display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .subs .a { font-size: clamp(17px, 2.1vh, 23px); font-size: clamp(14px, 4.6cqw, 23px); flex: none; font-weight: 500; line-height: 1.35; min-height: 1.35em; overflow-wrap: anywhere;
              text-shadow: 0 1px 2px rgba(0,0,0,.6); }
   .start { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
            padding: 28px; gap: 14px; background: linear-gradient(transparent 35%, rgba(4,9,22,.92)); text-align: center; }
-  .start h1 { margin: 0; font-size: clamp(22px, 3vh, 30px); font-weight: 650; }
-  .start p { margin: 0; color: var(--ink-dim); max-width: 440px; }
+  .start h1 { margin: 0; font-size: clamp(22px, 3vh, 30px); font-weight: 650; text-wrap: balance; }
+  .start p { margin: 0; color: var(--ink-dim); max-width: 440px; text-wrap: balance; }
   .start .start-note { color: var(--ink); font-size: 14px; padding: 10px 16px; border-radius: 14px;
                        background: rgba(215,38,47,.15); border: 1px solid rgba(240,82,90,.45); }
   .start .start-note:empty { display: none; }
 
-  .controls { display: flex; align-items: center; gap: 16px; }
-  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  .controls { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px 16px; width: 100%; max-width: 900px; }
+  .controls #stopTalkBtn { justify-self: end; }
+  .side-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+  .off { visibility: hidden; }
   :focus-visible { outline: 3px solid var(--talk); outline-offset: 3px; }
   .mic-pick:focus-within { outline: 3px solid var(--talk); outline-offset: 3px; }
   .mic-pick select:focus-visible { outline: none; }
@@ -73,44 +80,45 @@
          box-shadow: 0 8px 24px rgba(215,38,47,.35); transition: transform .12s, background .2s; }
   .btn:hover { background: #c8222b; } .btn:active { transform: scale(.97); }
   .btn:disabled { opacity: .6; cursor: default; }
-  .ghost { padding: 12px 18px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14);
+  .ghost { min-height: 44px; padding: 12px 18px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14);
            color: var(--ink-dim); font-size: 14px; display: inline-flex; gap: 8px; align-items: center; }
   .ghost:hover { color: var(--ink); background: rgba(255,255,255,.1); }
   .ghost svg { width: 18px; height: 18px; }
-  #saveBtn { padding: 6px 12px; font-size: 13px; }
-  .ptt { position: relative; width: 86px; height: 86px; border-radius: 50%; background: var(--red); display: grid; place-items: center;
+  #saveBtn { padding: 8px 14px; font-size: 14px; }
+  .ghost:disabled { opacity: .5; cursor: default; }
+  .ptt { position: relative; width: var(--ptt); height: var(--ptt); border-radius: 50%; background: var(--red); display: grid; place-items: center;
          box-shadow: 0 10px 30px rgba(215,38,47,.4); touch-action: none; user-select: none; -webkit-user-select: none; transition: transform .1s; }
   .ptt svg { width: 34px; height: 34px; color: #fff; }
   .ptt.held { transform: scale(1.08); background: #ff3943; }
   .ptt.held::after { content: ""; position: absolute; inset: -10px; border-radius: 50%; border: 3px solid rgba(255,57,67,.55);
                      animation: ring 1s infinite; }
   @keyframes ring { from { transform: scale(.9); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
-  .ptt-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-  .ptt-label { font-size: 14px; color: var(--ink-dim); min-height: 1.2em; text-align: center; }
+  .ptt-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; width: var(--ptt); }
+  .ptt-label { font-size: 14px; color: var(--ink-dim); min-height: 1.2em; text-align: center; width: max-content; max-width: min(260px, 90vw); text-wrap: balance; }
   .ptt-label kbd { font: inherit; border: 1px solid rgba(255,255,255,.25); border-radius: 6px; padding: 0 6px; }
-  .meter { width: 86px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.1); overflow: hidden; }
+  .meter { width: var(--ptt); height: 8px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: hidden; }
   .meter i { display: block; height: 100%; width: 0; background: #3ccf7a; transition: width .08s linear; }
-  .mic-pick { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; max-width: 220px;
+  .mic-pick { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 12px; border-radius: 999px; max-width: 220px;
               background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: var(--ink-dim); font-size: 13px; }
   .mic-pick svg { width: 16px; height: 16px; flex: none; }
   .mic-pick select { min-width: 0; width: 100%; font: inherit; color: var(--ink); background: transparent; border: 0;
                      text-overflow: ellipsis; cursor: pointer; }
-  .mic-pick select option { color: #111; }
+  .mic-pick select option { color: #111; background: #fff; }
   .mic-pick.alert { border-color: var(--red-soft); color: var(--ink); box-shadow: 0 0 0 3px rgba(240,82,90,.25); }
   .mic-warn { max-width: 560px; padding: 10px 16px; border-radius: 14px; font-size: 14px; text-align: center;
-              background: rgba(215,38,47,.15); border: 1px solid rgba(240,82,90,.45); color: var(--ink); }
+              background: rgba(215,38,47,.15); border: 1px solid rgba(240,82,90,.45); color: var(--ink); overflow-wrap: anywhere; }
 
   .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 760px; }
-  .chip { padding: 8px 14px; border-radius: 999px; font-size: 14px; background: rgba(255,255,255,.06);
+  .chip { min-height: 44px; padding: 8px 16px; border-radius: 999px; font-size: 14px; background: rgba(255,255,255,.06);
           border: 1px solid rgba(255,255,255,.12); color: var(--ink); }
-  .chip:hover { background: rgba(255,255,255,.12); }
+  .chip:hover { background: rgba(255,255,255,.12); } .chip:active { background: rgba(255,255,255,.2); transform: scale(.98); }
 
   aside { min-height: 0; display: flex; flex-direction: column; border-radius: var(--radius);
           background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); }
   aside header { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px;
                  border-bottom: 1px solid rgba(255,255,255,.08); font-weight: 600; }
   #log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; }
-  .msg { max-width: 92%; padding: 9px 13px; border-radius: 16px; font-size: 15px; white-space: pre-wrap; }
+  .msg { max-width: 92%; padding: 9px 13px; border-radius: 16px; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .msg.user { align-self: flex-end; background: var(--navy-600); border-bottom-right-radius: 5px; }
   .msg.bot { align-self: flex-start; background: rgba(255,255,255,.07); border-bottom-left-radius: 5px; }
   .msg.bot.cut { opacity: .7; }
@@ -119,17 +127,58 @@
   aside input { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: rgba(255,255,255,.06);
                 border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 10px 12px; }
   aside input::placeholder { color: var(--grey); }
-  .send { padding: 10px 16px; border-radius: 12px; background: var(--navy-600); font-weight: 600; }
-  .foot { font-size: 12px; color: var(--grey); text-align: center; }
+  .send { min-height: 44px; padding: 10px 16px; border-radius: 12px; background: var(--navy-600); font-weight: 600; }
+  .send:hover { background: #24427f; } .send:disabled { opacity: .5; cursor: default; }
+  .foot { font-size: 13px; color: var(--grey); text-align: center; max-width: 760px; text-wrap: balance; }
+  @media (pointer: coarse) { .ptt-label kbd { display: none; } }
 
   @media (prefers-reduced-motion: reduce) {
     .nametag .dot, .ptt.held::after { animation: none !important; }
     .btn, .ptt, .meter i { transition: none; }
   }
-  @media (max-width: 640px) {
-    .top { padding: 12px 16px; } .badge { display: none; } main { padding: 70px 16px 16px; }
-    .frame { height: 58vh; } .ptt { width: 74px; height: 74px; }
+  @media (max-width: 1050px) { aside { display: none; } }
+  @media (max-width: 900px) {
+    .controls { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+    .side-ctl { grid-column: 1 / -1; grid-row: 2; justify-content: center; }
   }
+  @media (max-width: 640px), (max-height: 820px) {
+    .chips { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; width: 100%; scrollbar-width: thin; padding-bottom: 4px; }
+    .chip { flex: none; white-space: nowrap; }
+  }
+  @media (max-width: 640px) {
+    :root { --top-h: 70px; --ptt: 74px; }
+    .top { padding: 12px 16px; } .badge { display: none; } main { padding: var(--top-h) 16px 16px; }
+  }
+  @media (max-height: 560px) {
+    :root { --top-h: 60px; }
+    .top { padding: 8px 16px; } .brand img { width: 36px; height: 36px; } .brand span, .badge { display: none; }
+    .start { padding: 14px; gap: 8px; } .start p { display: none; } .start h1 { font-size: 20px; }
+    .foot { display: none; }
+  }
+
+  /* Kiosk: a visitor stands 1 to 2 m from the screen, so type, targets and the talk button scale with the screen height. */
+  body.kiosk { --top-h: clamp(88px, 10vh, 120px); --ptt: clamp(86px, 10vh, 120px); user-select: none; -webkit-user-select: none; }
+  body.kiosk .top { padding: 14px 32px; }
+  body.kiosk .brand img { width: clamp(46px, 6vh, 64px); height: clamp(46px, 6vh, 64px); }
+  body.kiosk .brand b { font-size: clamp(17px, 2.3vh, 26px); }
+  body.kiosk .brand span, body.kiosk .badge { font-size: clamp(13px, 1.7vh, 19px); }
+  body.kiosk .frame { max-height: none; }
+  body.kiosk .nametag { font-size: clamp(14px, 2vh, 24px); gap: 10px; padding: 8px 16px 8px 12px; }
+  body.kiosk .dot { width: 12px; height: 12px; }
+  body.kiosk .subs .q { font-size: clamp(15px, 2vh, 24px); }
+  body.kiosk .subs .a { font-size: clamp(20px, 2.8vh, 38px); font-size: clamp(16px, 5cqw, 38px); }
+  body.kiosk .start h1 { font-size: clamp(28px, 4.2vh, 52px); }
+  body.kiosk .start p { font-size: clamp(17px, 2.4vh, 28px); max-width: 70%; }
+  body.kiosk .start .start-note { font-size: clamp(15px, 2vh, 24px); }
+  body.kiosk .btn { font-size: clamp(18px, 2.8vh, 32px); padding: 0.7em 1.6em; }
+  body.kiosk .ghost, body.kiosk .mic-pick { font-size: clamp(14px, 2vh, 22px); min-height: 52px; }
+  body.kiosk .ghost svg, body.kiosk .mic-pick svg { width: 1.3em; height: 1.3em; }
+  body.kiosk .ptt svg { width: 40%; height: 40%; }
+  body.kiosk .ptt-label { font-size: clamp(15px, 2.1vh, 26px); color: var(--ink); max-width: 420px; }
+  body.kiosk .mic-warn { font-size: clamp(14px, 2vh, 24px); max-width: 80%; }
+  body.kiosk .chips { max-width: min(1400px, 100%); }
+  body.kiosk .chip { font-size: clamp(14px, 2vh, 22px); min-height: 52px; padding: 8px 20px; }
+  body.kiosk .foot { font-size: clamp(13px, 1.7vh, 20px); max-width: min(1100px, 100%); }
 </style>
 </head>
 <body>
@@ -144,7 +193,7 @@
 <main>
   <section class="stage">
     <div class="frame">
-      <img class="poster" id="poster" src="poster.jpg?v=2" alt="">
+      <img class="poster" id="poster" src="poster.jpg?v=2" alt="" width="640" height="718">
       <video id="video" playsinline autoplay hidden></video>
       <div class="nametag" id="nametag" data-s="idle"><span class="dot"></span><span id="statusText" role="status">Kuba · wirtualny ambasador</span></div>
       <div class="subs" id="subs" aria-live="polite" hidden><div class="q" id="subQ"></div><div class="a" id="subA"></div></div>
@@ -157,15 +206,16 @@
     </div>
 
     <div class="controls" id="controls" hidden>
-      <button class="ghost" id="stopTalkBtn" title="Przerwij wypowiedź" hidden>
+      <button class="ghost off" id="stopTalkBtn" title="Przerwij wypowiedź">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Przerwij</button>
       <div class="ptt-wrap" id="pttWrap">
-        <button class="ptt" id="pttBtn" aria-label="Przytrzymaj i mów">
+        <button class="ptt" id="pttBtn" aria-label="Przytrzymaj i mów" aria-keyshortcuts="Space">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
         </button>
         <div class="meter" aria-hidden="true"><i id="meterBar"></i></div>
-        <div class="ptt-label" id="pttLabel">Przytrzymaj i mów <kbd>spacja</kbd></div>
+        <div class="ptt-label" id="pttLabel" aria-live="polite">Przytrzymaj i mów <kbd>spacja</kbd></div>
       </div>
+      <div class="side-ctl">
       <label class="mic-pick" id="micPick" hidden title="Mikrofon">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
         <select id="micSelect" aria-label="Wybierz mikrofon"></select>
@@ -173,19 +223,20 @@
       <button class="ghost" id="micBtn" hidden></button>
       <button class="ghost" id="endBtn" title="Zakończ rozmowę">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Zakończ</button>
+      </div>
     </div>
     <div class="mic-warn" id="micWarn" role="alert" hidden></div>
-    <div class="chips" id="chips" hidden></div>
+    <div class="chips" id="chips" role="group" aria-label="Przykładowe pytania" hidden></div>
     <div class="foot" id="foot">Rozmowa przetwarzana lokalnie na komputerze szkoły · odpowiedzi generuje sztuczna inteligencja i mogą zawierać błędy</div>
   </section>
 
-  <aside>
-    <header>Rozmowa <button class="ghost" id="saveBtn">Zapisz</button></header>
+  <aside aria-label="Rozmowa">
+    <header>Rozmowa <button class="ghost" id="saveBtn" title="Zapisz rozmowę do pliku" disabled>Zapisz</button></header>
     <div id="log"></div>
-    <form id="textForm"><input id="textInput" placeholder="Napisz pytanie…" aria-label="Napisz pytanie" maxlength="500" autocomplete="off" disabled>
+    <form id="textForm"><input id="textInput" placeholder="Napisz pytanie…" aria-label="Napisz pytanie" maxlength="500" autocomplete="off" enterkeyhint="send" disabled>
       <button class="send" id="sendBtn" disabled>Wyślij</button></form>
   </aside>
 </main>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
