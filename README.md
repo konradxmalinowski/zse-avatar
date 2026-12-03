@@ -31,14 +31,16 @@ Tak działa wersja pokazowa.
 `start.sh` sam wykrywa kartę poniżej 7,5 GB i włącza profil 6 GB: Whisper large-v3-turbo (szybszy, o ~0,7 GB mniej VRAM,
 ale WER 6,8 % zamiast 5,2 %), kontekst modelu językowego 3072 i mniejsze paczki lip-sync. Model językowy ładuje się
 dopiero po starcie aplikacji, więc Ollama dopasowuje się do pamięci, która zostanie (w razie potrzeby część warstw
-liczy CPU). Sprawdzone na symulacji, w której z 8 GB zostało 5,7 GB wolnego: 30 pytań bez błędów, szczyt ~5,4 GB,
-odpowiedź modelu do 1,5 s.
+liczy CPU). Sprawdzone na symulacji (RTX 5060 z zajętą częścią pamięci, tak że zostało 5,7 GB wolnego), z obecnym
+interfejsem i bazą wiedzy: zestawy pytań bez błędów, rozmowa głosowa (FAQ 1,1 s, model 1,0 s, przerwanie 0,02 s),
+czat tekstowy; szczyt 5,6 GB VRAM, 8,7 GB RAM w WSL. Wygląd sprawdzony w rozdzielczościach 16" laptopa ze
+skalowaniem Windows (1280×800 do 1706×1066). Nie da się tak odtworzyć mocy obliczeniowej: RTX PRO 500 ma mniej
+więcej połowę rdzeni RTX 5060, więc odpowiedzi modelu mogą trwać 2-3 s.
 
 Przed pokazem:
 1. RAM dla WSL: skopiuj `windows\wslconfig.example` do `C:\Users\<użytkownik>\.wslconfig`, potem `wsl --shutdown`
-   (przy 16 GB RAM ustaw `memory=11GB`; awatar potrzebuje w WSL około 8 GB). Plik włącza też `autoMemoryReclaim`:
-   bez tego WSL po dużych zadaniach (przebudowa bazy wiedzy, restarty) trzyma kilka GB, których Linux już nie używa,
-   i Windows może zostać bez pamięci. Przydaje się także na komputerze z 32 GB.
+   (przy 16 GB RAM ustaw `memory=11GB`; awatar potrzebuje w WSL około 8 GB). Pamięć oddaje Windowsowi także zegar
+   `zse-dropcache` instalowany przez `setup.sh` (patrz „Poprawki systemowe WSL”).
 2. Ekran i przeglądarka powinny iść przez zintegrowaną grafikę Intela, żeby nie zabierały pamięci karty NVIDIA:
    Ustawienia > System > Ekran > Grafika > Chrome/Edge > „Oszczędzanie energii”.
 3. Zasilacz podłączony i tryb zasilania „Najlepsza wydajność” (na baterii karta zwalnia).
@@ -65,7 +67,7 @@ Kontener ma `HEALTHCHECK` na `/zse/health`, ale Docker sam nie restartuje konten
 ## Uruchomienie i obsługa
 - Windows: `Uruchom-awatara.cmd` otwiera okno „Awatar ZSE: serwer” i przeglądarkę. Zamknięcie okna serwera wyłącza awatara.
 - Na pokaz służy `Uruchom-pokaz.cmd`: to samo, ale Edge startuje na pełnym ekranie w trybie kiosku (`?kiosk=1`, osobny
-  profil, mikrofon bez pytania o zgodę). Wyjście: Alt+F4.
+  profil, mikrofon bez pytania o zgodę) i z trybem zachęcania (`?zachecaj=90`). Wyjście: Alt+F4.
 - Jeśli serwer się wywróci, `start.sh` uruchamia go ponownie po 3 s, a strona łączy się sama. Działa bez internetu.
 - Jeśli serwer się zawiesi (proces działa, ale awatar nie renderuje klatek), watchdog w `start.sh` sprawdza co 10 s
   `/zse/health` i po 3 nieudanych próbach z rzędu zabija serwer, a pętla uruchamia go od nowa. Podczas ładowania
@@ -79,6 +81,10 @@ sposób, bo awatar w ten sposób nie reaguje na rozmowy w tle. Naciśnięcie prz
 Można też kliknąć gotowe pytanie z podpowiedzi albo **napisać pytanie**: w polu pod rozmową, a w kiosku, na pionowym
 ekranie i na telefonie po kliknięciu „Napisz”. Wpisane pytanie działa tak samo jak zadane głosem: Kuba odpowiada głosem,
 z ruchem ust, a tekst pojawia się w panelu. Po 2 minutach bez rozmowy strona wraca do ekranu startowego.
+
+Mikrofon wybiera się z listy w nagłówku panelu (wybór jest zapamiętywany). Jeśli wybrany mikrofon daje ciszę (np.
+wirtualny mikrofon aplikacji w telefonie, która nie jest połączona), strona sama przełącza się na działający, a gdy
+żaden nie działa, pokazuje ostrzeżenie. Zielony pasek pod przyciskiem pokazuje poziom dźwięku.
 
 ### Czat tekstowy
 **http://localhost:8010/zse/czat.html** (link „Wolisz pisać?” na ekranie startowym, poza kioskiem): rozmowa z Kubą
@@ -110,7 +116,7 @@ Test regresyjny na 30 pytaniach: `source env.sh; python tools/qa_suite.py SESJA`
 a SESJA to ostatni `connected session` z `server.log` przy otwartej stronie.
 
 ## Statystyki stoiska
-Po Dniu Patrona: **http://localhost:8010/zse/stats** pokazuje, ile było rozmów i pytań (głosem / tekstem), ile odpowiedzi
+Po Dniu Patrona: **http://localhost:8010/zse/stats** pokazuje, ile było rozmów i pytań (głosem, wpisanych u awatara i w czacie tekstowym), ile odpowiedzi
 z FAQ, z modelu i odmów, ile razy awatar nie usłyszał pytania oraz które tematy z FAQ padały najczęściej
 (dziś i łącznie). Zapisywane są wyłącznie liczniki, nigdy treść pytań, w plikach `eval/stats/RRRR-MM-DD.json`.
 Rozmowa to seria pytań jednej osoby: zaczyna się od pierwszego pytania w nowej sesji albo po zaproszeniu w trybie
@@ -125,11 +131,11 @@ i `pytest` przy każdym pushu.
 app/                 nasz kod, podlinkowany do LiveTalking/
   zse/               dialog (LLM, FAQ, RAG), ASR (Whisper + VAD), WebSocket, konfiguracja, budowa bazy wiedzy
   tts/piper.py       silnik TTS Piper dla LiveTalking
-  web/zse/           interfejs (HTML/JS, logo, plakat)
+  web/zse/           interfejs: strona awatara (index.html, app.js), czat tekstowy (czat.html, czat.js), logo, plakat
 patches/             livetalking.patch + LIVETALKING_COMMIT (zmiany w upstreamie: lip-sync ref, zegar, kodek, kadr)
 knowledge/           faq.md, docs/, index/ (gotowy indeks, bez ponownego pobierania strony)
 scripts/             setup.sh, link-livetalking.sh, fetch-assets.sh, publish-assets.sh, install-wsl-fixes.sh
-system/              usługa zegara WSL, konfiguracja Ollamy
+system/              usługi WSL (zegar, czyszczenie pamięci podręcznej), konfiguracja Ollamy
 docker/, compose.yaml  obraz aplikacji + Ollama
 .github/workflows/   ci.yml (ruff i pytest przy każdym pushu), docker.yml (budowa i publikacja obrazu w GHCR)
 windows/             Uruchom-awatara.cmd, Uruchom-pokaz.cmd, wslconfig.example
@@ -159,6 +165,8 @@ LiveTalking (app.py, aiohttp :8010)                                │
  ├─ tts/piper.py   Piper pl_PL-mc_speech-medium (CPU)
  └─ wav2lip 256    lip-sync, awatar zse_kuba3 (GPU) → 25 fps ───────┘
 ```
+Dodatkowe adresy: `POST /zse/chat` (czat tekstowy, `zse/chat.py`), `GET /zse/health` (wiek ostatniej klatki, dla
+watchdoga i Dockera, `zse/health.py`), `GET /zse/stats` (statystyki stoiska, `zse/stats.py`).
 
 ## Pomiary (RTX 5060 8 GB)
 | | |
@@ -166,7 +174,7 @@ LiveTalking (app.py, aiohttp :8010)                                │
 | VRAM całość | ~6.5-7.4 GB / 8.1 GB (w tym ~1.5 GB pulpit Windows) |
 | Rozpoznanie mowy (3-4 s pytania) | 0.4-0.6 s; WER FLEURS-pl: large-v3 5.2 % (turbo 6.8 %, medium 11.1 %) |
 | Odpowiedź z FAQ: puszczenie przycisku do pierwszego słowa | ~1.6 s |
-| Odpowiedź z modelu językowego | ~2.5-4 s |
+| Odpowiedź z modelu językowego (do pierwszego słowa) | ~1-1.5 s |
 | Przerwanie przyciskiem | < 0.05 s |
 | Płynność obrazu | stałe 25 fps |
 
@@ -182,10 +190,17 @@ odpowiedź co z wpisanego tekstu.
 Słownictwo szkolne w podpowiedzi dla Whispera (`WHISPER_PROMPT`) podniosło wynik w głośnej sali z 83 % do 92 %.
 Na sali mikrofon warto trzymać blisko ust. Najwięcej daje zestaw nagłowny albo mikrofon kierunkowy.
 
-## Poprawka systemowa: zegar WSL
-Na komputerze pokazowym zegar WSL oscylował, bo synchronizacja Hyper-V i NTP walczyły ze sobą: co ~32 s czas cofał
-się o ~2,3 s, a obraz i dźwięk zamierały. `scripts/install-wsl-fixes.sh` (wywoływany przez `setup.sh` w WSL) przełącza
-źródło zegara na `hyperv_clocksource_tsc_page` (`system/zse-clocksource.service`) i maskuje `systemd-timesyncd`.
+## Poprawki systemowe WSL
+Obie instaluje `scripts/install-wsl-fixes.sh` (wywoływany przez `setup.sh` w WSL).
+
+**Pamięć.** WSL trzyma pamięć podręczną plików wczytanych przy starcie (modele, ~9 GB) i nie oddaje jej Windowsowi.
+`autoMemoryReclaim` w `.wslconfig` nie pomaga, bo działa tylko przy bezczynnym procesorze, a działający awatar nigdy
+na to nie pozwala. Zegar `system/zse-dropcache.timer` co 5 minut czyści pamięć podręczną plików (pliki zostają na
+dysku). Zmierzone przy działającym awatarze: maszyna WSL 15,4 → 7,8 GB, wolny RAM w Windows 3,0 → 10,7 GB; rozmowa
+głosowa z czyszczeniem w trakcie działa tak samo. Cofnięcie: `sudo systemctl disable --now zse-dropcache.timer`.
+
+**Zegar.** Na komputerze pokazowym zegar WSL oscylował, bo synchronizacja Hyper-V i NTP walczyły ze sobą: co ~32 s czas cofał
+się o ~2,3 s, a obraz i dźwięk zamierały. Skrypt przełącza źródło zegara na `hyperv_clocksource_tsc_page` (`system/zse-clocksource.service`) i maskuje `systemd-timesyncd`.
 Dodatkowo tempo obrazu liczy się zegarem monotonicznym. Cofnięcie:
 `sudo systemctl disable --now zse-clocksource; sudo systemctl unmask systemd-timesyncd; sudo systemctl enable --now systemd-timesyncd`.
 
