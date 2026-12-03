@@ -5,3 +5,8 @@
 # 16 GB laptop: 11GB (leaves ~5 GB for Windows + browser).  32 GB laptop: 16GB
 memory=11GB
 swap=8GB
+
+[experimental]
+# Give memory that Linux no longer uses back to Windows. Without it the WSL VM keeps several GB after big jobs
+# (rebuilding the knowledge base, restarts), and Windows can run short of RAM during the show.
+autoMemoryReclaim=gradual
