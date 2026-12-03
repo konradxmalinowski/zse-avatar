@@ -56,11 +56,18 @@ Obraz awatara idzie po WebRTC przez losowe porty UDP, dlatego kontener używa `n
 trzeba włączyć *Settings > Resources > Network > Enable host networking*. Na Windowsie pewniejszy jest wariant A:
 jest sprawdzony i zawiera poprawkę zegara WSL.
 
+Kontener ma `HEALTHCHECK` na `/zse/health`, ale Docker sam nie restartuje kontenera oznaczonego jako `unhealthy`
+(`restart: unless-stopped` reaguje tylko na zakończenie procesu). Wiszący serwer restartuje watchdog z `start.sh`
+(wariant A).
+
 ## Uruchomienie i obsługa
 - Windows: `Uruchom-awatara.cmd` otwiera okno „Awatar ZSE: serwer” i przeglądarkę. Zamknięcie okna serwera wyłącza awatara.
 - Na pokaz służy `Uruchom-pokaz.cmd`: to samo, ale Edge startuje na pełnym ekranie w trybie kiosku (`?kiosk=1`, osobny
   profil, mikrofon bez pytania o zgodę). Wyjście: Alt+F4.
 - Jeśli serwer się wywróci, `start.sh` uruchamia go ponownie po 3 s, a strona łączy się sama. Działa bez internetu.
+- Jeśli serwer się zawiesi (proces działa, ale awatar nie renderuje klatek), watchdog w `start.sh` sprawdza co 10 s
+  `/zse/health` i po 3 nieudanych próbach z rzędu zabija serwer, a pętla uruchamia go od nowa. Podczas ładowania
+  modeli nie interweniuje.
 - Ubuntu: `bash ~/zse-avatar/start.sh` (Ctrl+C kończy, log w `server.log`), w tle: `start.sh --bg`.
 - Strona: http://localhost:8010/, przycisk „Porozmawiaj ze mną”.
 
@@ -178,8 +185,16 @@ Dodatkowo tempo obrazu liczy się zegarem monotonicznym. Cofnięcie:
 ## Konfiguracja (zmienne środowiskowe dla start.sh i compose)
 `AVATAR_ID` (zse_kuba3), `VOICE` (pl_PL-mc_speech-medium), `LLM_MODEL` (qwen3.5:4b), `WHISPER_MODEL`
 (large-v3 | large-v3-turbo), `FAQ_MIN_SIM` (0.90), `RAG_MIN_SCORE` (0.80), `OUT_WIDTH` (640), `VIDEO_CODEC`
-(vp8 | h264), `PIPER_LENGTH_SCALE` (1.0), `PORT` (8010), `STUN`, `OLLAMA_URL`.
+(vp8 | h264), `PIPER_LENGTH_SCALE` (1.0), `PORT` (8010), `STUN`, `OLLAMA_URL`, `LLM_TIMEOUT_S` (20; po tylu sekundach
+bez odpowiedzi Ollamy awatar przeprasza i prosi o ponowienie pytania), `HEALTH_MAX_FRAME_AGE_S` (10; patrz niżej).
+Watchdog w `start.sh`: `WATCHDOG_INTERVAL` (10 s), `WATCHDOG_FAILS` (3), `WATCHDOG_START_S` (600).
 Powitanie i zasady awatara są w `app/zse/config.py` (`GREETING`, `SYSTEM_PROMPT`).
+
+### Stan serwera: `/zse/health`
+`GET /zse/health` zwraca JSON `{status, uptime_s, sessions, last_frame_age_s}` bez danych osobowych. Kod 200 oznacza,
+że wszystko działa (także gdy nie ma żadnej sesji), a 503 że któraś sesja nie wyprodukowała klatki wideo od dłużej niż
+`HEALTH_MAX_FRAME_AGE_S`. Wiek klatki mierzy się na wyjściu pętli renderującej, więc wykrywa zawieszony render, a nie
+tylko to, że port odpowiada. Używają go `HEALTHCHECK` w Dockerfile i watchdog w `start.sh`.
 
 ## Awatar „Kuba” (fikcyjna osoba, wygląd wygenerowany)
 Powstał w kilku krokach: `tools/gen_portrait.py` (RealVisXL V5), `tools/inpaint_mouth.py` (neutralne usta),

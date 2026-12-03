@@ -239,3 +239,43 @@ class TestCancel:
 
 def test_refusal_mentions_configured_secretariat_phone():
     assert C.SECRETARIAT_PHONE_SPOKEN in REFUSAL
+
+
+class FakeResponse:
+    status_code = 200
+    text = ""
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return {"message": {"content": "Szkoła ma internat."}, "done_reason": "stop"}
+
+
+def test_should_post_to_ollama_with_configured_timeout(dlg, events, monkeypatch):
+    seen = {}
+
+    def fake_post(url, json, timeout):
+        seen["timeout"] = timeout
+        return FakeResponse()
+
+    monkeypatch.setattr(dialog.requests, "post", fake_post)
+    monkeypatch.setattr(C, "LLM_TIMEOUT_S", 7.0)
+
+    dlg.respond("Czy jest internat?", use_rag=False)
+
+    assert seen["timeout"] == 7.0
+    assert events[-1]["type"] == "assistant"
+
+
+def test_should_apologise_without_leaking_error_when_ollama_times_out(dlg, avatar, events, monkeypatch):
+    def fake_post(url, json, timeout):
+        raise dialog.requests.exceptions.ReadTimeout("read timed out after 20s")
+
+    monkeypatch.setattr(dialog.requests, "post", fake_post)
+
+    dlg.respond("Czy jest internat?", use_rag=False)
+
+    assert events[-1]["type"] == "error"
+    assert "timed out" not in events[-1]["text"]
+    assert any("problem techniczny" in s for s in avatar.spoken)
