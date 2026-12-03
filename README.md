@@ -11,11 +11,33 @@ Potrzebne są: Windows 11 lub Linux, karta NVIDIA z min. 8 GB VRAM (testowane na
 NVIDIA i około 30 GB wolnego miejsca. Konto GitHub nie jest potrzebne. Repozytorium, pliki z Release i obraz Dockera
 są publiczne.
 
-### Wariant A: Windows + WSL2 (zalecany)
-Tak działa wersja pokazowa.
+### Instalacja i uruchomienie jednym poleceniem (Windows)
+1. Zainstaluj sterownik NVIDIA ze strony NVIDIA (w Windows; w WSL nie instaluje się sterownika linuksowego).
+2. Otwórz PowerShell (menu Start, wpisz „PowerShell”) i wklej:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/konradxmalinowski/zse-avatar/main/windows/zainstaluj.ps1 | iex"
+   ```
+   Albo pobierz repozytorium (Code > Download ZIP), rozpakuj i kliknij dwukrotnie `windows\Zainstaluj-i-uruchom.cmd`.
+3. Skrypt sam:
+   - sprawdzi kartę i sterownik,
+   - zainstaluje WSL i Ubuntu, jeśli ich nie ma (poprosi o zgodę administratora; Ubuntu zapyta o nazwę użytkownika
+     i hasło, np. `zse`). **Na zupełnie nowym Windowsie trzeba potem uruchomić komputer ponownie i wkleić polecenie
+     jeszcze raz**, skrypt pomija to, co już zrobione,
+   - ustawi pamięć dla WSL (`.wslconfig`: 11 GB przy 16 GB RAM, 16 GB przy większym; istniejącego pliku nie zmienia),
+   - pobierze projekt i uruchomi `scripts/setup.sh` (pakiety, Ollama, PyTorch, modele, awatar, poprawki WSL;
+     pierwszy raz 20-40 minut, zależnie od internetu),
+   - skopiuje na Pulpit `Uruchom-awatara.cmd` i `Uruchom-pokaz.cmd` i uruchomi awatara (otworzy się przeglądarka).
+
+Później awatara uruchamia się już tylko skrótem z Pulpitu: `Uruchom-awatara.cmd` (zwykłe okno) albo
+`Uruchom-pokaz.cmd` (pełny ekran na stoisko, Alt+F4 zamyka). Aktualizacja do najnowszej wersji: to samo polecenie
+z punktu 2.
+
+### Wariant A ręcznie: Windows + WSL2
+To samo, co robi skrypt, krok po kroku.
 
 1. Zainstaluj sterownik NVIDIA w Windows. W WSL nie instaluj sterownika linuksowego.
-2. W PowerShellu (jako administrator): `wsl --install -d Ubuntu-24.04`, potem uruchom Ubuntu i utwórz użytkownika.
+2. W PowerShellu (jako administrator): `wsl --install -d Ubuntu`, potem uruchom Ubuntu i utwórz użytkownika.
+   (Nazwa `Ubuntu` jest ważna: tak wywołują ją skróty `.cmd`.)
 3. W Ubuntu:
    ```bash
    sudo apt update && sudo apt install -y git
@@ -138,7 +160,8 @@ scripts/             setup.sh, link-livetalking.sh, fetch-assets.sh, publish-ass
 system/              usługi WSL (zegar, czyszczenie pamięci podręcznej), konfiguracja Ollamy
 docker/, compose.yaml  obraz aplikacji + Ollama
 .github/workflows/   ci.yml (ruff i pytest przy każdym pushu), docker.yml (budowa i publikacja obrazu w GHCR)
-windows/             Uruchom-awatara.cmd, Uruchom-pokaz.cmd, wslconfig.example
+windows/             zainstaluj.ps1 + Zainstaluj-i-uruchom.cmd (instalacja jednym poleceniem), Uruchom-awatara.cmd,
+                     Uruchom-pokaz.cmd, wslconfig.example
 tools/               generowanie portretu/awatara, testy (QA, ASR, TTS, lip-sync)
 env.sh, start.sh     środowisko i start
 requirements.lock    przypięte wersje Pythona (PyTorch 2.9.1 cu128 instalowany osobno)

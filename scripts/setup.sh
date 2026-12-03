@@ -75,4 +75,4 @@ fi
 
 step "Gotowe"
 echo "Start:  bash $ZSE_HOME/start.sh   ->  http://localhost:8010/"
-echo "Windows: skopiuj windows/Uruchom-awatara.cmd na Pulpit."
+echo "Windows: skróty Uruchom-awatara.cmd i Uruchom-pokaz.cmd (instalator windows/zainstaluj.ps1 kopiuje je na Pulpit)."
