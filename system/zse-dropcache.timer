@@ -1,0 +1,9 @@
+[Unit]
+Description=ZSE avatar: drop Linux file cache every 5 minutes (WSL keeps cached memory away from Windows otherwise)
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

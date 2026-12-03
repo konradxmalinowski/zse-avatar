@@ -1,0 +1,6 @@
+[Unit]
+Description=ZSE avatar: give Linux file cache back so WSL returns the memory to Windows
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'sync; echo 1 > /proc/sys/vm/drop_caches'
