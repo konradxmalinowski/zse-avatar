@@ -36,7 +36,9 @@ odpowiedź modelu do 1,5 s.
 
 Przed pokazem:
 1. RAM dla WSL: skopiuj `windows\wslconfig.example` do `C:\Users\<użytkownik>\.wslconfig`, potem `wsl --shutdown`
-   (przy 16 GB RAM ustaw `memory=11GB`; awatar potrzebuje w WSL około 8 GB).
+   (przy 16 GB RAM ustaw `memory=11GB`; awatar potrzebuje w WSL około 8 GB). Plik włącza też `autoMemoryReclaim`:
+   bez tego WSL po dużych zadaniach (przebudowa bazy wiedzy, restarty) trzyma kilka GB, których Linux już nie używa,
+   i Windows może zostać bez pamięci. Przydaje się także na komputerze z 32 GB.
 2. Ekran i przeglądarka powinny iść przez zintegrowaną grafikę Intela, żeby nie zabierały pamięci karty NVIDIA:
    Ustawienia > System > Ekran > Grafika > Chrome/Edge > „Oszczędzanie energii”.
 3. Zasilacz podłączony i tryb zasilania „Najlepsza wydajność” (na baterii karta zwalnia).
