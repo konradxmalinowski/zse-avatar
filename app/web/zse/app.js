@@ -7,8 +7,8 @@
   if (q.get('embed') === '1') document.body.classList.add('embed');
   if (q.get('kiosk') === '1') {
     document.body.classList.add('kiosk');
-    // kiosk: type and controls grow with the screen height (read from 1 to 2 m); 900 px tall = 1x, capped at 1.6x
-    const scale = () => document.documentElement.style.setProperty('--s', String(Math.min(1.6, Math.max(1, innerHeight / 900))));
+    // kiosk: type and controls grow with the screen height (read from 1 to 2 m); Full HD = 1x, capped at 1.3x
+    const scale = () => document.documentElement.style.setProperty('--s', String(Math.min(1.3, Math.max(1, innerHeight / 1080))));
     scale(); addEventListener('resize', scale);
   }
   if (q.get('badge')) $('badge').textContent = q.get('badge');
