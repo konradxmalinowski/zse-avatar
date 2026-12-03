@@ -17,6 +17,8 @@
     --text: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
     --s: 1;                         /* type scale, larger in kiosk mode */
     --ptt: 84px; --pad: 28px; --head: 76px;
+    --maxw: 1640px;                 /* large monitors: keep the layout in a centred column instead of stretching */
+    --side: max(var(--pad), (100vw - var(--maxw)) / 2);
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -35,7 +37,7 @@
 
   /* ---------- header ---------- */
   .top { height: var(--head); display: flex; align-items: center; justify-content: space-between; gap: 16px;
-         padding: 0 var(--pad); border-bottom: 1px solid var(--line); background: var(--bg); }
+         padding: 0 var(--side); border-bottom: 1px solid var(--line); background: var(--bg); }
   .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
   .brand img { width: calc(44px * var(--s)); height: calc(44px * var(--s)); flex: none; }
   .brand b { display: block; font: 600 calc(18px * var(--s))/1.15 var(--display); letter-spacing: .01em; }
@@ -45,10 +47,12 @@
   body.embed .top { display: none; }
 
   /* ---------- layout ---------- */
-  main { height: calc(100% - var(--head)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 40%); }
+  main { height: calc(100% - var(--head)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 40%);
+         max-width: var(--maxw); margin: 0 auto; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+  @media (max-width: 1700px) { main { border-left: 0; border-right: 0; } }
   body.embed main { height: 100%; }
   .stage { position: relative; min-height: 0; display: grid; place-items: center; padding: var(--pad); border-right: 1px solid var(--line); }
-  .frame { position: relative; height: 100%; max-height: 100%; max-width: 100%; aspect-ratio: 640 / 718; min-height: 0;
+  .frame { position: relative; height: 100%; max-height: min(100%, 860px); max-width: 100%; aspect-ratio: 640 / 718; min-height: 0;
            background: #151a22; overflow: hidden; container-type: size; outline: 1px solid var(--line-2); }
   .frame::before { content: ""; position: absolute; left: 0; top: 0; width: 6px; height: 100%; background: var(--red); z-index: 2; }
   .frame video, .frame img.poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -99,6 +103,7 @@
              padding: 8px 12px; border: 1px solid var(--line-2); }
   #saveBtn:hover { color: var(--ink); border-color: var(--dim); } #saveBtn:disabled { opacity: .4; cursor: default; }
   body.kiosk #saveBtn { display: none; }
+  #log .msg { max-width: 62ch; }
   #log { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--pad) 12px; display: flex; flex-direction: column; gap: 14px;
          scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
   .msg { white-space: pre-wrap; overflow-wrap: anywhere; transition: opacity .3s; }
@@ -194,9 +199,12 @@
   }
 
   /* ---------- kiosk: read from 1 to 2 m, type and targets scale with the screen height ---------- */
-  body.kiosk { --s: clamp(1, calc(100vh / 900px), 1.6); --ptt: clamp(84px, 11vh, 132px); --head: clamp(76px, 9vh, 110px); --pad: clamp(24px, 2.6vw, 48px);
+  /* --s (type scale) is set by app.js from the window height: CSS cannot divide lengths into a number */
+  body.kiosk { --maxw: 100vw; --side: var(--pad); --ptt: clamp(84px, 11vh, 132px); --head: clamp(76px, 9vh, 110px); --pad: clamp(24px, 2.6vw, 48px);
                user-select: none; -webkit-user-select: none; }
   body.kiosk .ghost, body.kiosk .chip { min-height: 52px; }
+  body.kiosk main { border: 0; }
+  body.kiosk .frame { max-height: 100%; }
 </style>
 </head>
 <body>
@@ -280,6 +288,6 @@
     <div class="foot" id="foot">Odpowiedzi generuje sztuczna inteligencja na komputerze szkoły i mogą zawierać błędy.</div>
   </aside>
 </main>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
