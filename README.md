@@ -84,6 +84,7 @@ wraca do ekranu startowego, gotowa dla następnej osoby.
 | `?tryb=auto` | rozmowa bez przycisku (ciągłe nasłuchiwanie), tylko w cichym pomieszczeniu |
 | `?embed=1` | bez górnego paska, do `<iframe allow="microphone; autoplay">` |
 | `?reset=180` | czas bezczynności (s) do powrotu na ekran startowy |
+| `?zachecaj=90` | tryb stoiska: gdy nikt nie rozmawia, Kuba co 90 s zaprasza przechodzących (stałe teksty `ATTRACT_LINES` w `app/zse/config.py`); poprzednia rozmowa jest czyszczona, sesja zostaje otwarta. Włączone w `Uruchom-pokaz.cmd` |
 | `?badge=…` | tekst odznaki w prawym górnym rogu |
 
 ## Jak awatar odpowiada
