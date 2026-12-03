@@ -21,7 +21,7 @@
 
   let pc = null, ws = null, ctx = null, micStream = null, node = null, micReady = null, micSrc = null;
   let micOn = true, held = false, botBubble = null, lastActivity = Date.now(), state = 'idle', idleTimer = null;
-  let holdPeak = 0, gen = 0, retries = 0, restartTimer = null, dropTimer = null;
+  let holdPeak = 0, holdStart = 0, gen = 0, retries = 0, restartTimer = null, dropTimer = null;
   const MIC_KEY = 'zse-mic';
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
                   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -32,10 +32,11 @@
     state = s;
     $('nametag').dataset.s = s;
     $('statusText').textContent = STATE_LABEL[s] || s;
-    $('stopTalkBtn').hidden = !(s === 'speaking' || s === 'thinking');
+    $('stopTalkBtn').classList.toggle('off', !(s === 'speaking' || s === 'thinking'));   // keeps its slot so the talk button does not jump
     if (s !== 'listening' && s !== 'idle') touch();
   }
   function touch() { lastActivity = Date.now(); }
+  function syncSave() { $('saveBtn').disabled = !transcript.length; }
   function addMsg(kind, text) {
     const el = document.createElement('div');
     el.className = 'msg ' + kind;
@@ -52,7 +53,7 @@
   function hint(text) {
     $('pttLabel').textContent = text;
     clearTimeout(hint.t);
-    hint.t = setTimeout(resetPttLabel, 3500);
+    hint.t = setTimeout(() => { if (!held) resetPttLabel(); }, 3500);
   }
   function resetPttLabel() {
     $('pttLabel').innerHTML = AUTO ? 'Mów śmiało, słucham' : 'Przytrzymaj i mów <kbd>spacja</kbd>';
@@ -67,12 +68,12 @@
       case 'user':
         botBubble = null;
         addMsg('user', ev.text);
-        transcript.push(['Ty', ev.text]);
+        transcript.push(['Ty', ev.text]); syncSave();
         showSubs(ev.text, '');
         break;
       case 'avatar':          // sentence that is being spoken right now -> live subtitles
         if (ev.status === 'start' && ev.text) {
-          if (!botBubble) { botBubble = addMsg('bot', ''); transcript.push(['Kuba', '']); }
+          if (!botBubble) { botBubble = addMsg('bot', ''); transcript.push(['Kuba', '']); syncSave(); }
           botBubble.textContent += (botBubble.textContent ? ' ' : '') + ev.text;
           transcript[transcript.length - 1][1] = botBubble.textContent;
           $('log').scrollTop = $('log').scrollHeight;
@@ -86,7 +87,7 @@
         showSubs(undefined, '');
         break;
       case 'not_heard': hint('Nie usłyszałem. Przytrzymaj dłużej i mów wyraźnie.'); break;
-      case 'error': addMsg('sys', ev.text); break;
+      case 'error': addMsg('sys', ev.text); hint('Coś poszło nie tak. Spróbuj jeszcze raz.'); break;
     }
   }
 
@@ -112,7 +113,14 @@
         try { await ensureLiveMic(); } catch (e) { console.warn('mic check', e); }
         return my === gen;
       })
-      .catch(() => { if (my === gen) addMsg('sys', 'Brak dostępu do mikrofonu. Możesz pisać pytania.'); return false; });
+      .catch(() => {
+        if (my === gen) {
+          const typing = $('textInput').offsetParent !== null;
+          showMicWarn('Brak dostępu do mikrofonu. Sprawdź, czy przeglądarka ma na niego zgodę. ' +
+                      (typing ? 'Możesz też wpisać pytanie w panelu obok.' : 'Możesz też kliknąć gotowe pytanie.'));
+        }
+        return false;
+      });
 
     const conn = pc = new RTCPeerConnection(STUN ? { iceServers: [{ urls: STUN }] } : {});
     pc.addTransceiver('video', { direction: 'recvonly' });
@@ -135,10 +143,13 @@
     await conn.setLocalDescription(await conn.createOffer());
     await waitIce(conn);
     if (pc !== conn) return;
-    const r = await fetch(BASE + '/offer', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sdp: conn.localDescription.sdp, type: conn.localDescription.type }),
-    });
+    let r;
+    try {
+      r = await fetch(BASE + '/offer', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000),
+        body: JSON.stringify({ sdp: conn.localDescription.sdp, type: conn.localDescription.type }),
+      });
+    } catch (e) { throw userError('Serwer avatara nie odpowiada. Spróbuj za chwilę.', e && e.message); }
     if (!r.ok) throw userError('Serwer avatara jest teraz niedostępny. Spróbuj za chwilę.', 'offer HTTP ' + r.status);
     const answer = await r.json();
     if (!answer.sdp) throw userError('Serwer avatara jest teraz zajęty. Spróbuj za chwilę.', answer.msg || 'offer without sdp');
@@ -153,7 +164,11 @@
       try { ev = JSON.parse(m.data); } catch (e) { return; }
       if (ev && typeof ev === 'object') onEvent(ev);
     };
-    sock.onclose = () => { if (ws === sock) addMsg('sys', 'Połączenie z serwerem zakończone.'); };
+    sock.onclose = () => {
+      if (ws !== sock) return;
+      addMsg('sys', 'Połączenie z serwerem zakończone.');
+      connectionLost();
+    };
     sock.onopen = async () => {
       send({ type: 'mode', mode: AUTO ? 'auto' : 'ptt' });
       send({ type: 'mic', on: false });
@@ -173,6 +188,7 @@
     $('chips').hidden = false;
     $('textInput').disabled = $('sendBtn').disabled = false;
     resetPttLabel();
+    if (document.activeElement === $('startBtn')) $('pttBtn').focus({ preventScroll: true });
     idleTimer = setInterval(checkIdle, 5000);
   }
 
@@ -199,7 +215,7 @@
   }
 
   // A virtual microphone (AudioRelay, Iriun) that is not connected delivers digital silence (exactly 0), so the avatar hears nothing.
-  function openMic(deviceId) {
+  async function openMic(deviceId) {   // async: without HTTPS or localhost navigator.mediaDevices is undefined
     const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
     if (!deviceId) return navigator.mediaDevices.getUserMedia({ audio });
     return navigator.mediaDevices.getUserMedia({ audio: { ...audio, deviceId: { exact: deviceId } } })
@@ -286,11 +302,12 @@
     $('startOverlay').hidden = false;
     document.body.classList.remove('started');
     $('startBtn').disabled = false; $('startBtn').textContent = 'Porozmawiaj ze mną';
+    if (!document.activeElement || document.activeElement === document.body) $('startBtn').focus({ preventScroll: true });
     $('controls').hidden = $('chips').hidden = $('subs').hidden = true;
     $('pttWrap').hidden = false;
     $('textInput').disabled = $('sendBtn').disabled = true;
     $('log').innerHTML = '';
-    transcript.length = 0;
+    transcript.length = 0; syncSave();
     botBubble = null; micOn = true; held = false;
     setState('idle');
   }
@@ -318,7 +335,7 @@
   function pttDown(e) {
     if (e) e.preventDefault();
     if (held || !ws || !micStream) return;
-    held = true; touch(); holdPeak = 0;
+    held = true; touch(); holdPeak = 0; holdStart = performance.now();
     $('pttBtn').classList.add('held');
     $('pttLabel').textContent = 'Mów, a gdy skończysz, puść';
     showSubs('', '');
@@ -330,11 +347,12 @@
     held = false;
     $('pttBtn').classList.remove('held');
     resetPttLabel();
-    const sock = ws;
+    const sock = ws, tap = performance.now() - holdStart < 600;
     setTimeout(() => {   // 250 ms delay keeps the last syllable
-      if (ws !== sock) return;
+      if (ws !== sock || held) return;   // held: pressed again within the delay, that press owns the next ptt_up
       send({ type: 'ptt_up' });
-      if (holdPeak < 0.0005) {
+      if (tap) hint('Przytrzymaj przycisk dłużej, mów i dopiero wtedy puść.');
+      else if (holdPeak < 0.0005) {
         showMicWarn(`Nie dociera żaden dźwięk z mikrofonu „${micLabel(micStream)}”. Sprawdź, czy jest włączony, ` +
                     `albo wybierz inny z listy obok przycisku.`);
       } else if (!$('micWarn').hidden) hideMicWarn();
@@ -355,9 +373,10 @@
   window.addEventListener('blur', () => pttUp());
 
   function ask(text) {
-    if (!text || !ws || ws.readyState !== 1) return;
+    if (!text || !ws || ws.readyState !== 1) return false;
     touch();
     send({ type: 'text', text });
+    return true;
   }
   SUGGESTIONS.forEach((s) => {
     const b = document.createElement('button');
@@ -375,6 +394,7 @@
   $('endBtn').onclick = end;
   $('stopTalkBtn').onclick = (e) => { send({ type: 'interrupt' }); if (e.detail) e.currentTarget.blur(); };
   $('saveBtn').onclick = () => {
+    if (!transcript.length) return;
     const txt = transcript.map(([w, t]) => `${w}: ${t}`).join('\n\n');
     const a = document.createElement('a');
     const url = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
@@ -383,7 +403,8 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  $('textForm').onsubmit = (e) => { e.preventDefault(); ask($('textInput').value.trim()); $('textInput').value = ''; };
+  $('textForm').onsubmit = (e) => { e.preventDefault(); if (ask($('textInput').value.trim())) $('textInput').value = ''; };
+  $('textInput').addEventListener('input', touch);
   window.addEventListener('pagehide', end);
   setMic(true);
 })();
