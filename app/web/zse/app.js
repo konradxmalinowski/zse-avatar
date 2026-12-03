@@ -11,6 +11,7 @@
   const STUN = q.get('stun');
   const AUTO = q.get('tryb') === 'auto';
   const IDLE_RESET_MS = (+q.get('reset') || 120) * 1000;
+  const IDLE_WARN_MS = Math.min(10000, IDLE_RESET_MS / 2);
 
   const STATE_LABEL = {
     idle: 'Kuba · wirtualny ambasador', listening: AUTO ? 'Słucham…' : 'Kuba · czekam na pytanie',
@@ -20,7 +21,7 @@
                        'Czym zajmuje się technik robotyk?', 'Czy są wyjazdy za granicę?', 'Kiedy jest Dzień Patrona?'];
 
   let pc = null, ws = null, ctx = null, micStream = null, node = null, micReady = null, micSrc = null;
-  let micOn = true, held = false, botBubble = null, lastActivity = Date.now(), state = 'idle', idleTimer = null;
+  let micOn = true, held = false, botBubble = null, lastActivity = Date.now(), state = 'idle', idleTimer = null, idleWarnOn = false;
   let holdPeak = 0, holdStart = 0, gen = 0, retries = 0, restartTimer = null, dropTimer = null;
   const MIC_KEY = 'zse-mic';
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -30,12 +31,28 @@
 
   function setState(s) {
     state = s;
-    $('nametag').dataset.s = s;
-    $('statusText').textContent = STATE_LABEL[s] || s;
+    paintState();
     $('stopTalkBtn').classList.toggle('off', !(s === 'speaking' || s === 'thinking'));   // keeps its slot so the talk button does not jump
     if (s !== 'listening' && s !== 'idle') touch();
   }
-  function touch() { lastActivity = Date.now(); }
+  // While the talk button is held in push-to-talk mode the name tag follows the local audio, not the last server state.
+  function paintState() {
+    const live = held && !AUTO;
+    const s = live ? (holdPeak > 0.0005 ? 'hearing' : 'listening') : state;
+    const label = live && s === 'listening' ? 'Słucham…' : STATE_LABEL[s] || s;
+    $('nametag').dataset.s = s;
+    if ($('statusText').textContent !== label) $('statusText').textContent = label;
+  }
+  function touch() { lastActivity = Date.now(); hideIdleWarn(); }
+  function showIdleWarn(sec) {
+    $('idleSecs').textContent = sec;
+    if (idleWarnOn) return;
+    idleWarnOn = true; $('idleWarn').hidden = false;
+  }
+  function hideIdleWarn() {
+    if (!idleWarnOn) return;
+    idleWarnOn = false; $('idleWarn').hidden = true;
+  }
   function syncSave() { $('saveBtn').disabled = !transcript.length; }
   function addMsg(kind, text) {
     const el = document.createElement('div');
@@ -189,7 +206,7 @@
     $('textInput').disabled = $('sendBtn').disabled = false;
     resetPttLabel();
     if (document.activeElement === $('startBtn')) $('pttBtn').focus({ preventScroll: true });
-    idleTimer = setInterval(checkIdle, 5000);
+    idleTimer = setInterval(checkIdle, 1000);
   }
 
   async function startMic() {
@@ -203,7 +220,7 @@
       } else if (e.data && typeof e.data.level === 'number') {
         const l = e.data.level;
         $('meterBar').style.width = Math.min(100, Math.sqrt(l) * 300) + '%';
-        if (held) holdPeak = Math.max(holdPeak, l);
+        if (held) { holdPeak = Math.max(holdPeak, l); paintState(); }
       }
     };
     connectMic();
@@ -290,6 +307,7 @@
   function end() {
     gen++;
     clearInterval(idleTimer);
+    hideIdleWarn();
     clearTimeout(restartTimer);
     clearTimeout(dropTimer);
     try { ws && ws.close(); } catch (e) {}
@@ -302,11 +320,12 @@
     $('startOverlay').hidden = false;
     document.body.classList.remove('started');
     $('startBtn').disabled = false; $('startBtn').textContent = 'Porozmawiaj ze mną';
-    if (!document.activeElement || document.activeElement === document.body) $('startBtn').focus({ preventScroll: true });
     $('controls').hidden = $('chips').hidden = $('subs').hidden = true;
     $('pttWrap').hidden = false;
     $('textInput').disabled = $('sendBtn').disabled = true;
     $('log').innerHTML = '';
+    const fa = document.activeElement;   // a focused control that was just hidden would drop focus to the page
+    if (!fa || fa === document.body || fa.closest('#controls, #chips, aside, #idleWarn')) $('startBtn').focus({ preventScroll: true });
     transcript.length = 0; syncSave();
     botBubble = null; micOn = true; held = false;
     setState('idle');
@@ -327,15 +346,18 @@
 
   // Kiosk: back to the start screen after inactivity, so the next visitor starts fresh.
   function checkIdle() {
-    if (state === 'listening' || state === 'idle') {
-      if (Date.now() - lastActivity > IDLE_RESET_MS) end();
-    }
+    if (held || !(state === 'listening' || state === 'idle')) { hideIdleWarn(); return; }
+    const left = IDLE_RESET_MS - (Date.now() - lastActivity);
+    if (left <= 0) end();
+    else if (left <= IDLE_WARN_MS) showIdleWarn(Math.ceil(left / 1000));
+    else hideIdleWarn();
   }
 
   function pttDown(e) {
     if (e) e.preventDefault();
     if (held || !ws || !micStream) return;
     held = true; touch(); holdPeak = 0; holdStart = performance.now();
+    paintState();
     $('pttBtn').classList.add('held');
     $('pttLabel').textContent = 'Mów, a gdy skończysz, puść';
     showSubs('', '');
@@ -344,7 +366,8 @@
   function pttUp(e) {
     if (e) e.preventDefault();
     if (!held) return;
-    held = false;
+    held = false; touch();
+    paintState();
     $('pttBtn').classList.remove('held');
     resetPttLabel();
     const sock = ws, tap = performance.now() - holdStart < 600;
@@ -405,6 +428,10 @@
   };
   $('textForm').onsubmit = (e) => { e.preventDefault(); if (ask($('textInput').value.trim())) $('textInput').value = ''; };
   $('textInput').addEventListener('input', touch);
+  document.addEventListener('pointerdown', touch, true);
+  document.addEventListener('keydown', touch, true);
+  $('idleKeep').onclick = () => { touch(); $('pttBtn').focus({ preventScroll: true }); };
+  if (AUTO) $('startHow').textContent = 'Potem mów śmiało, słucham bez przycisku.';
   window.addEventListener('pagehide', end);
   setMic(true);
 })();

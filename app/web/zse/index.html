@@ -64,6 +64,7 @@
            padding: 28px; gap: 14px; background: linear-gradient(transparent 35%, rgba(4,9,22,.92)); text-align: center; }
   .start h1 { margin: 0; font-size: clamp(22px, 3vh, 30px); font-weight: 650; text-wrap: balance; }
   .start p { margin: 0; color: var(--ink-dim); max-width: 440px; text-wrap: balance; }
+  .start p.how { color: var(--ink); font-size: 15px; font-weight: 500; }
   .start .start-note { color: var(--ink); font-size: 14px; padding: 10px 16px; border-radius: 14px;
                        background: rgba(215,38,47,.15); border: 1px solid rgba(240,82,90,.45); }
   .start .start-note:empty { display: none; }
@@ -130,18 +131,27 @@
   .send { min-height: 44px; padding: 10px 16px; border-radius: 12px; background: var(--navy-600); font-weight: 600; }
   .send:hover { background: #24427f; } .send:disabled { opacity: .5; cursor: default; }
   .foot { font-size: 13px; color: var(--grey); text-align: center; max-width: 760px; text-wrap: balance; }
-  @media (pointer: coarse) { .ptt-label kbd { display: none; } }
+  @media (pointer: coarse) { .ptt-label kbd, .start .kb { display: none; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .idle-warn { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; width: min(88%, 440px);
+               display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 20px; text-align: center;
+               border-radius: 18px; background: rgba(6,13,31,.94); border: 1px solid rgba(240,82,90,.55); font-size: 18px; font-weight: 600; }
+  .idle-warn p { margin: 0; text-wrap: balance; }
 
   @media (prefers-reduced-motion: reduce) {
     .nametag .dot, .ptt.held::after { animation: none !important; }
     .btn, .ptt, .meter i { transition: none; }
   }
   @media (max-width: 1050px) { aside { display: none; } }
-  @media (max-width: 900px) {
+  @media (min-width: 641px) and (max-width: 1050px) and (orientation: portrait) {
+    main { grid-template-rows: minmax(0, 1fr) auto; gap: 16px; }
+    aside { display: flex; height: clamp(180px, 22vh, 300px); }
+  }
+  @media (max-width: 700px) {
     .controls { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
     .side-ctl { grid-column: 1 / -1; grid-row: 2; justify-content: center; }
   }
-  @media (max-width: 640px), (max-height: 820px) {
+  @media (max-width: 640px), (max-height: 820px), (min-width: 641px) and (max-width: 1050px) and (orientation: portrait) {
     .chips { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; width: 100%; scrollbar-width: thin; padding-bottom: 4px; }
     .chip { flex: none; white-space: nowrap; }
   }
@@ -168,7 +178,9 @@
   body.kiosk .subs .q { font-size: clamp(15px, 2vh, 24px); }
   body.kiosk .subs .a { font-size: clamp(20px, 2.8vh, 38px); font-size: clamp(16px, 5cqw, 38px); }
   body.kiosk .start h1 { font-size: clamp(28px, 4.2vh, 52px); }
-  body.kiosk .start p { font-size: clamp(17px, 2.4vh, 28px); max-width: 70%; }
+  body.kiosk .start p { font-size: clamp(17px, 2.4vh, 28px); max-width: 80%; }
+  body.kiosk .controls { max-width: 1200px; }
+  body.kiosk .idle-warn { font-size: clamp(18px, 2.6vh, 30px); width: 80%; }
   body.kiosk .start .start-note { font-size: clamp(15px, 2vh, 24px); }
   body.kiosk .btn { font-size: clamp(18px, 2.8vh, 32px); padding: 0.7em 1.6em; }
   body.kiosk .ghost, body.kiosk .mic-pick { font-size: clamp(14px, 2vh, 22px); min-height: 52px; }
@@ -197,9 +209,14 @@
       <video id="video" playsinline autoplay hidden></video>
       <div class="nametag" id="nametag" data-s="idle"><span class="dot"></span><span id="statusText" role="status">Kuba · wirtualny ambasador</span></div>
       <div class="subs" id="subs" aria-live="polite" hidden><div class="q" id="subQ"></div><div class="a" id="subA"></div></div>
+      <div class="idle-warn" id="idleWarn" role="alert" hidden>
+        <p><span class="sr-only">Za kilka sekund wrócę do ekranu startowego.</span><span aria-hidden="true">Za <b id="idleSecs">10</b> s wrócę do ekranu startowego.</span></p>
+        <button class="btn" id="idleKeep">Rozmawiamy dalej</button>
+      </div>
       <div class="start" id="startOverlay">
         <h1>Cześć, jestem Kuba!</h1>
         <p>Zapytaj mnie o kierunki, rekrutację, praktyki albo o patrona naszej szkoły.</p>
+        <p class="how" id="startHow">Potem przytrzymaj czerwony przycisk z mikrofonem<span class="kb"> (albo spację)</span> i mów. Puść, gdy skończysz.</p>
         <div class="start-note" id="startNote" role="status"></div>
         <button class="btn" id="startBtn">Porozmawiaj ze mną</button>
       </div>
@@ -237,6 +254,6 @@
       <button class="send" id="sendBtn" disabled>Wyślij</button></form>
   </aside>
 </main>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
