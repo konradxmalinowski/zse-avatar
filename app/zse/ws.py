@@ -17,6 +17,7 @@ from utils.logger import logger
 from . import asr
 from . import config as C
 from . import faq
+from . import health
 from . import rag
 from .dialog import Dialog
 
@@ -38,6 +39,7 @@ async def zse_ws(request):
         await ws.close()
         return ws
 
+    health.track_frames(avatar)
     loop = asyncio.get_running_loop()
     out_q: asyncio.Queue = asyncio.Queue()
 
@@ -74,7 +76,11 @@ async def zse_ws(request):
         """Interrupt only if the user really said words that are not the avatar's own voice (echo)."""
         if barge_state["done"] or not dialog.is_active():
             return
-        text = await loop.run_in_executor(None, asr.transcribe, audio)
+        try:
+            text = await loop.run_in_executor(None, asr.transcribe, audio)
+        except Exception:
+            logger.exception("[zse-ws] barge-in transcription failed")
+            return
         if not text:
             return
         if asr.is_echo(text, recent_text()):
@@ -130,6 +136,12 @@ async def zse_ws(request):
         dialog.busy = True
         try:
             text = await loop.run_in_executor(None, asr.transcribe, audio)
+        except Exception:
+            logger.exception("[zse-ws] transcription failed")
+            emit({"type": "error", "text": "Nie udało się rozpoznać mowy. Spróbuj jeszcze raz."})
+            # The sender only reports state changes, so a failure faster than its 50 ms tick would leave "transcribing".
+            emit({"type": "state", "state": "hearing" if hearing else ("listening" if mic_on else "idle")})
+            return
         finally:
             dialog.busy = False
         if not text:
@@ -284,6 +296,7 @@ def setup_zse(app: web.Application):
                     f"allocated {torch.cuda.memory_allocated()/2**20:.0f} MiB")
 
     app.router.add_get("/zse/ws", zse_ws)
+    app.router.add_get("/zse/health", health.zse_health)
     for path in ("/", "/zse", "/zse/"):
         app.router.add_get(path, lambda r: web.HTTPFound("/zse/index.html" + (("?" + r.query_string) if r.query_string else "")))
     logger.info(f"[zse] ready in {time.perf_counter()-t:.1f}s")

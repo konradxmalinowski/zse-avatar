@@ -48,6 +48,36 @@ else
   : > "$ZSE_HOME/server.log"
   STOP=
   trap 'STOP=1' INT TERM HUP
+
+  # The loop below only sees the process exit, so a hung server is killed here after WATCHDOG_FAILS failed polls.
+  # Connection refused means down or still loading, not a failure.
+  WATCHDOG_INTERVAL=${WATCHDOG_INTERVAL:-10}
+  WATCHDOG_FAILS=${WATCHDOG_FAILS:-3}
+  WATCHDOG_START_S=${WATCHDOG_START_S:-600}
+  (
+    url="http://127.0.0.1:${PORT:-8010}/zse/health"
+    healthy_once= fails=0 since=$SECONDS
+    while sleep "$WATCHDOG_INTERVAL"; do
+      curl -sf -m 5 -o /dev/null "$url" && rc=0 || rc=$?   # set -e is inherited here
+      if [ $rc = 0 ]; then
+        healthy_once=1 fails=0
+      elif [ $rc = 7 ]; then          # connection refused: restarting or still loading
+        healthy_once= fails=0 since=$SECONDS
+      elif [ -n "$healthy_once" ] || [ $((SECONDS - since)) -ge "$WATCHDOG_START_S" ]; then
+        fails=$((fails + 1))
+        if [ "$fails" -ge "$WATCHDOG_FAILS" ]; then
+          echo "$(date '+%F %T') [start.sh] /zse/health nie odpowiada ($fails prób z rzędu), zabijam serwer" \
+            | tee -a "$ZSE_HOME/server.log"
+          pids=$(pgrep -f "app.py --transport webrtc" || true)
+          # SIGTERM is ignored while the event loop is blocked, hence SIGKILL on the same PIDs (not on the restarted server)
+          [ -n "$pids" ] && { kill $pids 2>/dev/null || true; sleep 5; kill -9 $pids 2>/dev/null || true; }
+          healthy_once= fails=0 since=$SECONDS
+        fi
+      fi
+    done
+  ) &
+  WATCHDOG=$!
+  trap 'kill $WATCHDOG 2>/dev/null' EXIT
   while :; do
     "${CMD[@]}" 2>&1 | tee -a "$ZSE_HOME/server.log"
     rc=${PIPESTATUS[0]}
