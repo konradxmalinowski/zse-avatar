@@ -40,5 +40,7 @@ RUN ln -s ../app/zse LiveTalking/zse \
 ENV ZSE_HOME=/opt/zse ZSE_DOCKER=1 HF_HUB_OFFLINE=0 LT_DATA=/data HF_HOME=/models/hf PIPER_VOICE_DIR=/models/piper \
     DL_DIR=/models/downloads OLLAMA_URL=http://127.0.0.1:11434
 EXPOSE 8010
-HEALTHCHECK --interval=15s --timeout=5s --start-period=180s CMD curl -sf http://127.0.0.1:${PORT:-8010}/zse/index.html >/dev/null || exit 1
+# Long start period: the first start downloads models. Docker only marks the container unhealthy, it never restarts it.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=600s --retries=3 \
+    CMD curl -sf http://127.0.0.1:${PORT:-8010}/zse/health >/dev/null || exit 1
 ENTRYPOINT ["bash", "/entrypoint.sh"]

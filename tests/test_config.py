@@ -55,3 +55,17 @@ def test_should_raise_value_error_naming_variable_on_bad_value(monkeypatch, defa
     assert VAR in message
     assert repr(raw) in message
     assert type(default).__name__ in message
+
+
+def test_should_have_kiosk_timeouts_as_floats():
+    from zse import config as C
+    assert C.LLM_TIMEOUT_S == 20.0
+    assert C.HEALTH_MAX_FRAME_AGE_S == 10.0
+
+
+def test_should_parse_new_timeouts_from_environment(monkeypatch):
+    monkeypatch.setenv("LLM_TIMEOUT_S", "7")
+    assert _env("LLM_TIMEOUT_S", 20.0) == 7.0
+    monkeypatch.setenv("HEALTH_MAX_FRAME_AGE_S", "soon")
+    with pytest.raises(ValueError, match="HEALTH_MAX_FRAME_AGE_S"):
+        _env("HEALTH_MAX_FRAME_AGE_S", 10.0)

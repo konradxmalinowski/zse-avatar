@@ -23,6 +23,7 @@ OLLAMA_URL = _env("OLLAMA_URL", "http://127.0.0.1:11434")
 LLM_MODEL = _env("LLM_MODEL", "qwen3.5:4b")
 LLM_TEMPERATURE = _env("LLM_TEMPERATURE", 0.1)
 LLM_NUM_CTX = _env("LLM_NUM_CTX", 4096)
+LLM_TIMEOUT_S = _env("LLM_TIMEOUT_S", 20.0)       # per connect and per read; a stuck Ollama gets the apology after this
 LLM_MAX_TOKENS = _env("LLM_MAX_TOKENS", 85)       # ~2 spoken sentences; short answers hallucinate less
 HISTORY_TURNS = _env("HISTORY_TURNS", 1)          # the small model copies earlier answers when given more history
 
@@ -50,6 +51,8 @@ RAG_TOP_K = _env("RAG_TOP_K", 5)
 RAG_EMBED_MODEL = _env("RAG_EMBED_MODEL", "sdadas/mmlw-retrieval-roberta-base")
 RAG_MIN_SCORE = _env("RAG_MIN_SCORE", 0.80)       # mmlw scores: relevant ~0.85+, unrelated ~0.70
 FAQ_MIN_SIM = _env("FAQ_MIN_SIM", 0.90)           # cosine similarity needed to answer from faq.md
+
+HEALTH_MAX_FRAME_AGE_S = _env("HEALTH_MAX_FRAME_AGE_S", 10.0)   # /zse/health returns 503 past this frame age
 
 MAX_TEXT_CHARS = _env("MAX_TEXT_CHARS", 500)      # longest typed question accepted over the WebSocket
 # Secretariat number as spoken by TTS (digits are read badly), used in the refusal text.

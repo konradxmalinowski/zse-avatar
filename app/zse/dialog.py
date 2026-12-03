@@ -148,7 +148,7 @@ class Dialog:
                         "keep_alive": -1,
                         "options": {"temperature": C.LLM_TEMPERATURE, "num_ctx": C.LLM_NUM_CTX,
                                     "num_predict": C.LLM_MAX_TOKENS, "repeat_penalty": 1.1}}
-                r = requests.post(f"{C.OLLAMA_URL}/api/chat", json=body, timeout=120)
+                r = requests.post(f"{C.OLLAMA_URL}/api/chat", json=body, timeout=C.LLM_TIMEOUT_S)
                 if r.status_code == 400 and "context length" in r.text and use_rag and budget > 400:
                     logger.info(f"[zse-llm] prompt too long for num_ctx {C.LLM_NUM_CTX} "
                                 f"(context {len(ctx)} chars), retrying with less context")
