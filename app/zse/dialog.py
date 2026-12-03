@@ -9,6 +9,7 @@ from utils.logger import logger
 from . import config as C
 from . import rag
 from . import faq
+from . import stats
 
 # The first chunk may also break on a comma to cut time to first audio.
 _SENT_END = re.compile(r"([.!?…]+[\"”)]?)(\s+|$)")
@@ -118,6 +119,7 @@ class Dialog:
             if hit:                       # curated answer: instant and always correct
                 key, answer, score = hit
                 logger.info(f"[zse-faq] answering from FAQ '{key}' ({score:.3f})")
+                stats.count(f"faq:{key}")
                 rest, _ = self._flush_sentences(answer + " ", early=False, gen=my_id)
                 if rest.strip():
                     self._say(rest.strip(), my_id)
@@ -174,6 +176,7 @@ class Dialog:
             logger.info(f"[zse-llm] done in {time.perf_counter()-t0:.2f}s: {answer!r}")
             if my_id != self.gen_id:
                 return
+            stats.count("refusals" if answer == _REFUSAL else "answers_llm")
             rest, _ = self._flush_sentences(answer + " ", early=False, gen=my_id)
             if rest.strip():
                 self._say(rest.strip(), my_id)
