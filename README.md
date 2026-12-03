@@ -101,6 +101,13 @@ Kolejność odpowiada temu, jak bardzo można ufać odpowiedzi.
 Test regresyjny na 30 pytaniach: `source env.sh; python tools/qa_suite.py SESJA`. Raport ląduje w `eval/qa_report.md`,
 a SESJA to ostatni `connected session` z `server.log` przy otwartej stronie.
 
+## Statystyki stoiska
+Po Dniu Patrona: **http://localhost:8010/zse/stats** pokazuje, ile było rozmów i pytań (głosem / tekstem), ile odpowiedzi
+z FAQ, z modelu i odmów, ile razy awatar nie usłyszał pytania oraz które tematy z FAQ padały najczęściej
+(dziś i łącznie). Zapisywane są wyłącznie liczniki, nigdy treść pytań, w plikach `eval/stats/RRRR-MM-DD.json`.
+Rozmowa to seria pytań jednej osoby: zaczyna się od pierwszego pytania w nowej sesji albo po zaproszeniu w trybie
+`?zachecaj`. Przed imprezą usuń folder `eval/stats/`, żeby liczyć od zera (testy też się liczą).
+
 ## Testy
 `pip install -r requirements-dev.txt && pytest` odpala testy jednostkowe bez GPU. CI na GitHubie uruchamia `ruff`
 i `pytest` przy każdym pushu.

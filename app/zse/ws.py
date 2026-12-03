@@ -20,6 +20,7 @@ from . import config as C
 from . import faq
 from . import health
 from . import rag
+from . import stats
 from .dialog import Dialog
 
 
@@ -63,6 +64,13 @@ async def zse_ws(request):
         return " ".join(recent_spoken)
 
     attract_order = []
+    conv = {"fresh": True}   # next question starts a new visitor conversation (booth statistics)
+
+    def question(kind):
+        if conv["fresh"]:
+            stats.count("conversations")
+            conv["fresh"] = False
+        stats.count(f"questions_{kind}")
 
     def attract_line():
         """Next invitation: every line once in random order, then a new shuffle (never the same line twice in a row)."""
@@ -159,6 +167,7 @@ async def zse_ws(request):
             dialog.busy = False
         if not text:
             if ptt:
+                stats.count("not_heard")
                 emit({"type": "not_heard"})
             return
         if not ptt and asr.is_echo(text, recent_text()):
@@ -167,6 +176,7 @@ async def zse_ws(request):
         if dialog.is_active():      # user spoke over the avatar and barge-in was not confirmed earlier
             dialog.cancel()
             emit({"type": "interrupted"})
+        question("voice")
         emit({"type": "user", "text": text})
         await loop.run_in_executor(None, dialog.respond, text)
 
@@ -214,6 +224,7 @@ async def zse_ws(request):
                 if isinstance(text, str) and text.strip():
                     text = text.strip()[: C.MAX_TEXT_CHARS].strip()
                     dialog.cancel()
+                    question("text")
                     emit({"type": "user", "text": text})
                     spawn(loop.run_in_executor(None, dialog.respond, text))
                 elif t == "interrupt":
@@ -244,6 +255,7 @@ async def zse_ws(request):
                         if len(clip) >= asr.SR * 0.35:
                             spawn(handle_utterance(clip, ptt=True))
                         else:
+                            stats.count("not_heard")
                             emit({"type": "not_heard"})
                 elif t == "greet":
                     spawn(loop.run_in_executor(None, dialog.say, C.GREETING))
@@ -252,6 +264,8 @@ async def zse_ws(request):
                     if C.ATTRACT_LINES and not dialog.is_active() and not mode["held"] and not hearing:
                         line = attract_line()
                         logger.info(f"[zse-ws] attract: {line!r}")
+                        stats.count("attract")
+                        conv["fresh"] = True
                         spawn(loop.run_in_executor(None, dialog.say, line))
             elif msg.type in (WSMsgType.ERROR, WSMsgType.CLOSE):
                 break
@@ -316,6 +330,7 @@ def setup_zse(app: web.Application):
 
     app.router.add_get("/zse/ws", zse_ws)
     app.router.add_get("/zse/health", health.zse_health)
+    app.router.add_get("/zse/stats", stats.zse_stats)
     for path in ("/", "/zse", "/zse/"):
         app.router.add_get(path, lambda r: web.HTTPFound("/zse/index.html" + (("?" + r.query_string) if r.query_string else "")))
     logger.info(f"[zse] ready in {time.perf_counter()-t:.1f}s")

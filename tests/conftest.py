@@ -1,10 +1,14 @@
 """Test bootstrap: app/ on sys.path and stand-ins for modules that only exist inside a LiveTalking checkout."""
 import logging
+import os
 import sys
+import tempfile
 import types
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
+# booth statistics written by code under test go to a temp dir, never into the repo's eval/stats
+os.environ.setdefault("ZSE_STATS_DIR", tempfile.mkdtemp(prefix="zse-stats-test-"))
 APP = REPO / "app"
 if str(APP) not in sys.path:
     sys.path.insert(0, str(APP))
