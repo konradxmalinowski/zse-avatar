@@ -6,7 +6,7 @@ from chatterbox.mtl_tts import ChatterboxMultilingualTTS
 
 OUT = Path("/mnt/c/Users/malin/OneDrive/Desktop/zse-avatar/probki_glosow")
 OUT.mkdir(parents=True, exist_ok=True)
-TEXTS = ["Cześć! Jestem Kuba, wirtualny ambasador Zespołu Szkół Elektronicznych w Zduńskiej Woli.",
+TEXTS = ["Cześć! Jestem Konrad, wirtualny ambasador Zespołu Szkół Elektronicznych w Zduńskiej Woli.",
          "W technikum możesz wybrać zawód technika informatyka, programisty, elektronika, automatyka, elektryka lub robotyka.",
          "Podania można było składać od dwudziestego siódmego kwietnia do dwudziestego pierwszego maja."]
 

@@ -14,7 +14,7 @@ def decode_audio(path):
 from piper import PiperVoice, SynthesisConfig
 
 SAMPLES = Path("/mnt/c/Users/malin/OneDrive/Desktop/zse-avatar/probki_glosow")
-TEXTS = ["Cześć! Jestem Kuba, wirtualny ambasador Zespołu Szkół Elektronicznych w Zduńskiej Woli.",
+TEXTS = ["Cześć! Jestem Konrad, wirtualny ambasador Zespołu Szkół Elektronicznych w Zduńskiej Woli.",
          "W technikum możesz wybrać zawód technika informatyka, programisty, elektronika, automatyka, elektryka lub robotyka.",
          "Podania można było składać od dwudziestego siódmego kwietnia do dwudziestego pierwszego maja.",
          "Patronem naszej szkoły jest Stanisław Staszic, jeden z najwybitniejszych przedstawicieli polskiego oświecenia.",
