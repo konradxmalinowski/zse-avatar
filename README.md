@@ -159,6 +159,11 @@ aktualizacji, ale też nie znikają:
   `git -C ~/zse-avatar branch --list 'backup/*'`, powrót: `git -C ~/zse-avatar checkout backup/...`;
 - ręczne zmiany w `LiveTalking/`, które nie pasują do patcha, zapisują się w `LiveTalking/zse-lokalne-zmiany-*.diff`.
 
+Ustawienia tylko dla tego laptopa trzymaj w `~/zse-avatar/local.env` (wiersze `KLUCZ=wartość`, np. `AVATAR_ID=zse_android1`).
+Plik jest poza gitem, więc aktualizacja go nie ruszy, tak samo jak `avatar_src/` i `LivePortrait/`. `start.sh` czyta go
+przed swoimi ustawieniami domyślnymi, ale zmienna podana wprost (`AVATAR_ID=... bash start.sh`) ma pierwszeństwo.
+Po zmianie `local.env` skrót sam zrestartuje działający serwer.
+
 Gdzie leży kopia, skrypt wypisuje w oknie skrótu i w `update.log`.
 
 **Kiedy uruchomić instalator ponownie** (`Zainstaluj-i-uruchom.cmd` albo polecenie z punktu 2 szybkiego startu):
@@ -214,7 +219,8 @@ system/              usługi WSL (zegar, czyszczenie pamięci podręcznej), konf
 docker/, compose.yaml  obraz aplikacji + Ollama
 .github/workflows/   ci.yml (ruff i pytest przy każdym pushu), docker.yml (budowa i publikacja obrazu w GHCR)
 windows/             zainstaluj.ps1 + Zainstaluj-i-uruchom.cmd (instalacja jednym poleceniem), skróty Uruchom-awatara.cmd
-                     i Uruchom-pokaz.cmd, zse-launcher.cmd (aktualizacja + start), wslconfig.example
+                     i Uruchom-pokaz.cmd, zse-launcher.cmd (aktualizacja + start), zbuduj-awatara.ps1 +
+                     Zbuduj-awatara.cmd (android jednym poleceniem), wslconfig.example
 tools/               generowanie portretu/awatara, testy (QA, ASR, TTS, lip-sync)
 env.sh, start.sh     środowisko i start
 requirements.lock    przypięte wersje Pythona (PyTorch 2.9.1 cu128 instalowany osobno)
@@ -323,8 +329,26 @@ wyraźnie się otwierają, widać zęby, a kształty zmieniają się z głoskami
 ### Nowy awatar: android Konrad
 Android ma ludzką twarz (widoczne usta i oczy), jasne panele i szwy na głowie i szyi oraz delikatne światełka przy skroniach.
 Twarz musi zostać wykrywalna przez detektor S3FD z wav2lip, więc budowa kończy się z komunikatem po polsku, jeśli któraś
-klatka go nie przejdzie. Kroki na laptopie z GPU, w WSL, jako zwykły użytkownik (bez sudo). Skrypt sam zatrzymuje
-serwer awatara (`start.sh --stop`), bo GPU jest potrzebne do budowy:
+klatka go nie przejdzie.
+
+**Android jednym poleceniem (Windows).** Na laptopie z zainstalowanym awatarem wklej w PowerShellu:
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/konradxmalinowski/zse-avatar/main/windows/zbuduj-awatara.ps1 | iex"
+```
+albo kliknij dwukrotnie `windows\Zbuduj-awatara.cmd`. Skrypt aktualizuje projekt, za pierwszym razem instaluje
+LivePortrait, generuje 8 portretów i otwiera ich folder. Wpisujesz numer portretu (np. `1003`), Enter zostawia wybór
+skryptowi, a `wiecej` dorabia 8 kolejnych. Gdy detektor nie znajdzie twarzy, wracasz do wyboru. Po udanej budowie
+skrypt zapisuje `AVATAR_ID=zse_android1` w `~/zse-avatar/local.env`, restartuje serwer i otwiera przeglądarkę z androidem.
+Pierwsze uruchomienie trwa długo, bo pobiera duże pliki. Ten wybór dotyczy tylko tego laptopa: `local.env` jest poza
+gitem i aktualizacje go nie ruszają. Powrót do poprzedniej twarzy jednym poleceniem:
+```powershell
+powershell -ExecutionPolicy Bypass -c "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/konradxmalinowski/zse-avatar/main/windows/zbuduj-awatara.ps1))) -Przywroc"
+```
+(albo `Zbuduj-awatara.cmd -Przywroc`). Ustawia `AVATAR_ID=zse_kuba3` w `local.env` i restartuje awatara. Ponowne
+uruchomienie bez `-Przywroc` pyta, czy włączyć zbudowanego już androida, czy budować od nowa.
+
+Ręcznie, w WSL, jako zwykły użytkownik (bez sudo). Skrypt sam zatrzymuje serwer awatara (`start.sh --stop`), bo GPU jest
+potrzebne do budowy:
 1. Jednorazowo `bash scripts/build-avatar.sh setup`. Pobiera LivePortrait (przypięty commit, ok. 76 MB) do `LivePortrait/`,
    tworzy jego osobne `.venv` z PyTorchem cu128 (jak w `scripts/setup.sh`, bo karty Blackwell wymagają CUDA 12.8) i
    `onnxruntime-gpu` dla CUDA 12 zamiast przypiętego przez LivePortrait 1.18.0, oraz ściąga wagi dla modelu ludzkiego
@@ -335,12 +359,15 @@ serwer awatara (`start.sh --stop`), bo GPU jest potrzebne do budowy:
 3. `bash scripts/build-avatar.sh build avatar_src/portrait_1003.png` robi kolejno: LivePortrait (9 s spokojnego ruchu głowy z
    przykładu `d19.mp4` dołączonego do LivePortrait, zapętlonego w przód i w tył; własny film podaje się w `LP_DRIVING`),
    `genavatar.py` (wav2lip 256), kontrolę wykrycia twarzy w każdej klatce, referencje z rozchylonymi ustami
-   (`make_open_mouth_refs.py`), plakat `avatar_src/poster_zse_android1.jpg` i paczkę `downloads/zse_android1.tar.gz`.
-   Domyślne `AVATAR_ID` to `zse_android1`; opcje (`LIP_RATIO`, `INPAINT_MOUTH=1`, `FORCE=1`, `LP_ARGS`) są opisane na początku
-   skryptu.
-4. Obejrzyj plakat i podmień obecny: `cp avatar_src/poster_zse_android1.jpg app/web/zse/poster.jpg` (w `app/web/zse/index.html`
-   podnieś `poster.jpg?v=` o jeden, żeby przeglądarki nie trzymały starego).
-5. Sprawdź lokalnie: `AVATAR_ID=zse_android1 bash start.sh`.
+   (`make_open_mouth_refs.py`), plakat i paczkę `downloads/zse_android1.tar.gz`. Domyślne `AVATAR_ID` to `zse_android1`;
+   opcje (`LIP_RATIO`, `INPAINT_MOUTH=1`, `FORCE=1`, `LP_ARGS`) są opisane na początku skryptu.
+   Zamiast pliku można podać `auto`: skrypt sprawdza detektorem twarzy wszystkie portrety z `avatar_src/`, ustawia je
+   od najlepszego i buduje pierwszy, który przejdzie. Jeśli twarz zgubi się w którejś klatce, bierze następny portret,
+   a gdy nie przejdzie żaden, kończy się kodem 3.
+4. Plakat ekranu startowego ląduje w `LiveTalking/data/avatars/<id>/poster.jpg` i serwer sam podaje go pod
+   `/zse/poster.jpg`. Awatar bez własnego plakatu dostaje wbudowany, więc nic nie trzeba kopiować.
+5. Sprawdź lokalnie: `AVATAR_ID=zse_android1 bash start.sh`. Żeby został na stałe tylko na tym laptopie, wpisz
+   `AVATAR_ID=zse_android1` do `~/zse-avatar/local.env`.
 6. Opublikuj: `AVATAR_ID=zse_android1 ASSETS_TAG=assets-v2 bash scripts/publish-assets.sh`. Skrypt tworzy Release `assets-v2`
    z `wav2lip.pth` i nowym awatarem oraz dopisuje sumę `zse_android1.tar.gz` do `assets.sha256` (wiersze `zse_kuba3` zostają).
    Zatwierdź `assets.sha256`.
@@ -348,6 +375,11 @@ serwer awatara (`start.sh --stop`), bo GPU jest potrzebne do budowy:
    `AVATAR_ID=${AVATAR_ID:-zse_kuba3}`), `compose.yaml` (`AVATAR_ID: ${AVATAR_ID:-zse_kuba3}`), `scripts/fetch-assets.sh` i
    `scripts/publish-assets.sh` (linia `AV=${AVATAR_ID:-zse_kuba3}`). Tag `assets-v2` wybiera się sam dla każdego `zse_android*`
    (`ASSETS_TAG` nadpisuje), a `assets-v1` z `zse_kuba3` zostaje do powrotu.
+
+Kody wyjścia `build-avatar.sh`: 0 oznacza sukces, 3 to portret, z którym detektor twarzy sobie nie poradził (spróbuj
+innego), 4 to brakujący albo uszkodzony setup (LivePortrait, wagi lub CUDA; uruchom `setup`), a każdy inny niezerowy kod
+to inny błąd. `bash scripts/build-avatar.sh status` wypisuje dla skryptów `ZSE_LP_READY`, `ZSE_PORTRAITS` i
+`ZSE_AVATAR_BUILT`.
 
 ## Licencje
 Kod i dokumentacja tego repozytorium: **MIT** (plik [LICENSE](LICENSE)). Licencja MIT nie obejmuje elementów

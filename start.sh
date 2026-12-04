@@ -3,20 +3,25 @@
 # Usage: bash start.sh            (foreground, log also in server.log)
 #        bash start.sh --bg       (background, detached)
 #        bash start.sh --stop     (stop the server and its restart loop; used by the launchers after an update)
-#        bash start.sh --is-stale (exit 0 if a running server was started from another commit than HEAD)
+#        bash start.sh --is-stale (exit 0 if a running server was started from another commit or local.env)
 # Env overrides: AVATAR_ID, VOICE, LLM_MODEL, WHISPER_MODEL, BATCH_SIZE, STUN, OLLAMA_URL (see README)
+# Per-laptop settings: local.env (gitignored, KEY=VALUE lines); explicit environment > local.env > defaults below.
 set -e
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# .git/zse-running holds the commit the server was started from; the launchers restart it when HEAD differs.
+# .git/zse-running holds the commit (and local.env hash) the server was started from; the launchers restart it
+# when the code or local.env on disk differ.
 running_file() { local d; d=$(git -C "$HERE" rev-parse --absolute-git-dir 2>/dev/null) && echo "$d/zse-running"; }
-record_running() { local f; if f=$(running_file); then git -C "$HERE" rev-parse HEAD >"$f" 2>/dev/null || true; fi; }
+running_id() {
+  git -C "$HERE" rev-parse HEAD 2>/dev/null || true
+  if [ -f "$HERE/local.env" ]; then echo "local.env $(sha1sum <"$HERE/local.env" | cut -c1-12)"; fi
+}
+record_running() { local f; if f=$(running_file); then running_id >"$f" 2>/dev/null || true; fi; }
 if [ "${1:-}" = "--is-stale" ]; then
   pgrep -u "$(id -u)" -f "app.py --transport webrtc" >/dev/null || exit 1
   f=$(running_file) || exit 1
-  head=$(git -C "$HERE" rev-parse HEAD)
   if [ ! -s "$f" ]; then echo "Dzialajacy serwer nie zapisal swojej wersji (starszy start.sh), ponowne uruchomienie."; exit 0; fi
-  [ "$(cat "$f")" = "$head" ] && exit 1
-  echo "Dzialajacy serwer ma wersje $(cut -c1-7 "$f"), na dysku jest ${head:0:7}: ponowne uruchomienie."
+  [ "$(cat "$f")" = "$(running_id)" ] && exit 1
+  echo "Dzialajacy serwer ma inna wersje kodu albo ustawien (local.env) niz na dysku: ponowne uruchomienie."
   exit 0
 fi
 if [ "${1:-}" = "--stop" ]; then
@@ -32,6 +37,15 @@ if [ "${1:-}" = "--stop" ]; then
   f=$(running_file) && rm -f "$f"
   echo "Serwer zatrzymany."
   exit 0
+fi
+if [ -f "$HERE/local.env" ]; then
+  while IFS='=' read -r k v || [ -n "$k" ]; do
+    k=${k//[[:space:]]/} v=${v%$'\r'}
+    [[ $k =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+    v=${v#"${v%%[![:space:]]*}"} && v=${v%"${v##*[![:space:]]}"}
+    v=${v#\"} v=${v%\"}
+    [ -n "${!k+x}" ] || export "$k=$v"     # first line wins; an explicitly set variable wins over the file
+  done <"$HERE/local.env"
 fi
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 cd "$ZSE_HOME/LiveTalking"

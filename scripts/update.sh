@@ -53,6 +53,12 @@ start_default() {
   git show "$2:start.sh" 2>/dev/null | sed -nE "s/^(export +)?$1=\\$\\{$1:-([^}]*)\\}.*/\\2/p" | head -n1 || true
 }
 
+# First KEY=VALUE line in the gitignored local.env (per-laptop settings, same rule as start.sh).
+local_env() {
+  [ -f "$ZSE_HOME/local.env" ] || return 0
+  sed -nE "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\"?([^\"\r]*)\"?\r?\$/\1/p" "$ZSE_HOME/local.env" | sed -n 1p
+}
+
 needs_installer() {
   grep -qxF "$1" "$INSTALLER_FILE" 2>/dev/null || echo "$1" >>"$INSTALLER_FILE"
 }
@@ -177,9 +183,12 @@ step_livetalking() {
 
 step_assets() {
   local av
-  av=$(start_default AVATAR_ID HEAD)
-  say "pobieram nowe pliki awatara i modeli (fetch-assets.sh)"
-  AVATAR_ID=${AVATAR_ID:-$av} run bash scripts/fetch-assets.sh || { say "BLAD: fetch-assets.sh nie powiodl sie"; return 1; }
+  # Same precedence as start.sh: environment > local.env > default. A locally built avatar is skipped by
+  # fetch-assets.sh because its folder already exists.
+  av=${AVATAR_ID:-$(local_env AVATAR_ID)}
+  av=${av:-$(start_default AVATAR_ID HEAD)}
+  say "pobieram nowe pliki awatara i modeli (fetch-assets.sh, awatar ${av:-domyslny})"
+  AVATAR_ID=$av run bash scripts/fetch-assets.sh || { say "BLAD: fetch-assets.sh nie powiodl sie"; return 1; }
 }
 
 step_model() {
