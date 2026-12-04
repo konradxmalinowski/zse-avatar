@@ -1,25 +1,24 @@
 @echo off
-rem Tryb pokazowy: uruchamia awatara ZSE i otwiera go w Microsoft Edge na pelnym ekranie (kiosk).
-rem Wyjscie z kiosku: Alt+F4. Serwer dziala w osobnym oknie, zamkniecie tego okna wylacza awatara.
-rem Osobny profil przegladarki (ZSE-kiosk) + automatyczna zgoda na mikrofon tylko w tym profilu.
-rem zachecaj=90: gdy nikt nie rozmawia, Kuba co 90 s zaprasza przechodzacych (usun ten parametr, aby wylaczyc).
-set "URL=http://localhost:8010/zse/index.html?kiosk=1&zachecaj=90"
-set "CHECK=http://localhost:8010/zse/index.html"
-curl.exe -s -o nul --connect-timeout 2 --max-time 3 "%CHECK%" && goto ready
-echo Uruchamianie awatara ZSE... (start trwa ok. 30-90 s)
-start "Awatar ZSE: serwer (zamknij to okno, aby wylaczyc)" wsl -d Ubuntu -- bash -lc "bash ~/zse-avatar/start.sh"
-set /a n=0
-:wait
-curl.exe -s -o nul --connect-timeout 2 --max-time 3 "%CHECK%" && goto ready
-set /a n+=1
-if %n% GEQ 90 goto fail
-ping -n 3 127.0.0.1 >nul
-goto wait
-:ready
-echo Serwer gotowy, otwieram tryb pokazowy (Alt+F4 zamyka).
-start "" msedge --kiosk "%URL%" --edge-kiosk-type=fullscreen --user-data-dir="%LOCALAPPDATA%\ZSE-kiosk" ^
-  --no-first-run --use-fake-ui-for-media-stream --autoplay-policy=no-user-gesture-required
-exit /b 0
-:fail
-echo Serwer nie odpowiada, sprawdz okno "Awatar ZSE: serwer".
-exit /b 1
+rem Skrot na Pulpit: tryb pokazowy, awatar ZSE w Microsoft Edge na pelnym ekranie (kiosk). Wyjscie z kiosku: Alt+F4.
+rem Ten plik tylko odnajduje projekt w WSL i oddaje sterowanie launcherowi z repozytorium (windows\zse-launcher.cmd),
+rem dzieki temu nie zmienia sie przy aktualizacjach. Znacznik dla launchera, ktory go odswieza: ZSE-STUB
+set "ZSE_MODE=pokaz"
+set "ZSE_DISTRO=Ubuntu"
+set "ZSE_WSL=-d %ZSE_DISTRO%"
+wsl.exe %ZSE_WSL% --exec true >nul 2>&1
+if not "%errorlevel%"=="0" (
+  echo Nie znaleziono dystrybucji WSL "%ZSE_DISTRO%", uzywam domyslnej dystrybucji WSL.
+  set "ZSE_WSL="
+)
+set "ZSE_WIN="
+for /f "usebackq delims=" %%p in (`wsl.exe %ZSE_WSL% --exec bash -c "wslpath -w ~/zse-avatar/windows"`) do set "ZSE_WIN=%%p"
+if not exist "%ZSE_WIN%\zse-launcher.cmd" (
+  echo Nie znaleziono projektu ~/zse-avatar w WSL. Uruchom instalator Zainstaluj-i-uruchom.cmd.
+  pause
+  exit /b 1
+)
+set "ZSE_RUN=%LOCALAPPDATA%\ZSE"
+if not exist "%ZSE_RUN%" mkdir "%ZSE_RUN%"
+fc /b "%ZSE_WIN%\zse-launcher.cmd" "%ZSE_RUN%\zse-launcher-1.cmd" >nul 2>&1 || copy /y "%ZSE_WIN%\zse-launcher.cmd" "%ZSE_RUN%\zse-launcher-1.cmd" >nul
+rem Bez "call": sterowanie nie wraca do tego pliku, wiec launcher moze go bezpiecznie podmienic.
+"%ZSE_RUN%\zse-launcher-1.cmd" "%~f0" %*

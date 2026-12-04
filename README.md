@@ -1,4 +1,4 @@
-# Wirtualny ambasador ZSE: lokalny awatar AI („Kuba”)
+# Wirtualny ambasador ZSE: lokalny awatar AI („Konrad”)
 
 Mówiący po polsku awatar Zespołu Szkół Elektronicznych im. Stanisława Staszica w Zduńskiej Woli, zrobiony na stoisko
 promocyjne podczas Dnia Patrona. Całość działa lokalnie na jednej karcie NVIDIA (8 GB) i nie korzysta z płatnych API.
@@ -29,8 +29,8 @@ są publiczne.
    - skopiuje na Pulpit `Uruchom-awatara.cmd` i `Uruchom-pokaz.cmd` i uruchomi awatara (otworzy się przeglądarka).
 
 Później awatara uruchamia się już tylko skrótem z Pulpitu: `Uruchom-awatara.cmd` (zwykłe okno) albo
-`Uruchom-pokaz.cmd` (pełny ekran na stoisko, Alt+F4 zamyka). Aktualizacja do najnowszej wersji: to samo polecenie
-z punktu 2.
+`Uruchom-pokaz.cmd` (pełny ekran na stoisko, Alt+F4 zamyka). Każdy start najpierw pobiera aktualizację z GitHuba,
+szczegóły w rozdziale [Aktualizacja](#aktualizacja).
 
 ### Wariant A ręcznie: Windows + WSL2
 To samo, co robi skrypt, krok po kroku.
@@ -87,7 +87,9 @@ Kontener ma `HEALTHCHECK` na `/zse/health`, ale Docker sam nie restartuje konten
 (wariant A).
 
 ## Uruchomienie i obsługa
-- Windows: `Uruchom-awatara.cmd` otwiera okno „Awatar ZSE: serwer” i przeglądarkę. Zamknięcie okna serwera wyłącza awatara.
+- Windows: `Uruchom-awatara.cmd` sprawdza aktualizacje (patrz [Aktualizacja](#aktualizacja)), otwiera okno
+  „Awatar ZSE: serwer” i przeglądarkę. Zamknięcie okna serwera wyłącza awatara. Gdy awatar już działa, skrót tylko
+  otwiera przeglądarkę, a po pobraniu nowej wersji najpierw restartuje serwer.
 - Na pokaz służy `Uruchom-pokaz.cmd`: to samo, ale Edge startuje na pełnym ekranie w trybie kiosku (`?kiosk=1`, osobny
   profil, mikrofon bez pytania o zgodę) i z trybem zachęcania (`?zachecaj=90`). Wyjście: Alt+F4.
 - Jeśli serwer się wywróci, `start.sh` uruchamia go ponownie po 3 s, a strona łączy się sama. Działa bez internetu.
@@ -101,7 +103,7 @@ Kontener ma `HEALTHCHECK` na `/zse/health`, ale Docker sam nie restartuje konten
 Trzeba przytrzymać czerwony przycisk (albo spację), mówić i puścić po zakończeniu. Na gwarnej sali to jedyny pewny
 sposób, bo awatar w ten sposób nie reaguje na rozmowy w tle. Naciśnięcie przycisku od razu przerywa awatara.
 Można też kliknąć gotowe pytanie z podpowiedzi albo **napisać pytanie**: w polu pod rozmową, a w kiosku, na pionowym
-ekranie i na telefonie po kliknięciu „Napisz”. Wpisane pytanie działa tak samo jak zadane głosem: Kuba odpowiada głosem,
+ekranie i na telefonie po kliknięciu „Napisz”. Wpisane pytanie działa tak samo jak zadane głosem: Konrad odpowiada głosem,
 z ruchem ust, a tekst pojawia się w panelu. Po 2 minutach bez rozmowy strona wraca do ekranu startowego.
 
 Mikrofon wybiera się z listy w nagłówku panelu (wybór jest zapamiętywany). Jeśli wybrany mikrofon daje ciszę (np.
@@ -120,8 +122,54 @@ logiki co u awatara (FAQ, baza wiedzy, model z kontrolą faktów): `POST /zse/ch
 | `?tryb=auto` | rozmowa bez przycisku (ciągłe nasłuchiwanie), tylko w cichym pomieszczeniu |
 | `?embed=1` | bez górnego paska, do `<iframe allow="microphone; autoplay">` |
 | `?reset=180` | czas bezczynności (s) do powrotu na ekran startowy |
-| `?zachecaj=90` | tryb stoiska: gdy nikt nie rozmawia, Kuba co 90 s zaprasza przechodzących (stałe teksty `ATTRACT_LINES` w `app/zse/config.py`); poprzednia rozmowa jest czyszczona, sesja zostaje otwarta. Włączone w `Uruchom-pokaz.cmd` |
+| `?zachecaj=90` | tryb stoiska: gdy nikt nie rozmawia, Konrad co 90 s zaprasza przechodzących (stałe teksty `ATTRACT_LINES` w `app/zse/config.py`); poprzednia rozmowa jest czyszczona, sesja zostaje otwarta. Włączone w `Uruchom-pokaz.cmd` |
 | `?badge=…` | tekst odznaki w prawym górnym rogu |
+
+## Aktualizacja
+Skróty `Uruchom-awatara.cmd` i `Uruchom-pokaz.cmd` przy każdym starcie uruchamiają w Ubuntu `scripts/update.sh`.
+Skrypt pobiera z GitHuba gałąź, którą śledzi laptop (zwykle `main`), przechodzi na nią i instaluje tylko to, czego
+wymagają nowe zmiany:
+
+| Co się zmieniło | Co robi aktualizacja |
+|---|---|
+| `app/`, `knowledge/`, `start.sh`, strona | nic nie instaluje, wystarczy restart serwera |
+| `requirements.lock`, wersja PyTorch w `setup.sh` | `pip install` w `.venv` |
+| `patches/` | cofa stary patch LiveTalking, nakłada nowy (`link-livetalking.sh`); `LiveTalking/data` i `models` zostają |
+| `assets.sha256`, `fetch-assets.sh`, awatar w `start.sh` | `scripts/fetch-assets.sh` |
+| model językowy w `start.sh` | `ollama pull` nowego modelu |
+| `system/`, `install-wsl-fixes.sh`, pakiety lub Ollama w `setup.sh` | wymaga hasła sudo, więc przy każdym starcie pojawia się prośba o jednorazowe uruchomienie instalatora |
+
+Jeśli awatar już działał, a aktualizacja coś zmieniła, skrót zatrzymuje serwer (okno „Awatar ZSE: serwer” się
+zamyka) i uruchamia go od nowa. Bez internetu aktualizacja kończy się komunikatem (najpóźniej po 30 s) i awatar startuje
+w dotychczasowej wersji. Jeśli któryś krok się nie uda (np. `pip`), awatar i tak startuje, a przy następnym starcie
+aktualizacja próbuje jeszcze raz. Działającego serwera wtedy nie restartuje. Przebieg zapisuje się w
+`~/zse-avatar/update.log`.
+
+**Lokalne zmiany.** Laptop zawsze ma działać na wersji z GitHuba. Ręczne zmiany w `~/zse-avatar` nie blokują
+aktualizacji, ale też nie znikają:
+- niezacommitowane zmiany (także nowe pliki) trafiają do `git stash` z datą w opisie. Podgląd:
+  `git -C ~/zse-avatar stash list` i `git -C ~/zse-avatar stash show -p stash@{0}`, przywrócenie:
+  `git -C ~/zse-avatar stash pop`;
+- lokalne commity, których nie ma na GitHubie, zostają w gałęzi `backup/<data>_<godzina>`. Lista:
+  `git -C ~/zse-avatar branch --list 'backup/*'`, powrót: `git -C ~/zse-avatar checkout backup/...`;
+- ręczne zmiany w `LiveTalking/`, które nie pasują do patcha, zapisują się w `LiveTalking/zse-lokalne-zmiany-*.diff`.
+
+Gdzie leży kopia, skrypt wypisuje w oknie skrótu i w `update.log`.
+
+**Kiedy uruchomić instalator ponownie** (`Zainstaluj-i-uruchom.cmd` albo polecenie z punktu 2 szybkiego startu):
+gdy skrót o to prosi, czyli po zmianach w poprawkach systemowych WSL, konfiguracji Ollamy, pakietach systemowych albo
+wersji Ollamy. Instalator też najpierw aktualizuje projekt tak samo jak skróty. Kto ma na Pulpicie skróty sprzed
+tej wersji (pełne kopie bez aktualizacji), musi raz uruchomić instalator, żeby dostać nowe.
+
+**Start bez aktualizacji** (np. tuż przed pokazem przy wolnym internecie): w wierszu poleceń
+`"%USERPROFILE%\Desktop\Uruchom-pokaz.cmd" /bez-aktualizacji` albo `set ZSE_NO_UPDATE=1`, a potem skrót uruchomiony
+z tego samego okna. Samą aktualizację, bez startu awatara, robi w Ubuntu `bash ~/zse-avatar/scripts/update.sh`.
+
+**Jak to działa w Windows.** `cmd` czyta plik `.cmd` w trakcie wykonywania, więc plik nie może podmienić sam siebie.
+Skróty na Pulpicie są małe i się nie zmieniają: znajdują projekt w WSL, kopiują `windows\zse-launcher.cmd` do
+`%LOCALAPPDATA%\ZSE` i oddają mu sterowanie. Launcher uruchamia `update.sh`, a potem przechodzi do świeżej kopii
+samego siebie z nowej wersji, więc zmiany w launcherze działają od razu. Dystrybucja WSL to `Ubuntu`
+(zmienna `ZSE_DISTRO` w skrócie). Jeśli jej nie ma, skrót używa domyślnej dystrybucji WSL i o tym informuje.
 
 ## Jak awatar odpowiada
 Kolejność odpowiada temu, jak bardzo można ufać odpowiedzi.
@@ -156,12 +204,12 @@ app/                 nasz kod, podlinkowany do LiveTalking/
   web/zse/           interfejs: strona awatara (index.html, app.js), czat tekstowy (czat.html, czat.js), logo, plakat
 patches/             livetalking.patch + LIVETALKING_COMMIT (zmiany w upstreamie: lip-sync ref, zegar, kodek, kadr)
 knowledge/           faq.md, docs/, index/ (gotowy indeks, bez ponownego pobierania strony)
-scripts/             setup.sh, link-livetalking.sh, fetch-assets.sh, publish-assets.sh, install-wsl-fixes.sh
+scripts/             setup.sh, link-livetalking.sh, fetch-assets.sh, publish-assets.sh, build-avatar.sh, install-wsl-fixes.sh
 system/              usługi WSL (zegar, czyszczenie pamięci podręcznej), konfiguracja Ollamy
 docker/, compose.yaml  obraz aplikacji + Ollama
 .github/workflows/   ci.yml (ruff i pytest przy każdym pushu), docker.yml (budowa i publikacja obrazu w GHCR)
-windows/             zainstaluj.ps1 + Zainstaluj-i-uruchom.cmd (instalacja jednym poleceniem), Uruchom-awatara.cmd,
-                     Uruchom-pokaz.cmd, wslconfig.example
+windows/             zainstaluj.ps1 + Zainstaluj-i-uruchom.cmd (instalacja jednym poleceniem), skróty Uruchom-awatara.cmd
+                     i Uruchom-pokaz.cmd, zse-launcher.cmd (aktualizacja + start), wslconfig.example
 tools/               generowanie portretu/awatara, testy (QA, ASR, TTS, lip-sync)
 env.sh, start.sh     środowisko i start
 requirements.lock    przypięte wersje Pythona (PyTorch 2.9.1 cu128 instalowany osobno)
@@ -172,8 +220,8 @@ i wagi `wav2lip.pth` (GitHub Release `assets-v1`), głos Piper (Hugging Face), W
 oraz qwen3.5:4b (Ollama). Upstream LiveTalking jest klonowany na przypiętym commicie.
 
 Kod edytuje się w `app/`, pliki są dowiązane do `LiveTalking/`. Po zmianie plików upstreamu trzeba odświeżyć patch:
-`(cd LiveTalking && git diff > ../patches/livetalking.patch)`. Nową wersję awatara publikuje się przez
-`scripts/publish-assets.sh` (z nowym tagiem `ASSETS_TAG`) i commit `assets.sha256`.
+`(cd LiveTalking && git diff > ../patches/livetalking.patch)`. Nową wersję awatara buduje `scripts/build-avatar.sh`, a publikuje
+`scripts/publish-assets.sh` (z nowym tagiem `ASSETS_TAG`) i commit `assets.sha256` (opis w sekcji „Nowy awatar”).
 
 ## Architektura (jeden proces + Ollama)
 ```
@@ -233,6 +281,7 @@ Dodatkowo tempo obrazu liczy się zegarem monotonicznym. Cofnięcie:
 - `knowledge/index/`: gotowy indeks wyszukiwarki, trzymany w repo.
 - Odświeżenie ze strony szkoły: `source env.sh && cd LiveTalking && python -m zse.kb_build all` (~30 min; surowa kopia
   strony ląduje w `knowledge/raw/`, poza gitem) albo samo `python -m zse.kb_build index` (~5 min). Potem restart.
+  Po każdej zmianie `knowledge/faq.md` przebuduj indeks na laptopie poleceniem `python -m zse.kb_build index` (odpowiedzi FAQ są w nim zapisane jako fragmenty).
   Pobierane są: wszystkie podstrony z mapy strony i linków, a przez API WordPressa wszystkie wpisy, strony i wydarzenia
   (także niepodlinkowane) oraz wszystkie dokumenty PDF, DOCX i ODT z biblioteki mediów; plakaty-obrazki przez OCR.
   Obecnie: 357 dokumentów, ~1800 fragmentów. Arkusze Excel, archiwa i zdjęcia są pomijane celowo.
@@ -241,12 +290,12 @@ Dodatkowo tempo obrazu liczy się zegarem monotonicznym. Cofnięcie:
   unijnych. Strony ze starymi latami są oznaczane jako ARCHIWUM.
 
 ## Konfiguracja (zmienne środowiskowe dla start.sh i compose)
-`AVATAR_ID` (zse_kuba3), `VOICE` (pl_PL-mc_speech-medium), `LLM_MODEL` (qwen3.5:4b), `WHISPER_MODEL`
+`AVATAR_ID` (zse_kuba3; po publikacji androida zse_android1), `VOICE` (pl_PL-mc_speech-medium), `LLM_MODEL` (qwen3.5:4b), `WHISPER_MODEL`
 (large-v3 | large-v3-turbo), `FAQ_MIN_SIM` (0.90), `RAG_MIN_SCORE` (0.80), `OUT_WIDTH` (640), `VIDEO_CODEC`
 (vp8 | h264), `PIPER_LENGTH_SCALE` (1.0), `PORT` (8010), `STUN`, `OLLAMA_URL`, `LLM_TIMEOUT_S` (20; po tylu sekundach
 bez odpowiedzi Ollamy awatar przeprasza i prosi o ponowienie pytania), `HEALTH_MAX_FRAME_AGE_S` (10; patrz niżej).
 Watchdog w `start.sh`: `WATCHDOG_INTERVAL` (10 s), `WATCHDOG_FAILS` (3), `WATCHDOG_START_S` (600).
-Powitanie i zasady awatara są w `app/zse/config.py` (`GREETING`, `SYSTEM_PROMPT`).
+Imię, powitanie i zasady awatara są w `app/zse/config.py` (`AVATAR_NAME` = Konrad, `GREETING`, `SYSTEM_PROMPT`).
 
 ### Stan serwera: `/zse/health`
 `GET /zse/health` zwraca JSON `{status, uptime_s, sessions, last_frame_age_s}` bez danych osobowych. Kod 200 oznacza,
@@ -254,8 +303,10 @@ Powitanie i zasady awatara są w `app/zse/config.py` (`GREETING`, `SYSTEM_PROMPT
 `HEALTH_MAX_FRAME_AGE_S`. Wiek klatki mierzy się na wyjściu pętli renderującej, więc wykrywa zawieszony render, a nie
 tylko to, że port odpowiada. Używają go `HEALTHCHECK` w Dockerfile i watchdog w `start.sh`.
 
-## Awatar „Kuba” (fikcyjna osoba, wygląd wygenerowany)
-Powstał w kilku krokach: `tools/gen_portrait.py` (RealVisXL V5), `tools/inpaint_mouth.py` (neutralne usta),
+## Awatar „Konrad” (fikcyjna postać, wygląd wygenerowany)
+Konrad (wcześniej Kuba) to wirtualny ambasador, który mówi o sobie, że jest sztuczną inteligencją. Obecny awatar `zse_kuba3` ma
+ludzką twarz, nowy `zse_android1` to android o ludzkich proporcjach twarzy. Powstają w kilku krokach: `tools/gen_portrait.py`
+(RealVisXL V5, `--style android` albo `human`), `tools/inpaint_mouth.py` (neutralne usta),
 LivePortrait (ruch głowy, 9 s), `avatars/wav2lip/genavatar.py --img_size 256 --face_det_batch_size 2` i na końcu
 `tools/make_open_mouth_refs.py` (referencje z rozchylonymi ustami, `ref_imgs/`).
 
@@ -263,6 +314,28 @@ Wav2lip kopiuje stan ust z klatki referencyjnej, a przy zamkniętych ustach w na
 Dlatego od `zse_kuba3` referencją są te same klatki z ustami rozchylonymi przez LivePortrait (`lip_ratio 0.32`). Usta
 wyraźnie się otwierają, widać zęby, a kształty zmieniają się z głoskami. W ciszy awatar ma naturalnie zamknięte usta
 (oryginalne klatki). Zapytany „czy jesteś prawdziwy?”, mówi, że jest AI.
+
+### Nowy awatar: android Konrad
+Android ma ludzką twarz (widoczne usta i oczy), jasne panele i szwy na głowie i szyi oraz delikatne światełka przy skroniach.
+Twarz musi zostać wykrywalna przez detektor S3FD z wav2lip, więc budowa kończy się z komunikatem po polsku, jeśli któraś
+klatka go nie przejdzie. Kroki na laptopie z GPU (serwer awatara zatrzymany, LivePortrait w `LivePortrait/` z `.venv`):
+1. `bash scripts/build-avatar.sh portraits 8 1000` tworzy portrety `avatar_src/portrait_1000.png` itd. Wybierz ten z wyraźnymi
+   oczami i ustami, bez niczego na twarzy.
+2. `LP_DRIVING=/ścieżka/ruch-głowy.mp4 bash scripts/build-avatar.sh build avatar_src/portrait_1003.png` robi kolejno:
+   LivePortrait (9 s ruchu głowy), `genavatar.py` (wav2lip 256), kontrolę wykrycia twarzy w każdej klatce, referencje z
+   rozchylonymi ustami (`make_open_mouth_refs.py`), plakat `avatar_src/poster_zse_android1.jpg` i paczkę
+   `downloads/zse_android1.tar.gz`. Domyślne `AVATAR_ID` to `zse_android1`; opcje (`LIP_RATIO`, `INPAINT_MOUTH=1`, `FORCE=1`,
+   `LP_ARGS`) są opisane na początku skryptu.
+3. Obejrzyj plakat i podmień obecny: `cp avatar_src/poster_zse_android1.jpg app/web/zse/poster.jpg` (w `app/web/zse/index.html`
+   podnieś `poster.jpg?v=` o jeden, żeby przeglądarki nie trzymały starego).
+4. Sprawdź lokalnie: `AVATAR_ID=zse_android1 bash start.sh`.
+5. Opublikuj: `AVATAR_ID=zse_android1 ASSETS_TAG=assets-v2 bash scripts/publish-assets.sh`. Skrypt tworzy Release `assets-v2`
+   z `wav2lip.pth` i nowym awatarem oraz dopisuje sumę `zse_android1.tar.gz` do `assets.sha256` (wiersze `zse_kuba3` zostają).
+   Zatwierdź `assets.sha256`.
+6. Przełącz domyślnego awatara, zmieniając `zse_kuba3` na `zse_android1` w czterech miejscach: `start.sh` (linia
+   `AVATAR_ID=${AVATAR_ID:-zse_kuba3}`), `compose.yaml` (`AVATAR_ID: ${AVATAR_ID:-zse_kuba3}`), `scripts/fetch-assets.sh` i
+   `scripts/publish-assets.sh` (linia `AV=${AVATAR_ID:-zse_kuba3}`). Tag `assets-v2` wybiera się sam dla każdego `zse_android*`
+   (`ASSETS_TAG` nadpisuje), a `assets-v1` z `zse_kuba3` zostaje do powrotu.
 
 ## Licencje
 Kod i dokumentacja tego repozytorium: **MIT** (plik [LICENSE](LICENSE)). Licencja MIT nie obejmuje elementów
