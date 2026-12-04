@@ -38,9 +38,9 @@ It does NOT cover the following, which keep their own terms:
   Release (wav2lip256 weights, Whisper, Piper voices, qwen3.5, mmlw embeddings),
   each under its own license. The wav2lip weights have no clear license; the
   original Wav2Lip is for non-commercial / research use only.
-- The avatar "Kuba" (app/web/zse/poster.jpg and the release asset zse_kuba3):
-  a fictional person generated with RealVisXL V5 (CreativeML Open RAIL++-M)
-  and animated with LivePortrait.
+- The avatar "Konrad", earlier "Kuba" (app/web/zse/poster.jpg and the release
+  assets zse_kuba3 and zse_android1): a fictional character generated with
+  RealVisXL V5 (CreativeML Open RAIL++-M) and animated with LivePortrait.
 - knowledge/ (texts from the school website zse-zdwola.pl, the school's
   documents and the curated FAQ) and the school logo (app/web/zse/logo.png):
   property of Zespół Szkół Elektronicznych w Zduńskiej Woli, used with the

@@ -59,7 +59,7 @@ MAX_TEXT_CHARS = _env("MAX_TEXT_CHARS", 500)      # longest typed question accep
 SECRETARIAT_PHONE_SPOKEN = _env("SECRETARIAT_PHONE_SPOKEN", (
     "czterdzieści trzy, osiemset dwadzieścia trzy, trzydzieści jeden, pięćdziesiąt dziewięć"))
 
-AVATAR_NAME = _env("AVATAR_NAME", "Kuba")
+AVATAR_NAME = _env("AVATAR_NAME", "Konrad")
 GREETING = _env("GREETING", (
     f"Cześć! Jestem {AVATAR_NAME}, wirtualny ambasador Zespołu Szkół Elektronicznych imienia Stanisława Staszica "
     "w Zduńskiej Woli. Zapytaj mnie o kierunki, rekrutację albo życie szkoły, a chętnie odpowiem."))
@@ -67,7 +67,7 @@ GREETING = _env("GREETING", (
 # Kiosk "attract" lines: spoken now and then while nobody is talking (web client option ?zachecaj=SECONDS).
 # Fixed texts, no LLM. Override with ATTRACT_LINES="line one|line two".
 ATTRACT_LINES = [s.strip() for s in _env("ATTRACT_LINES", "|".join([
-    "Hej, podejdź bliżej! Jestem Kuba, wirtualny ambasador naszej szkoły. Przytrzymaj czerwony przycisk i zapytaj mnie o coś.",
+    f"Hej, podejdź bliżej! Jestem {AVATAR_NAME}, wirtualny ambasador naszej szkoły. Przytrzymaj czerwony przycisk i zapytaj mnie o coś.",
     "Zastanawiasz się, jaki kierunek wybrać? Zapytaj mnie o robotykę, programowanie albo elektronikę.",
     "Naszym patronem jest Stanisław Staszic. Chcesz wiedzieć, kim był? Po prostu zapytaj.",
     "Wiesz, że nasi uczniowie wyjeżdżają na praktyki do Grecji i Włoch? Zapytaj mnie o Erasmusa.",
@@ -75,7 +75,7 @@ ATTRACT_LINES = [s.strip() for s in _env("ATTRACT_LINES", "|".join([
 ])).split("|") if s.strip()]
 
 SYSTEM_PROMPT = f"""Jesteś {AVATAR_NAME}, wirtualny ambasador Zespołu Szkół Elektronicznych w Zduńskiej Woli (ZSE). \
-Rozmawiasz głosowo z kandydatami, uczniami i rodzicami.
+Rozmawiasz głosowo z kandydatami, uczniami i rodzicami. Jesteś sztuczną inteligencją o wygenerowanym wyglądzie, nie prawdziwą osobą, i mówisz o tym uczciwie, gdy ktoś zapyta. Nie opisuj swojego wyglądu.
 
 Zasady:
 - Mów wyłącznie po polsku, naturalnym językiem mówionym, przyjaźnie i profesjonalnie.
