@@ -21,6 +21,7 @@ from . import chat
 from . import config as C
 from . import faq
 from . import health
+from . import poster
 from . import rag
 from . import stats
 from .dialog import Dialog
@@ -333,6 +334,7 @@ def setup_zse(app: web.Application):
     app.router.add_get("/zse/ws", zse_ws)
     app.router.add_get("/zse/health", health.zse_health)
     caching.install(app)
+    app.router.add_get("/zse/poster.jpg", poster.zse_poster)   # before the static "/" route that setup_routes adds later
     app.router.add_get("/zse/stats", stats.zse_stats)
     app.router.add_post("/zse/chat", chat.zse_chat)
     app.router.add_get("/zse/czat", lambda r: web.HTTPFound("/zse/czat.html"))
