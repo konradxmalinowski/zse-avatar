@@ -1,6 +1,6 @@
 """Speech-understanding test as visitors would experience it: does the avatar pick the SAME answer from spoken
 input as from perfectly typed text?  Questions = qa_suite standard + held-out sets, spoken by 3 Piper voices
-that are not Kuba's, clean and mixed with hall babble (other people talking + pink noise) at 10 and 5 dB SNR.
+that are not Konrad's, clean and mixed with hall babble (other people talking + pink noise) at 10 and 5 dB SNR.
 Runs the real pipeline: zse.asr.transcribe (Whisper + filters) -> zse.faq.match.
 
 Stop the avatar server first (GPU memory).  Usage:

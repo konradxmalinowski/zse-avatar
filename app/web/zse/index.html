@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0e13">
-<title>Kuba, wirtualny ambasador ZSE</title>
+<title>Konrad, wirtualny ambasador ZSE</title>
 <style>
   /* Design: an information board of a technical school. Graphite background with a faint circuit grid, one school
      red, sharp corners, Bahnschrift (DIN-like, built into Windows, works offline) for headings and labels.
@@ -58,7 +58,7 @@
   .frame video, .frame img.poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .nametag { position: absolute; left: 6px; top: 18px; z-index: 2; display: flex; align-items: stretch;
              font: 600 calc(14px * var(--s))/1 var(--display); letter-spacing: .06em; }
-  .nametag::before { content: "KUBA"; background: var(--red); color: #fff; padding: 9px 12px; letter-spacing: .14em; }
+  .nametag::before { content: "KONRAD"; background: var(--red); color: #fff; padding: 9px 12px; letter-spacing: .14em; }
   .nametag > span { display: flex; align-items: center; gap: 8px; padding: 9px 12px; background: rgba(11,14,19,.86); color: var(--ink); }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--faint); flex: none; }
   .nametag[data-s="listening"] .dot { background: var(--ok); }
@@ -225,9 +225,9 @@
 </header>
 
 <main>
-  <section class="stage" aria-label="Kuba">
+  <section class="stage" aria-label="Konrad">
     <div class="frame">
-      <img class="poster" id="poster" src="poster.jpg?v=2" alt="Kuba, wirtualny ambasador szkoły" width="640" height="718">
+      <img class="poster" id="poster" src="poster.jpg?v=2" alt="Konrad, wirtualny ambasador szkoły" width="640" height="718">
       <video id="video" playsinline autoplay hidden></video>
       <div class="nametag" id="nametag" data-s="idle"><span><i class="dot"></i><span id="statusText" role="status">wirtualny ambasador</span></span></div>
       <div class="subs" id="subs" aria-hidden="true" hidden><div class="q" id="subQ"></div><div class="a" id="subA"></div></div>
@@ -241,7 +241,7 @@
   <aside aria-label="Rozmowa">
     <div class="start" id="startOverlay">
       <div class="label">Wirtualny ambasador szkoły</div>
-      <h1>Cześć, jestem <em>Kuba</em>.</h1>
+      <h1>Cześć, jestem <em>Konrad</em>.</h1>
       <p class="lead">Zapytaj mnie o kierunki, rekrutację, praktyki za granicą albo o patrona naszej szkoły, Stanisława Staszica.</p>
       <ol class="steps">
         <li><b>1</b><span>Kliknij „Porozmawiaj ze mną”.</span></li>
@@ -296,6 +296,6 @@
     <div class="foot" id="foot">Odpowiedzi generuje sztuczna inteligencja na komputerze szkoły i mogą zawierać błędy.</div>
   </aside>
 </main>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

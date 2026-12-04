@@ -12,12 +12,15 @@
     scale(); addEventListener('resize', scale);
   }
   if (q.get('badge')) $('badge').textContent = q.get('badge');
+  // Avatar name: one place to rename. The download filename uses the instrumental case ("z Konradem").
+  const AVATAR_NAME = 'Konrad';
+  const SAVE_FILENAME = 'rozmowa-z-konradem-zse.txt';
   const BASE = q.get('server') || '';
   const STUN = q.get('stun');
   const AUTO = q.get('tryb') === 'auto';
   const IDLE_RESET_MS = (+q.get('reset') || 120) * 1000;
   const IDLE_WARN_MS = Math.min(10000, IDLE_RESET_MS / 2);
-  // ?zachecaj=SECONDS (kiosk, push-to-talk only): while nobody talks, Kuba invites passers-by every SECONDS and the
+  // ?zachecaj=SECONDS (kiosk, push-to-talk only): while nobody talks, the avatar invites passers-by every SECONDS and the
   // session stays open (the previous visitor's conversation is cleared instead of returning to the start screen).
   const ATTRACT_S = +q.get('zachecaj') || 0;
   const ATTRACT_MS = !AUTO && ATTRACT_S > 0 ? Math.max(20, ATTRACT_S) * 1000 : 0;
@@ -142,7 +145,7 @@
         break;
       case 'avatar':          // sentence that is being spoken right now -> live subtitles
         if (ev.status === 'start' && ev.text) {
-          if (!botBubble) { botBubble = addMsg('bot', ''); transcript.push(['Kuba', '']); syncSave(); }
+          if (!botBubble) { botBubble = addMsg('bot', ''); transcript.push([AVATAR_NAME, '']); syncSave(); }
           botBubble.textContent += (botBubble.textContent ? ' ' : '') + ev.text;
           transcript[transcript.length - 1][1] = botBubble.textContent;
           $('log').scrollTop = $('log').scrollHeight;
@@ -493,7 +496,7 @@
     const a = document.createElement('a');
     const url = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
     a.href = url;
-    a.download = 'rozmowa-z-kuba-zse.txt';
+    a.download = SAVE_FILENAME;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
