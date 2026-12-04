@@ -28,6 +28,10 @@ def check_coords(coords, n_frames, img_w, img_h):
     if bad:
         problems.append(f"detektor nie znalazł poprawnej twarzy w {len(bad)} klatkach (pierwsze: {bad[:5]})")
         return problems
+    # genavatar falls back to the whole frame when S3FD finds nothing, so it never fails by itself
+    whole = [i for i, (y1, y2, x1, x2) in enumerate(boxes) if (y2 - y1) >= 0.9 * img_h and (x2 - x1) >= 0.9 * img_w]
+    if whole:
+        problems.append(f"detektor nie znalazł twarzy w {len(whole)} klatkach (pierwsze: {whole[:5]})")
     hs = sorted(y2 - y1 for y1, y2, _, _ in boxes)
     ws = sorted(x2 - x1 for _, _, x1, x2 in boxes)
     mh, mw = hs[len(hs) // 2], ws[len(ws) // 2]

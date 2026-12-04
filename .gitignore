@@ -27,6 +27,9 @@ __pycache__/
 *.wav
 *.log
 .env
+# per-laptop settings read by start.sh (e.g. AVATAR_ID of a locally built avatar); never touched by update.sh
+/local.env
+/local.env.tmp
 .pytest_cache/
 .ruff_cache/
 /eval/stats/
