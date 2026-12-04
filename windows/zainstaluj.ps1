@@ -89,7 +89,12 @@ if (Test-Path $cfg) {
 # 4. Projekt i instalacja w Ubuntu
 Step "Pobieranie projektu"
 InWsl "command -v git >/dev/null || (apt-get update -qq && apt-get install -y -qq git ca-certificates >/dev/null)" -Root
-InWsl "if [ -d ~/zse-avatar/.git ]; then git -C ~/zse-avatar pull --ff-only; else git clone $Repo ~/zse-avatar; fi"
+# update.sh --sync-only: like the launchers, local changes go to git stash / a backup/ branch instead of blocking the pull
+try {
+  InWsl "if [ ! -d ~/zse-avatar/.git ]; then git clone $Repo ~/zse-avatar; elif [ -f ~/zse-avatar/scripts/update.sh ]; then bash ~/zse-avatar/scripts/update.sh --sync-only; else git -C ~/zse-avatar pull --ff-only; fi"
+} catch {
+  Fail "nie udalo sie pobrac projektu (brak internetu?): $($_.Exception.Message)"
+}
 Ok "projekt w ~/zse-avatar"
 
 Step "Instalacja (pakiety, Ollama, PyTorch, modele, awatar) - pierwszy raz ok. 20-40 min"
@@ -98,6 +103,8 @@ $user = (& wsl.exe -d $Distro --exec whoami).Trim()
 InWsl "echo '$user ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/zse-setup && chmod 440 /etc/sudoers.d/zse-setup" -Root
 try {
   InWsl "bash ~/zse-avatar/scripts/setup.sh"
+  # the launchers' update.sh then installs only what changes after this commit
+  InWsl "bash ~/zse-avatar/scripts/update.sh --mark-installed >/dev/null"
 } catch {
   Fail "instalacja w Ubuntu nie powiodla sie: $($_.Exception.Message). Komunikat bledu jest wyzej."
 } finally {
@@ -109,6 +116,7 @@ Ok "instalacja zakonczona"
 Step "Skroty na Pulpicie"
 $src = (& wsl.exe -d $Distro --exec bash -lc "wslpath -w ~/zse-avatar/windows").Trim()
 $desk = [Environment]::GetFolderPath("Desktop")
+# small stubs that never change: they run windows\zse-launcher.cmd from the repo (update + start), replacing old full copies
 foreach ($f in "Uruchom-awatara.cmd", "Uruchom-pokaz.cmd") {
   $t = (Get-Content (Join-Path $src $f) -Raw) -replace "`r?`n", "`r`n"
   [IO.File]::WriteAllText((Join-Path $desk $f), $t, [Text.Encoding]::ASCII)
@@ -120,6 +128,7 @@ Write-Host ""
 Write-Host "Gotowe." -ForegroundColor Green
 Write-Host "  Uruchom-awatara.cmd - awatar w zwyklym oknie przegladarki"
 Write-Host "  Uruchom-pokaz.cmd   - tryb pokazowy na pelnym ekranie (Alt+F4 zamyka)"
+Write-Host "  Kazde uruchomienie najpierw pobiera aktualizacje z GitHuba (bez internetu startuje bez niej)."
 if (-not $BezUruchomienia) {
   Step "Uruchamiam awatara (pierwszy start ok. 1-2 min, otworzy sie przegladarka)"
   Start-Process (Join-Path $desk "Uruchom-awatara.cmd")

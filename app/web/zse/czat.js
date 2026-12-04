@@ -1,9 +1,10 @@
-// Text chat with Kuba: POST /zse/chat, same answers as the talking avatar (FAQ, knowledge base, LLM checks).
+// Text chat with the avatar: POST /zse/chat, same answers as the talking avatar (FAQ, knowledge base, LLM checks).
 // URL options: ?embed=1 (no top bar, for an <iframe> on the school website), ?server=https://host:8010
 (() => {
   const $ = (id) => document.getElementById(id);
   const q = new URLSearchParams(location.search);
   if (q.get('embed') === '1') document.body.classList.add('embed');
+  const AVATAR_NAME = 'Konrad';  // keep in sync with app.js
   const BASE = q.get('server') || '';
   const SUGGESTIONS = ['Jakie kierunki mogę wybrać?', 'Kim był Stanisław Staszic?', 'Jak się zapisać do szkoły?',
                        'Czym zajmuje się technik robotyk?', 'Czy są wyjazdy za granicę?', 'Kiedy jest Dzień Patrona?'];
@@ -24,7 +25,7 @@
     busy = true; $('send').disabled = true;
     add('user', text);
     const typing = add('bot', '');
-    typing.innerHTML = '<span class="typing" aria-label="Kuba pisze"><i></i><i></i><i></i></span>';
+    typing.innerHTML = '<span class="typing" aria-label="' + AVATAR_NAME + ' pisze"><i></i><i></i><i></i></span>';
     try {
       const r = await fetch(BASE + '/zse/chat', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -51,7 +52,7 @@
   });
   $('form').onsubmit = (e) => { e.preventDefault(); const t = $('input').value; $('input').value = ''; ask(t); };
   // same greeting as the talking avatar (config.GREETING)
-  add('bot', 'Cześć! Jestem Kuba, wirtualny ambasador Zespołu Szkół Elektronicznych imienia Stanisława Staszica ' +
+  add('bot', 'Cześć! Jestem ' + AVATAR_NAME + ', wirtualny ambasador Zespołu Szkół Elektronicznych imienia Stanisława Staszica ' +
              'w Zduńskiej Woli. Zapytaj mnie o kierunki, rekrutację albo życie szkoły, a chętnie odpowiem.');
   $('input').focus({ preventScroll: true });
 })();

@@ -134,7 +134,9 @@ Nasza szkoła działa od tysiąc dziewięćset sześćdziesiątego drugiego roku
 ? Jak masz na imię?
 ? Czy jesteś prawdziwy?
 ? Czy jesteś człowiekiem?
-Jestem Kuba, wirtualny ambasador Zespołu Szkół Elektronicznych. Jestem sztuczną inteligencją: rozpoznaję mowę, szukam odpowiedzi w informacjach o szkole i mówię syntezatorem mowy, a wszystko działa lokalnie, na komputerze w naszej szkole. Mój wygląd jest wygenerowany, więc nie jestem prawdziwą osobą.
+? Czy jesteś androidem?
+? Czy jesteś robotem?
+Jestem Konrad, wirtualny ambasador Zespołu Szkół Elektronicznych. Jestem programem komputerowym, czyli sztuczną inteligencją, a nie prawdziwą osobą. Mój wygląd na ekranie jest wygenerowany. Rozpoznaję mowę, szukam odpowiedzi w informacjach o szkole i mówię syntezatorem mowy. Wszystko działa lokalnie, na komputerze w naszej szkole.
 
 ## jezyki
 ? Jakich języków obcych uczycie?

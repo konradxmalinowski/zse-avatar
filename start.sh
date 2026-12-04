@@ -2,8 +2,22 @@
 # Start the ZSE avatar (LiveTalking + wav2lip + Piper + faster-whisper + Ollama).
 # Usage: bash start.sh            (foreground, log also in server.log)
 #        bash start.sh --bg       (background, detached)
+#        bash start.sh --stop     (stop the server and its restart loop; used by the launchers after an update)
 # Env overrides: AVATAR_ID, VOICE, LLM_MODEL, WHISPER_MODEL, BATCH_SIZE, STUN, OLLAMA_URL (see README)
 set -e
+if [ "${1:-}" = "--stop" ]; then
+  # TERM first reaches the restart loop below (its trap sets STOP), so the loop ends instead of restarting.
+  pat="/$(basename "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)")/start\.sh\$"
+  loops=$(pgrep -u "$(id -u)" -f "$pat" || true)
+  [ -z "$loops" ] || kill $loops 2>/dev/null || true
+  sleep 1
+  pkill -u "$(id -u)" -f "app.py --transport webrtc" 2>/dev/null || true
+  for i in $(seq 15); do pgrep -u "$(id -u)" -f "app.py --transport webrtc" >/dev/null || break; sleep 1; done
+  pkill -9 -u "$(id -u)" -f "app.py --transport webrtc" 2>/dev/null || true
+  for i in $(seq 10); do pgrep -u "$(id -u)" -f "$pat" >/dev/null || break; sleep 1; done
+  echo "Serwer zatrzymany."
+  exit 0
+fi
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 cd "$ZSE_HOME/LiveTalking"
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
