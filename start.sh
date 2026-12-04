@@ -3,11 +3,25 @@
 # Usage: bash start.sh            (foreground, log also in server.log)
 #        bash start.sh --bg       (background, detached)
 #        bash start.sh --stop     (stop the server and its restart loop; used by the launchers after an update)
+#        bash start.sh --is-stale (exit 0 if a running server was started from another commit than HEAD)
 # Env overrides: AVATAR_ID, VOICE, LLM_MODEL, WHISPER_MODEL, BATCH_SIZE, STUN, OLLAMA_URL (see README)
 set -e
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# .git/zse-running holds the commit the server was started from; the launchers restart it when HEAD differs.
+running_file() { local d; d=$(git -C "$HERE" rev-parse --absolute-git-dir 2>/dev/null) && echo "$d/zse-running"; }
+record_running() { local f; if f=$(running_file); then git -C "$HERE" rev-parse HEAD >"$f" 2>/dev/null || true; fi; }
+if [ "${1:-}" = "--is-stale" ]; then
+  pgrep -u "$(id -u)" -f "app.py --transport webrtc" >/dev/null || exit 1
+  f=$(running_file) || exit 1
+  head=$(git -C "$HERE" rev-parse HEAD)
+  if [ ! -s "$f" ]; then echo "Dzialajacy serwer nie zapisal swojej wersji (starszy start.sh), ponowne uruchomienie."; exit 0; fi
+  [ "$(cat "$f")" = "$head" ] && exit 1
+  echo "Dzialajacy serwer ma wersje $(cut -c1-7 "$f"), na dysku jest ${head:0:7}: ponowne uruchomienie."
+  exit 0
+fi
 if [ "${1:-}" = "--stop" ]; then
   # TERM first reaches the restart loop below (its trap sets STOP), so the loop ends instead of restarting.
-  pat="/$(basename "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)")/start\.sh\$"
+  pat="/$(basename "$HERE")/start\.sh\$"
   loops=$(pgrep -u "$(id -u)" -f "$pat" || true)
   [ -z "$loops" ] || kill $loops 2>/dev/null || true
   sleep 1
@@ -15,6 +29,7 @@ if [ "${1:-}" = "--stop" ]; then
   for i in $(seq 15); do pgrep -u "$(id -u)" -f "app.py --transport webrtc" >/dev/null || break; sleep 1; done
   pkill -9 -u "$(id -u)" -f "app.py --transport webrtc" 2>/dev/null || true
   for i in $(seq 10); do pgrep -u "$(id -u)" -f "$pat" >/dev/null || break; sleep 1; done
+  f=$(running_file) && rm -f "$f"
   echo "Serwer zatrzymany."
   exit 0
 fi
@@ -53,6 +68,7 @@ CMD=(python app.py --transport webrtc --model wav2lip --avatar_id "$AVATAR_ID" -
      --batch_size "${BATCH_SIZE:-8}" --max_session "${MAX_SESSION:-2}" --listenport "${PORT:-8010}" --stun "${STUN:-}")
 if [ "$1" = "--bg" ]; then
   # setsid + </dev/null: fully detached, survives closing the wsl.exe / terminal that started it
+  record_running
   setsid nohup "${CMD[@]}" < /dev/null > "$ZSE_HOME/server.log" 2>&1 &
   echo "Uruchomiono w tle (PID $!). Log: $ZSE_HOME/server.log  ->  http://localhost:${PORT:-8010}/"
 elif [ -n "$ZSE_DOCKER" ]; then
@@ -91,8 +107,9 @@ else
     done
   ) &
   WATCHDOG=$!
-  trap 'kill $WATCHDOG 2>/dev/null' EXIT
+  trap 'kill $WATCHDOG 2>/dev/null; f=$(running_file) && rm -f "$f"' EXIT
   while :; do
+    record_running
     "${CMD[@]}" 2>&1 | tee -a "$ZSE_HOME/server.log"
     rc=${PIPESTATUS[0]}
     { [ -n "$STOP" ] || [ "$rc" = 0 ] || [ "$rc" = 130 ]; } && break
