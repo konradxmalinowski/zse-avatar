@@ -323,21 +323,28 @@ wyraźnie się otwierają, widać zęby, a kształty zmieniają się z głoskami
 ### Nowy awatar: android Konrad
 Android ma ludzką twarz (widoczne usta i oczy), jasne panele i szwy na głowie i szyi oraz delikatne światełka przy skroniach.
 Twarz musi zostać wykrywalna przez detektor S3FD z wav2lip, więc budowa kończy się z komunikatem po polsku, jeśli któraś
-klatka go nie przejdzie. Kroki na laptopie z GPU (serwer awatara zatrzymany, LivePortrait w `LivePortrait/` z `.venv`):
-1. `bash scripts/build-avatar.sh portraits 8 1000` tworzy portrety `avatar_src/portrait_1000.png` itd. Wybierz ten z wyraźnymi
+klatka go nie przejdzie. Kroki na laptopie z GPU, w WSL, jako zwykły użytkownik (bez sudo). Skrypt sam zatrzymuje
+serwer awatara (`start.sh --stop`), bo GPU jest potrzebne do budowy:
+1. Jednorazowo `bash scripts/build-avatar.sh setup`. Pobiera LivePortrait (przypięty commit, ok. 76 MB) do `LivePortrait/`,
+   tworzy jego osobne `.venv` z PyTorchem cu128 (jak w `scripts/setup.sh`, bo karty Blackwell wymagają CUDA 12.8) i
+   `onnxruntime-gpu` dla CUDA 12 zamiast przypiętego przez LivePortrait 1.18.0, oraz ściąga wagi dla modelu ludzkiego
+   (ok. 630 MB z Hugging Face). Na końcu sprawdza GPU w torchu i onnxruntime oraz obecność wag. Można uruchomić ponownie,
+   robi tylko to, czego brakuje.
+2. `bash scripts/build-avatar.sh portraits 8 1000` tworzy portrety `avatar_src/portrait_1000.png` itd. Wybierz ten z wyraźnymi
    oczami i ustami, bez niczego na twarzy.
-2. `LP_DRIVING=/ścieżka/ruch-głowy.mp4 bash scripts/build-avatar.sh build avatar_src/portrait_1003.png` robi kolejno:
-   LivePortrait (9 s ruchu głowy), `genavatar.py` (wav2lip 256), kontrolę wykrycia twarzy w każdej klatce, referencje z
-   rozchylonymi ustami (`make_open_mouth_refs.py`), plakat `avatar_src/poster_zse_android1.jpg` i paczkę
-   `downloads/zse_android1.tar.gz`. Domyślne `AVATAR_ID` to `zse_android1`; opcje (`LIP_RATIO`, `INPAINT_MOUTH=1`, `FORCE=1`,
-   `LP_ARGS`) są opisane na początku skryptu.
-3. Obejrzyj plakat i podmień obecny: `cp avatar_src/poster_zse_android1.jpg app/web/zse/poster.jpg` (w `app/web/zse/index.html`
+3. `bash scripts/build-avatar.sh build avatar_src/portrait_1003.png` robi kolejno: LivePortrait (9 s spokojnego ruchu głowy z
+   przykładu `d19.mp4` dołączonego do LivePortrait, zapętlonego w przód i w tył; własny film podaje się w `LP_DRIVING`),
+   `genavatar.py` (wav2lip 256), kontrolę wykrycia twarzy w każdej klatce, referencje z rozchylonymi ustami
+   (`make_open_mouth_refs.py`), plakat `avatar_src/poster_zse_android1.jpg` i paczkę `downloads/zse_android1.tar.gz`.
+   Domyślne `AVATAR_ID` to `zse_android1`; opcje (`LIP_RATIO`, `INPAINT_MOUTH=1`, `FORCE=1`, `LP_ARGS`) są opisane na początku
+   skryptu.
+4. Obejrzyj plakat i podmień obecny: `cp avatar_src/poster_zse_android1.jpg app/web/zse/poster.jpg` (w `app/web/zse/index.html`
    podnieś `poster.jpg?v=` o jeden, żeby przeglądarki nie trzymały starego).
-4. Sprawdź lokalnie: `AVATAR_ID=zse_android1 bash start.sh`.
-5. Opublikuj: `AVATAR_ID=zse_android1 ASSETS_TAG=assets-v2 bash scripts/publish-assets.sh`. Skrypt tworzy Release `assets-v2`
+5. Sprawdź lokalnie: `AVATAR_ID=zse_android1 bash start.sh`.
+6. Opublikuj: `AVATAR_ID=zse_android1 ASSETS_TAG=assets-v2 bash scripts/publish-assets.sh`. Skrypt tworzy Release `assets-v2`
    z `wav2lip.pth` i nowym awatarem oraz dopisuje sumę `zse_android1.tar.gz` do `assets.sha256` (wiersze `zse_kuba3` zostają).
    Zatwierdź `assets.sha256`.
-6. Przełącz domyślnego awatara, zmieniając `zse_kuba3` na `zse_android1` w czterech miejscach: `start.sh` (linia
+7. Przełącz domyślnego awatara, zmieniając `zse_kuba3` na `zse_android1` w czterech miejscach: `start.sh` (linia
    `AVATAR_ID=${AVATAR_ID:-zse_kuba3}`), `compose.yaml` (`AVATAR_ID: ${AVATAR_ID:-zse_kuba3}`), `scripts/fetch-assets.sh` i
    `scripts/publish-assets.sh` (linia `AV=${AVATAR_ID:-zse_kuba3}`). Tag `assets-v2` wybiera się sam dla każdego `zse_android*`
    (`ASSETS_TAG` nadpisuje), a `assets-v1` z `zse_kuba3` zostaje do powrotu.
