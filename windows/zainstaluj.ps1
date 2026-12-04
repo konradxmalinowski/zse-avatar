@@ -96,6 +96,9 @@ try {
   Fail "nie udalo sie pobrac projektu (brak internetu?): $($_.Exception.Message)"
 }
 Ok "projekt w ~/zse-avatar"
+# setup.sh reinstalls packages under a running server; the launcher started at the end then runs the new code.
+# grep: a start.sh without --stop would treat the argument as a normal start.
+InWsl "if grep -qs -- --stop ~/zse-avatar/start.sh; then bash ~/zse-avatar/start.sh --stop; fi"
 
 Step "Instalacja (pakiety, Ollama, PyTorch, modele, awatar) - pierwszy raz ok. 20-40 min"
 $user = (& wsl.exe -d $Distro --exec whoami).Trim()
