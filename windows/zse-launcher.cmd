@@ -37,9 +37,17 @@ if /i "%ZSE_MODE%"=="pokaz" set "URL=http://localhost:8010/zse/index.html?kiosk=
 
 set "ZSE_UP="
 curl.exe -s -o nul --connect-timeout 2 --max-time 3 "%CHECK%" && set "ZSE_UP=1"
-if not "%ZSE_UPD%"=="UPDATED" goto check_running
-rem Nowa wersja: zatrzymac dzialajacy (albo wlasnie ladujacy sie) serwer, okno serwera sie zamknie, potem start od nowa.
+if "%ZSE_UPD%"=="UPDATED" goto restart_server
+rem Dzialajacy serwer z innej wersji niz kod na dysku (np. po instalatorze albo git pull) tez trzeba zrestartowac.
+rem Po nieudanej aktualizacji nie: stary serwer dziala, a nowy kod moze nie miec zaleznosci.
+if not defined ZSE_UP goto check_running
+if "%ZSE_UPD%"=="FAILED" goto check_running
+wsl.exe %ZSE_WSL% --exec bash -lc "bash ~/zse-avatar/start.sh --is-stale" || goto check_running
+goto stop_server
+:restart_server
 echo Zainstalowano nowa wersje, ponowne uruchomienie serwera.
+:stop_server
+rem Zatrzymac dzialajacy (albo wlasnie ladujacy sie) serwer, okno serwera sie zamknie, potem start od nowa.
 wsl.exe %ZSE_WSL% --exec bash -lc "bash ~/zse-avatar/start.sh --stop"
 set "ZSE_UP="
 :check_running

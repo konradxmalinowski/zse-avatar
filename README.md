@@ -145,6 +145,11 @@ w dotychczasowej wersji. Jeśli któryś krok się nie uda (np. `pip`), awatar i
 aktualizacja próbuje jeszcze raz. Działającego serwera wtedy nie restartuje. Przebieg zapisuje się w
 `~/zse-avatar/update.log`.
 
+Serwer zapisuje w `.git/zse-running` commit, z którego wystartował. Jeśli działający serwer pochodzi z innej wersji
+niż kod na dysku (np. po instalatorze albo ręcznym `git pull`), skrót też go restartuje. Instalator zatrzymuje
+działający serwer przed `setup.sh`. Restart ręcznie: zamknij okno „Awatar ZSE: serwer” albo wpisz w Ubuntu
+`bash ~/zse-avatar/start.sh --stop`, potem uruchom skrót.
+
 **Lokalne zmiany.** Laptop zawsze ma działać na wersji z GitHuba. Ręczne zmiany w `~/zse-avatar` nie blokują
 aktualizacji, ale też nie znikają:
 - niezacommitowane zmiany (także nowe pliki) trafiają do `git stash` z datą w opisie. Podgląd:
