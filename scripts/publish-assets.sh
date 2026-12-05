@@ -1,13 +1,15 @@
 #!/bin/bash
 # Maintainer: pack an avatar + wav2lip weights and upload them as a GitHub Release (needs gh with repo scope).
-# Examples: AVATAR_ID=zse_android1 ASSETS_TAG=assets-v2 bash scripts/publish-assets.sh   (new tag, wav2lip.pth is uploaded again)
-#           bash scripts/publish-assets.sh                                              (zse_kuba3 into assets-v1)
+# Examples: bash scripts/publish-assets.sh                         (default avatar zse_android1 into assets-v2,
+#                                                                    wav2lip.pth is uploaded there again)
+#           AVATAR_ID=zse_kuba3 bash scripts/publish-assets.sh      (zse_kuba3 into assets-v1)
 # assets.sha256 keeps the lines of other avatars; the lines of the uploaded files are replaced or appended.
 set -euo pipefail
 ZSE_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ZSE_HOME"
+source scripts/avatar-default.sh
 REPO=${ZSE_REPO:-konradxmalinowski/zse-avatar}
-AV=${AVATAR_ID:-zse_kuba3}
+AV=${AVATAR_ID:-$ZSE_DEFAULT_AVATAR}
 case "$AV" in zse_android*) DEFAULT_TAG=assets-v2 ;; *) DEFAULT_TAG=assets-v1 ;; esac
 TAG=${ASSETS_TAG:-$DEFAULT_TAG}
 [ -d "LiveTalking/data/avatars/$AV/ref_imgs" ] || { echo "no finished avatar $AV in LiveTalking/data/avatars (run scripts/build-avatar.sh)" >&2; exit 1; }

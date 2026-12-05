@@ -26,7 +26,7 @@ RUN git clone -q https://github.com/lipku/LiveTalking.git LiveTalking \
 COPY app/ app/
 COPY knowledge/ knowledge/
 COPY env.sh start.sh assets.sha256 ./
-COPY scripts/fetch-assets.sh scripts/
+COPY scripts/fetch-assets.sh scripts/avatar-default.sh scripts/
 COPY docker/entrypoint.sh /entrypoint.sh
 # our code is linked into the upstream tree; avatars + wav2lip weights live in the /data volume
 RUN ln -s ../app/zse LiveTalking/zse \

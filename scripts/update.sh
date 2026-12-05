@@ -181,14 +181,24 @@ step_livetalking() {
   return 1
 }
 
+# Default avatar at a commit: scripts/avatar-default.sh, or the start.sh line of commits before that file.
+default_avatar() {
+  local d
+  d=$(git show "$1:scripts/avatar-default.sh" 2>/dev/null | sed -n 's/^ZSE_DEFAULT_AVATAR=//p' || true)
+  echo "${d:-$(start_default AVATAR_ID "$1")}"
+}
+
 step_assets() {
   local av
-  # Same precedence as start.sh: environment > local.env > default. A locally built avatar is skipped by
-  # fetch-assets.sh because its folder already exists.
+  # Same precedence as start.sh: environment > local.env > default. Only an explicit choice is passed on, so that
+  # fetch-assets.sh can fall back while the default avatar is not published; a locally built one is skipped there.
   av=${AVATAR_ID:-$(local_env AVATAR_ID)}
-  av=${av:-$(start_default AVATAR_ID HEAD)}
   say "pobieram nowe pliki awatara i modeli (fetch-assets.sh, awatar ${av:-domyslny})"
-  AVATAR_ID=$av run bash scripts/fetch-assets.sh || { say "BLAD: fetch-assets.sh nie powiodl sie"; return 1; }
+  if [ -n "$av" ]; then
+    AVATAR_ID=$av run bash scripts/fetch-assets.sh || { say "BLAD: fetch-assets.sh nie powiodl sie"; return 1; }
+  else
+    run env -u AVATAR_ID bash scripts/fetch-assets.sh || { say "BLAD: fetch-assets.sh nie powiodl sie"; return 1; }
+  fi
 }
 
 step_model() {
@@ -237,8 +247,8 @@ apply_changes() {
   grep -q 'torch==' <<<"$setup_diff" && torch=1
   if [ "$torch" = 1 ] || has 'requirements\.lock'; then step_pip "$torch" || failed=1; fi
   if has 'patches/.*|scripts/link-livetalking\.sh'; then step_livetalking "$applied" || failed=1; fi
-  if has 'assets\.sha256|scripts/fetch-assets\.sh' \
-     || [ "$(start_default AVATAR_ID "$applied")" != "$(start_default AVATAR_ID "$head")" ]; then
+  if has 'assets\.sha256|scripts/fetch-assets\.sh|scripts/avatar-default\.sh' \
+     || [ "$(default_avatar "$applied")" != "$(default_avatar "$head")" ]; then
     step_assets || failed=1
   fi
   old_m=$(start_default LLM_MODEL "$applied")
