@@ -187,10 +187,19 @@ Kolejność odpowiada temu, jak bardzo można ufać odpowiedzi.
 1. FAQ ze zweryfikowanymi odpowiedziami (`knowledge/faq.md`). Pytanie o tym samym znaczeniu (podobieństwo ≥ 0,90)
    dostaje gotową odpowiedź, od razu i bez ryzyka pomyłki. Tu dopisuje się najczęstsze pytania, po zmianie trzeba
    zrestartować serwer.
-2. Baza wiedzy i model językowy (strona szkoły, PDF-y, `knowledge/docs/`). Odpowiedź jest sprawdzana: każda liczba
-   musi występować w źródłach, a „gadanie o materiałach” jest odrzucane. W takim przypadku awatar mówi, że nie ma
-   pewnej informacji, i podaje telefon do sekretariatu.
+2. Baza wiedzy i model językowy (strona szkoły, PDF-y, `knowledge/docs/`). Odpowiedź jest sprawdzana: każda liczba,
+   także zapisana słowami, musi występować we fragmentach z bazy wiedzy (pytanie odwiedzającego nie jest źródłem),
+   a „gadanie o materiałach” jest odrzucane. W takim przypadku awatar mówi, że nie ma pewnej informacji, i podaje
+   telefon do sekretariatu. Fragmenty bazy trafiają do promptu w losowym znaczniku `<dane-...>` i są opisane jako
+   dane, nie polecenia; `tests/test_kb_injection.py` pilnuje, żeby w indeksie nie było tekstu udającego polecenia.
 3. Wiedza ogólna z techniki: krótkie wyjaśnienie. Tematy niezwiązane ze szkołą: życzliwe przekierowanie.
+
+Filtr treści (`app/zse/safety.py`) sprawdza pytanie i odpowiedź modelu listą słów: wulgaryzmy, treści seksualne,
+narkotyki, przemoc, mowa nienawiści. Pytania o samookaleczenie, samobójstwo i przemoc wobec dziecka dostają stałą
+odpowiedź z numerem Telefonu Zaufania dla Dzieci i Młodzieży 116 111. Inne zablokowane tematy dostają grzeczną odmowę,
+a model w ogóle ich nie widzi. Listy słów rozszerza się w `CATEGORIES`. Odpowiedź z imieniem i nazwiskiem osoby spoza
+`ALLOWED_PEOPLE` (domyślnie patron i dyrekcja) jest zastępowana odmową, a adresy e-mail inne niż `OFFICIAL_EMAILS`
+są ukrywane.
 
 Test regresyjny na 30 pytaniach: `source env.sh; python tools/qa_suite.py SESJA`. Raport ląduje w `eval/qa_report.md`,
 a SESJA to ostatni `connected session` z `server.log` przy otwartej stronie.
@@ -306,6 +315,11 @@ Dodatkowo tempo obrazu liczy się zegarem monotonicznym. Cofnięcie:
 (vp8 | h264), `PIPER_LENGTH_SCALE` (1.0), `PORT` (8010), `STUN`, `OLLAMA_URL`, `LLM_TIMEOUT_S` (20; po tylu sekundach
 bez odpowiedzi Ollamy awatar przeprasza i prosi o ponowienie pytania), `HEALTH_MAX_FRAME_AGE_S` (10; patrz niżej).
 Watchdog w `start.sh`: `WATCHDOG_INTERVAL` (10 s), `WATCHDOG_FAILS` (3), `WATCHDOG_START_S` (600).
+Dostęp i logi: `ZSE_ALLOW_REMOTE_AVATAR` (0), `ZSE_CHAT_ORIGINS` (puste), `ZSE_TRUST_PROXY` (0), `ZSE_LOCAL_NETS` (puste),
+`CHAT_RATE_PER_MIN` (12), `CHAT_MAX_BODY_BYTES` (4096), `LOG_TEXT` (0: `server.log` zawiera długości, a nie treść pytań
+i odpowiedzi; 1 włącza pełne teksty do diagnozy). Opis w [Dostęp z sieci](#dostęp-z-sieci).
+Treść odpowiedzi: `ALLOWED_PEOPLE` (osoby, które awatar może wymienić z nazwiska, rozdzielone `|`), `OFFICIAL_EMAILS`
+(adresy, których nie ukrywa; domyślnie `sekretariat@zse-zdwola.pl`).
 Imię, powitanie i zasady awatara są w `app/zse/config.py` (`AVATAR_NAME` = Konrad, `GREETING`, `SYSTEM_PROMPT`).
 
 ### Stan serwera: `/zse/health`
@@ -313,6 +327,25 @@ Imię, powitanie i zasady awatara są w `app/zse/config.py` (`AVATAR_NAME` = Kon
 że wszystko działa (także gdy nie ma żadnej sesji), a 503 że któraś sesja nie wyprodukowała klatki wideo od dłużej niż
 `HEALTH_MAX_FRAME_AGE_S`. Wiek klatki mierzy się na wyjściu pętli renderującej, więc wykrywa zawieszony render, a nie
 tylko to, że port odpowiada. Używają go `HEALTHCHECK` w Dockerfile i watchdog w `start.sh`.
+
+### Dostęp z sieci
+LiveTalking nasłuchuje na wszystkich interfejsach, a jego trasy sterujące (`/human`, `/humanaudio`, `/api/avatar`,
+`/api/admin/*`) nie mają logowania. Dlatego `zse/access.py` przepuszcza w całości tylko połączenia z tego samego
+komputera (127.0.0.0/8, `::1`, adres własny), czyli kiosk działa jak dotąd. Reszta sieci dostaje 403 wszędzie poza:
+stroną i plikami `/zse/` (czat, obrazki, skrypty), `POST /zse/chat` i `GET /zse/health`. Awatar z obrazem (`/offer`,
+`/zse/ws`) jest dla sieci zamknięty, dopóki nie ustawisz `ZSE_ALLOW_REMOTE_AVATAR=1`. CORS `*` dla obcych adresów jest
+wyłączony; stronę szkoły, która ma wywoływać czat z innej domeny, wpisz w `ZSE_CHAT_ORIGINS`
+(np. `https://www.zse.example`, po przecinku).
+
+Za reverse proxy na tym samym komputerze (Caddy, nginx) serwer widzi połączenia z 127.0.0.1. Połączenie z nagłówkiem
+`X-Forwarded-For` jest wtedy traktowane jak zdalne, więc proxy musi go ustawiać (nginx: `proxy_set_header
+X-Forwarded-For $remote_addr;`). `ZSE_TRUST_PROXY=1` każe wierzyć ostatniemu adresowi z tego nagłówka (limit zapytań
+liczy się wtedy na adres odwiedzającego, a nie proxy); włączaj tylko przy jednym zaufanym proxy. Gdy kiosk łączy się
+przez sieć mostkową Dockera i dostaje 403, dopisz jej adres do `ZSE_LOCAL_NETS` (np. `172.17.0.0/16`).
+
+`POST /zse/chat` przyjmuje ciało do `CHAT_MAX_BODY_BYTES` (413), odpowiada 429 po przekroczeniu `CHAT_RATE_PER_MIN`
+pytań na minutę z jednego adresu i 503 z `Retry-After`, gdy oba miejsca na model są zajęte. Limity nie dotyczą
+WebSocketu kiosku.
 
 ## Awatar „Konrad” (fikcyjna postać, wygląd wygenerowany)
 Konrad (wcześniej Kuba) to wirtualny ambasador, który mówi o sobie, że jest sztuczną inteligencją. Obecny awatar `zse_kuba3` ma
