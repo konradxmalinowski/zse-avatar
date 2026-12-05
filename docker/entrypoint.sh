@@ -1,5 +1,6 @@
 #!/bin/bash
 # Container start: download missing assets/models (first run only, kept in volumes), then run the avatar.
+# Without AVATAR_ID the default avatar is used, or zse_kuba3 while the default is not published (fetch-assets.sh).
 set -euo pipefail
 cd /opt/zse
 bash scripts/fetch-assets.sh

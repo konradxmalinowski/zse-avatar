@@ -3,17 +3,41 @@
 # Usage: bash start.sh            (foreground, log also in server.log)
 #        bash start.sh --bg       (background, detached)
 #        bash start.sh --stop     (stop the server and its restart loop; used by the launchers after an update)
-#        bash start.sh --is-stale (exit 0 if a running server was started from another commit or local.env)
+#        bash start.sh --is-stale (exit 0 if the running server differs from what a start would run now)
 # Env overrides: AVATAR_ID, VOICE, LLM_MODEL, WHISPER_MODEL, BATCH_SIZE, STUN, OLLAMA_URL (see README)
 # Per-laptop settings: local.env (gitignored, KEY=VALUE lines); explicit environment > local.env > defaults below.
 set -e
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# .git/zse-running holds the commit (and local.env hash) the server was started from; the launchers restart it
-# when the code or local.env on disk differ.
+source "$HERE/scripts/avatar-default.sh"
+
+if [ -f "$HERE/local.env" ]; then
+  while IFS='=' read -r k v || [ -n "$k" ]; do
+    k=${k//[[:space:]]/} v=${v%$'\r'}
+    [[ $k =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+    v=${v#"${v%%[![:space:]]*}"} && v=${v%"${v##*[![:space:]]}"}
+    v=${v#\"} v=${v%\"}
+    [ -n "${!k:-}" ] || export "$k=$v"     # first line wins; a variable set (non-empty) in the environment wins
+  done <"$HERE/local.env"
+fi
+
+# Avatar actually started: AVATAR_ID or the default, but the fallback while the chosen one is not on disk
+# (the default is not published yet; a fresh machine has only the fallback from assets-v1).
+AVATAR_ID=${AVATAR_ID:-$ZSE_DEFAULT_AVATAR}
+AVATAR_NOTE=
+_avs="$HERE/LiveTalking/data/avatars"
+if [ ! -d "$_avs/$AVATAR_ID/ref_imgs" ] && [ "$AVATAR_ID" != "$ZSE_FALLBACK_AVATAR" ] \
+   && [ -d "$_avs/$ZSE_FALLBACK_AVATAR/ref_imgs" ]; then
+  AVATAR_NOTE="awatar $AVATAR_ID nie jest zbudowany ani pobrany, startuje $ZSE_FALLBACK_AVATAR; zbuduj go: Zbuduj-awatara.cmd"
+  AVATAR_ID=$ZSE_FALLBACK_AVATAR
+fi
+
+# .git/zse-running holds what the server was started from (commit, local.env, avatar); the launchers restart it
+# when a start now would differ.
 running_file() { local d; d=$(git -C "$HERE" rev-parse --absolute-git-dir 2>/dev/null) && echo "$d/zse-running"; }
 running_id() {
   git -C "$HERE" rev-parse HEAD 2>/dev/null || true
   if [ -f "$HERE/local.env" ]; then echo "local.env $(sha1sum <"$HERE/local.env" | cut -c1-12)"; fi
+  echo "avatar $AVATAR_ID"
 }
 record_running() { local f; if f=$(running_file); then running_id >"$f" 2>/dev/null || true; fi; }
 if [ "${1:-}" = "--is-stale" ]; then
@@ -21,7 +45,7 @@ if [ "${1:-}" = "--is-stale" ]; then
   f=$(running_file) || exit 1
   if [ ! -s "$f" ]; then echo "Dzialajacy serwer nie zapisal swojej wersji (starszy start.sh), ponowne uruchomienie."; exit 0; fi
   [ "$(cat "$f")" = "$(running_id)" ] && exit 1
-  echo "Dzialajacy serwer ma inna wersje kodu albo ustawien (local.env) niz na dysku: ponowne uruchomienie."
+  echo "Dzialajacy serwer ma inna wersje kodu, ustawien (local.env) albo awatara niz teraz: ponowne uruchomienie."
   exit 0
 fi
 if [ "${1:-}" = "--stop" ]; then
@@ -38,19 +62,9 @@ if [ "${1:-}" = "--stop" ]; then
   echo "Serwer zatrzymany."
   exit 0
 fi
-if [ -f "$HERE/local.env" ]; then
-  while IFS='=' read -r k v || [ -n "$k" ]; do
-    k=${k//[[:space:]]/} v=${v%$'\r'}
-    [[ $k =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
-    v=${v#"${v%%[![:space:]]*}"} && v=${v%"${v##*[![:space:]]}"}
-    v=${v#\"} v=${v%\"}
-    [ -n "${!k+x}" ] || export "$k=$v"     # first line wins; an explicitly set variable wins over the file
-  done <"$HERE/local.env"
-fi
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 cd "$ZSE_HOME/LiveTalking"
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
-AVATAR_ID=${AVATAR_ID:-zse_kuba3}
 VOICE=${VOICE:-pl_PL-mc_speech-medium}
 export LLM_MODEL=${LLM_MODEL:-qwen3.5:4b}
 export OLLAMA_URL=${OLLAMA_URL:-http://127.0.0.1:11434}
@@ -82,14 +96,17 @@ CMD=(python app.py --transport webrtc --model wav2lip --avatar_id "$AVATAR_ID" -
      --batch_size "${BATCH_SIZE:-8}" --max_session "${MAX_SESSION:-2}" --listenport "${PORT:-8010}" --stun "${STUN:-}")
 if [ "$1" = "--bg" ]; then
   # setsid + </dev/null: fully detached, survives closing the wsl.exe / terminal that started it
+  [ -z "$AVATAR_NOTE" ] || echo "$AVATAR_NOTE"
   record_running
   setsid nohup "${CMD[@]}" < /dev/null > "$ZSE_HOME/server.log" 2>&1 &
   echo "Uruchomiono w tle (PID $!). Log: $ZSE_HOME/server.log  ->  http://localhost:${PORT:-8010}/"
 elif [ -n "$ZSE_DOCKER" ]; then
+  [ -z "$AVATAR_NOTE" ] || echo "$AVATAR_NOTE"
   exec "${CMD[@]}"
 else
   # all-day show: if the server ever crashes, start it again (Ctrl+C / closing the window stops for good)
   : > "$ZSE_HOME/server.log"
+  [ -z "$AVATAR_NOTE" ] || echo "$(date '+%F %T') [start.sh] $AVATAR_NOTE" | tee -a "$ZSE_HOME/server.log"
   STOP=
   trap 'STOP=1' INT TERM HUP
 

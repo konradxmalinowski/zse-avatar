@@ -235,8 +235,9 @@ env.sh, start.sh     środowisko i start
 requirements.lock    przypięte wersje Pythona (PyTorch 2.9.1 cu128 instalowany osobno)
 assets.sha256        sumy kontrolne dużych plików
 ```
-Poza gitem zostają rzeczy pobierane przez `scripts/fetch-assets.sh` i przy pierwszym starcie: awatar `zse_kuba3`
-i wagi `wav2lip.pth` (GitHub Release `assets-v1`), głos Piper (Hugging Face), Whisper large-v3 i mmlw (Hugging Face)
+Poza gitem zostają rzeczy pobierane przez `scripts/fetch-assets.sh` i przy pierwszym starcie: awatar (domyślny
+`zse_android1` z Release `assets-v2`, a dopóki go tam nie ma, `zse_kuba3` z `assets-v1`), wagi `wav2lip.pth`
+(zawsze z `assets-v1`), głos Piper (Hugging Face), Whisper large-v3 i mmlw (Hugging Face)
 oraz qwen3.5:4b (Ollama). Upstream LiveTalking jest klonowany na przypiętym commicie.
 
 Kod edytuje się w `app/`, pliki są dowiązane do `LiveTalking/`. Po zmianie plików upstreamu trzeba odświeżyć patch:
@@ -254,7 +255,7 @@ LiveTalking (app.py, aiohttp :8010)                                │
  ├─ zse/rag.py     baza wiedzy: mmlw-retrieval-roberta-base (CPU) + numpy
  ├─ zse/dialog.py  Ollama qwen3.5:4b (GPU) + kontrola liczb, odmowy, dzielenie na zdania
  ├─ tts/piper.py   Piper pl_PL-mc_speech-medium (CPU)
- └─ wav2lip 256    lip-sync, awatar zse_kuba3 (GPU) → 25 fps ───────┘
+ └─ wav2lip 256    lip-sync, awatar zse_android1 (GPU) → 25 fps ────┘
 ```
 Dodatkowe adresy: `POST /zse/chat` (czat tekstowy, `zse/chat.py`), `GET /zse/health` (wiek ostatniej klatki, dla
 watchdoga i Dockera, `zse/health.py`), `GET /zse/stats` (statystyki stoiska, `zse/stats.py`).
@@ -310,7 +311,7 @@ Dodatkowo tempo obrazu liczy się zegarem monotonicznym. Cofnięcie:
   unijnych. Strony ze starymi latami są oznaczane jako ARCHIWUM.
 
 ## Konfiguracja (zmienne środowiskowe dla start.sh i compose)
-`AVATAR_ID` (zse_kuba3; po publikacji androida zse_android1), `VOICE` (pl_PL-mc_speech-medium), `LLM_MODEL` (qwen3.5:4b), `WHISPER_MODEL`
+`AVATAR_ID` (zse_android1, a gdy go nie ma na dysku, zse_kuba3; patrz „Nowy awatar: android Konrad”), `VOICE` (pl_PL-mc_speech-medium), `LLM_MODEL` (qwen3.5:4b), `WHISPER_MODEL`
 (large-v3 | large-v3-turbo), `FAQ_MIN_SIM` (0.90), `RAG_MIN_SCORE` (0.80), `OUT_WIDTH` (640), `VIDEO_CODEC`
 (vp8 | h264), `PIPER_LENGTH_SCALE` (1.0), `PORT` (8010), `STUN`, `OLLAMA_URL`, `LLM_TIMEOUT_S` (20; po tylu sekundach
 bez odpowiedzi Ollamy awatar przeprasza i prosi o ponowienie pytania), `HEALTH_MAX_FRAME_AGE_S` (10; patrz niżej).
@@ -348,8 +349,8 @@ pytań na minutę z jednego adresu i 503 z `Retry-After`, gdy oba miejsca na mod
 WebSocketu kiosku.
 
 ## Awatar „Konrad” (fikcyjna postać, wygląd wygenerowany)
-Konrad (wcześniej Kuba) to wirtualny ambasador, który mówi o sobie, że jest sztuczną inteligencją. Obecny awatar `zse_kuba3` ma
-ludzką twarz, nowy `zse_android1` to android o ludzkich proporcjach twarzy. Powstają w kilku krokach: `tools/gen_portrait.py`
+Konrad (wcześniej Kuba) to wirtualny ambasador, który mówi o sobie, że jest sztuczną inteligencją. Domyślny awatar
+`zse_android1` to android o ludzkich proporcjach twarzy, poprzedni `zse_kuba3` ma ludzką twarz. Powstają w kilku krokach: `tools/gen_portrait.py`
 (RealVisXL V5, `--style android` albo `human`), `tools/inpaint_mouth.py` (neutralne usta),
 LivePortrait (ruch głowy, 9 s), `avatars/wav2lip/genavatar.py --img_size 256 --face_det_batch_size 2` i na końcu
 `tools/make_open_mouth_refs.py` (referencje z rozchylonymi ustami, `ref_imgs/`).
@@ -371,7 +372,8 @@ powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/kon
 albo kliknij dwukrotnie `windows\Zbuduj-awatara.cmd`. Skrypt aktualizuje projekt, za pierwszym razem instaluje
 LivePortrait, generuje 8 portretów i otwiera ich folder. Wpisujesz numer portretu (np. `1003`), Enter zostawia wybór
 skryptowi, a `wiecej` dorabia 8 kolejnych. Gdy detektor nie znajdzie twarzy, wracasz do wyboru. Po udanej budowie
-skrypt zapisuje `AVATAR_ID=zse_android1` w `~/zse-avatar/local.env`, restartuje serwer i otwiera przeglądarkę z androidem.
+skrypt zapisuje `AVATAR_ID=zse_android1` w `~/zse-avatar/local.env` (android i tak jest domyślny, wpis tylko to utrwala),
+restartuje serwer i otwiera przeglądarkę z androidem.
 Pierwsze uruchomienie trwa długo, bo pobiera duże pliki. Ten wybór dotyczy tylko tego laptopa: `local.env` jest poza
 gitem i aktualizacje go nie ruszają. Powrót do poprzedniej twarzy jednym poleceniem:
 ```powershell
@@ -379,6 +381,20 @@ powershell -ExecutionPolicy Bypass -c "& ([scriptblock]::Create((irm https://raw
 ```
 (albo `Zbuduj-awatara.cmd -Przywroc`). Ustawia `AVATAR_ID=zse_kuba3` w `local.env` i restartuje awatara. Ponowne
 uruchomienie bez `-Przywroc` pyta, czy włączyć zbudowanego już androida, czy budować od nowa.
+
+**Domyślny awatar i zapas.** Domyślny jest android (`scripts/avatar-default.sh`, w `compose.yaml` puste `AVATAR_ID`
+oznacza właśnie jego). Dopóki nie ma go w Release `assets-v2`, komputer bez lokalnej budowy sam pokazuje poprzednią
+twarz: `fetch-assets.sh` pobiera wtedy `zse_kuba3` z `assets-v1`, a `start.sh` startuje `zse_kuba3` i zapisuje o tym
+jedną linię w `server.log`. Gdy android pojawi się na dysku, skrót przy następnym starcie sam przełączy serwer.
+Awatar ustawiony wprost (`AVATAR_ID=...` albo wpis w `local.env`), którego nie da się pobrać, kończy
+`fetch-assets.sh` błędem.
+
+| Wybór | Jest na dysku albo da się pobrać | Brak |
+|---|---|---|
+| domyślny (nic nie ustawiono) | `zse_android1` | `zse_kuba3` i notka, kod 0 |
+| `AVATAR_ID` w środowisku albo w `local.env` | ten awatar | `fetch-assets.sh` kończy się błędem; `start.sh` startuje `zse_kuba3`, jeśli jest |
+
+Kolejność: zmienna w środowisku, potem `local.env`, potem `scripts/avatar-default.sh`.
 
 Ręcznie, w WSL, jako zwykły użytkownik (bez sudo). Skrypt sam zatrzymuje serwer awatara (`start.sh --stop`), bo GPU jest
 potrzebne do budowy:
@@ -399,15 +415,13 @@ potrzebne do budowy:
    a gdy nie przejdzie żaden, kończy się kodem 3.
 4. Plakat ekranu startowego ląduje w `LiveTalking/data/avatars/<id>/poster.jpg` i serwer sam podaje go pod
    `/zse/poster.jpg`. Awatar bez własnego plakatu dostaje wbudowany, więc nic nie trzeba kopiować.
-5. Sprawdź lokalnie: `AVATAR_ID=zse_android1 bash start.sh`. Żeby został na stałe tylko na tym laptopie, wpisz
-   `AVATAR_ID=zse_android1` do `~/zse-avatar/local.env`.
-6. Opublikuj: `AVATAR_ID=zse_android1 ASSETS_TAG=assets-v2 bash scripts/publish-assets.sh`. Skrypt tworzy Release `assets-v2`
-   z `wav2lip.pth` i nowym awatarem oraz dopisuje sumę `zse_android1.tar.gz` do `assets.sha256` (wiersze `zse_kuba3` zostają).
-   Zatwierdź `assets.sha256`.
-7. Przełącz domyślnego awatara, zmieniając `zse_kuba3` na `zse_android1` w czterech miejscach: `start.sh` (linia
-   `AVATAR_ID=${AVATAR_ID:-zse_kuba3}`), `compose.yaml` (`AVATAR_ID: ${AVATAR_ID:-zse_kuba3}`), `scripts/fetch-assets.sh` i
-   `scripts/publish-assets.sh` (linia `AV=${AVATAR_ID:-zse_kuba3}`). Tag `assets-v2` wybiera się sam dla każdego `zse_android*`
-   (`ASSETS_TAG` nadpisuje), a `assets-v1` z `zse_kuba3` zostaje do powrotu.
+5. Sprawdź lokalnie: `bash start.sh` (android jest domyślny i zbudowany, więc startuje od razu).
+6. Opublikuj dla wszystkich komputerów, na laptopie, na którym android został zbudowany (potrzebny `gh` zalogowany
+   do repozytorium): `bash scripts/publish-assets.sh`. Skrypt tworzy Release `assets-v2` z `wav2lip.pth` i
+   `zse_android1.tar.gz` oraz dopisuje ich sumy do `assets.sha256` (wiersze `zse_kuba3` zostają). Zatwierdź i wypchnij
+   `assets.sha256`. Od tej chwili inne komputery pobiorą androida przy najbliższej aktualizacji. Do zmiany domyślnego
+   awatara wystarczy jedna linia w `scripts/avatar-default.sh` (i komentarz w `compose.yaml`), a `assets-v1` z
+   `zse_kuba3` zostaje jako zapas.
 
 Kody wyjścia `build-avatar.sh`: 0 oznacza sukces, 3 to portret, z którym detektor twarzy sobie nie poradził (spróbuj
 innego), 4 to brakujący albo uszkodzony setup (LivePortrait, wagi lub CUDA; uruchom `setup`), a każdy inny niezerowy kod
