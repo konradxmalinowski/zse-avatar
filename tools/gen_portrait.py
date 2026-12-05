@@ -12,11 +12,14 @@ REPO = Path(os.environ.get("ZSE_HOME", Path(__file__).resolve().parents[1]))
 # The face must stay human enough for the S3FD detector: visible mouth, two eyes, nothing across the face.
 STYLES = {
     "android": {
-        "prompt": ("front view head and shoulders portrait of a friendly humanoid android, realistic human face, "
-                   "smooth synthetic skin, thin panel seams on forehead and cheeks, white and light grey synthetic neck "
-                   "and shoulder panels, soft glowing accents at the temples, closed lips, gentle smile, "
-                   "eyes looking at camera, plain light grey-blue background, soft studio light"),
-        "negative": ("open mouth, teeth, mask, helmet, visor, goggles, faceless, no mouth, blank face, metal jaw, "
+        # "male" early (otherwise the model draws a woman, the avatar is Konrad), the android details before the hair
+        # (after it they fall out of attention and the face comes out fully human).
+        "prompt": ("front view head and shoulders portrait of a young male humanoid android robot, realistic human face "
+                   "with thin panel seams on forehead and cheeks, smooth synthetic skin, white and light grey robotic neck "
+                   "and shoulder panels, soft glowing accents at the temples, short brown hair, closed lips, gentle smile, "
+                   "eyes looking at camera, light grey-blue background, studio light"),
+        "negative": ("woman, female, makeup, long hair, open mouth, teeth, mask, helmet, visor, goggles, "
+                     "faceless, no mouth, blank face, metal jaw, "
                      "chrome face, skull, exposed wires, glowing eyes, extra eyes, tilted head, profile, looking away, "
                      "hands, text, watermark, cartoon, painting, deformed, blurry, lowres"),
     },
