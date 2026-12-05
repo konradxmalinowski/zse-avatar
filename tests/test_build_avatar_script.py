@@ -85,8 +85,11 @@ def test_status_should_report_nothing_built_in_an_empty_checkout(tmp_path):
 
 def test_status_should_count_portraits_but_not_mouth_variants_and_see_a_finished_avatar(tmp_path):
     src = tmp_path / "src"
-    src.mkdir()
-    for name in ("portrait_1000.png", "portrait_1001.png", "portrait_1000_mouth_0.png", "poster_zse_android1.jpg"):
+    (src / "portraits_zse_android1").mkdir(parents=True)
+    for name in ("portrait_1000.png", "portrait_1001.png", "portrait_1000_mouth_0.png"):
+        (src / "portraits_zse_android1" / name).write_bytes(b"x")
+    # older portraits of another avatar (the human zse_kuba3) next to it are not android candidates
+    for name in ("portrait_1002.png", "poster_zse_android1.jpg"):
         (src / name).write_bytes(b"x")
     avatar = tmp_path / "lt" / "data" / "avatars" / "zse_android1"
     (avatar / "ref_imgs").mkdir(parents=True)

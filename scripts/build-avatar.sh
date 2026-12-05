@@ -2,12 +2,12 @@
 # Maintainer (GPU laptop, WSL Ubuntu, no sudo): build the android avatar in two commands after a one-time setup.
 #   bash scripts/build-avatar.sh setup                    once: LivePortrait, its venv (torch cu128) and weights
 #   bash scripts/build-avatar.sh portraits [N] [SEED]     generate N candidate portraits (android style), pick the best by eye
-#   bash scripts/build-avatar.sh build avatar_src/portrait_1003.png   (or "auto": the first portrait that passes a face check)
+#   bash scripts/build-avatar.sh build avatar_src/portraits_zse_android1/portrait_1003.png   (or "auto": the first portrait that passes a face check)
 #   bash scripts/build-avatar.sh status                   ZSE_LP_READY, ZSE_PORTRAITS, ZSE_AVATAR_BUILT lines for scripts
 # Exit codes: 0 ok, 3 face detection failed for the portrait (try another), 4 setup missing or broken, other: error.
 # Env: AVATAR_ID (zse_android1), LP_DRIVING (default: calm LivePortrait example, see LP_DEFAULT_DRIVING), LP_SECONDS (9),
 #      LIP_RATIO (0.32), INPAINT_MOUTH (0), MOUTH_VARIANT (0), POSTER_FRAME (0), FORCE (0), LP_ARGS (extra inference.py flags),
-#      LP_PY, LT_DIR, OUT_DIR, GEN_STYLE (android), ORT_SPEC (pip spec of onnxruntime-gpu), SKIP_PRECHECK (0)
+#      LP_PY, LT_DIR, OUT_DIR, PORTRAITS_DIR (OUT_DIR/portraits_AVATAR_ID), GEN_STYLE (android), ORT_SPEC (pip spec of onnxruntime-gpu), SKIP_PRECHECK (0)
 set -euo pipefail
 ZSE_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 set +u
@@ -27,6 +27,9 @@ LP_DEFAULT_DRIVING=d19.mp4
 ORT_SPEC=${ORT_SPEC:-onnxruntime-gpu==1.22.0}
 LP_PY=${LP_PY:-$LP/.venv/bin/python}
 OUT=${OUT_DIR:-$ZSE_HOME/avatar_src}
+# Candidates of this avatar only: avatar_src/ also holds older portraits (e.g. the human zse_kuba3 ones), which "build auto"
+# and the Windows script would otherwise pick up as android candidates.
+PORTRAITS=${PORTRAITS_DIR:-$OUT/portraits_$AV}
 LP_SECONDS=${LP_SECONDS:-9}
 LP_DRIVING=${LP_DRIVING:-$LP/assets/examples/driving/$LP_DEFAULT_DRIVING}
 LIP_RATIO=${LIP_RATIO:-0.32}
@@ -145,7 +148,7 @@ PY
 }
 
 portrait_files() {   # candidates from portraits, without the inpainted mouth variants
-  { find "$OUT" -maxdepth 1 -name 'portrait_*.png' ! -name '*_mouth_*' 2>/dev/null || true; } | sort
+  { find "$PORTRAITS" -maxdepth 1 -name 'portrait_*.png' ! -name '*_mouth_*' 2>/dev/null || true; } | sort
 }
 
 lp_problem() {   # Polish reason when setup is missing or broken, nothing when ready
@@ -175,11 +178,11 @@ cmd_status() {
 cmd_portraits() {
   stop_server
   step "Generowanie portretów (styl ${GEN_STYLE:-android})"
-  python "$ZSE_HOME/tools/gen_portrait.py" --style "${GEN_STYLE:-android}" -n "${1:-6}" --seed "${2:-1000}" --out "$OUT"
+  python "$ZSE_HOME/tools/gen_portrait.py" --style "${GEN_STYLE:-android}" -n "${1:-6}" --seed "${2:-1000}" --out "$PORTRAITS"
   echo
-  echo "Obejrzyj pliki w $OUT i wybierz portret z wyraźnymi oczami, ustami i bez niczego na twarzy."
-  echo "Potem: bash scripts/build-avatar.sh build $OUT/portrait_<seed>.png (albo build auto)"
-  if command -v wslpath >/dev/null; then echo "ZSE_PORTRAITS_DIR=$(wslpath -w "$OUT")"; fi
+  echo "Obejrzyj pliki w $PORTRAITS i wybierz portret z wyraźnymi oczami, ustami i bez niczego na twarzy."
+  echo "Potem: bash scripts/build-avatar.sh build $PORTRAITS/portrait_<seed>.png (albo build auto)"
+  if command -v wslpath >/dev/null; then echo "ZSE_PORTRAITS_DIR=$(wslpath -w "$PORTRAITS")"; fi
 }
 
 rank_portraits() {   # best first on stdout; skipped portraits and the reasons on stderr
@@ -271,7 +274,7 @@ build_core() {   # one portrait -> finished avatar in $AVDIR
 cmd_build() {
   local arg=${1:-} problem p rc
   if [ "$arg" != auto ]; then
-    [ -f "$arg" ] || die "podaj istniejący portret albo auto, np. build $OUT/portrait_1003.png"
+    [ -f "$arg" ] || die "podaj istniejący portret albo auto, np. build $PORTRAITS/portrait_1003.png"
     arg=$(cd "$(dirname "$arg")" && pwd)/$(basename "$arg")
   fi
   problem=$(lp_problem)
@@ -287,7 +290,7 @@ cmd_build() {
   local candidates=() ranked=()
   if [ "$arg" = auto ]; then
     while IFS= read -r p; do [ -z "$p" ] || candidates+=("$p"); done < <(portrait_files)
-    [ ${#candidates[@]} -gt 0 ] || die "brak portretów w $OUT. Najpierw: bash scripts/build-avatar.sh portraits"
+    [ ${#candidates[@]} -gt 0 ] || die "brak portretów w $PORTRAITS. Najpierw: bash scripts/build-avatar.sh portraits"
   else
     candidates=("$arg")
   fi

@@ -155,7 +155,8 @@ if ($st.ZSE_AVATAR_BUILT) {
 $dirShown = $false
 $built = $false
 while (-not $built) {
-  $seeds = ParseSeeds (WslOut "ls ~/zse-avatar/avatar_src 2>/dev/null")
+  # only this avatar's portraits (avatar_src/ also holds the old human ones, see build-avatar.sh)
+  $seeds = ParseSeeds (WslOut "ls ~/zse-avatar/avatar_src/portraits_$NewAvatar 2>/dev/null")
   if ($seeds.Count -eq 0) {
     Step "Generuje 8 portretow"
     $rc = WslRun (BuildAvatarCmd "portraits 8 1000")
@@ -165,7 +166,7 @@ while (-not $built) {
   }
   if (-not $dirShown) {
     $dir = WslOut "grep -a ^ZSE_PORTRAITS_DIR= $Log 2>/dev/null | tail -n 1 | cut -d= -f2-" | Select-Object -Last 1
-    if (-not "$dir".Trim()) { $dir = WslOut "wslpath -w ~/zse-avatar/avatar_src" | Select-Object -Last 1 }
+    if (-not "$dir".Trim()) { $dir = WslOut "wslpath -w ~/zse-avatar/avatar_src/portraits_$NewAvatar" | Select-Object -Last 1 }
     Start-Process explorer.exe "$dir".Trim()
     $dirShown = $true
   }
@@ -186,7 +187,7 @@ while (-not $built) {
   } else {
     $seed = ParseSeedChoice $a
     if ($null -eq $seed -or -not ($seeds -contains $seed)) { Warn "nie ma portretu '$a'"; continue }
-    $target = "avatar_src/portrait_$seed.png"
+    $target = "avatar_src/portraits_$NewAvatar/portrait_$seed.png"
   }
 
   Step "Buduje awatara z: $target"

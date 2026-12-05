@@ -403,14 +403,14 @@ potrzebne do budowy:
    `onnxruntime-gpu` dla CUDA 12 zamiast przypiętego przez LivePortrait 1.18.0, oraz ściąga wagi dla modelu ludzkiego
    (ok. 630 MB z Hugging Face). Na końcu sprawdza GPU w torchu i onnxruntime oraz obecność wag. Można uruchomić ponownie,
    robi tylko to, czego brakuje.
-2. `bash scripts/build-avatar.sh portraits 8 1000` tworzy portrety `avatar_src/portrait_1000.png` itd. Wybierz ten z wyraźnymi
+2. `bash scripts/build-avatar.sh portraits 8 1000` tworzy portrety `avatar_src/portraits_zse_android1/portrait_1000.png` itd. Wybierz ten z wyraźnymi
    oczami i ustami, bez niczego na twarzy.
-3. `bash scripts/build-avatar.sh build avatar_src/portrait_1003.png` robi kolejno: LivePortrait (9 s spokojnego ruchu głowy z
+3. `bash scripts/build-avatar.sh build avatar_src/portraits_zse_android1/portrait_1003.png` robi kolejno: LivePortrait (9 s spokojnego ruchu głowy z
    przykładu `d19.mp4` dołączonego do LivePortrait, zapętlonego w przód i w tył; własny film podaje się w `LP_DRIVING`),
    `genavatar.py` (wav2lip 256), kontrolę wykrycia twarzy w każdej klatce, referencje z rozchylonymi ustami
    (`make_open_mouth_refs.py`), plakat i paczkę `downloads/zse_android1.tar.gz`. Domyślne `AVATAR_ID` to `zse_android1`;
    opcje (`LIP_RATIO`, `INPAINT_MOUTH=1`, `FORCE=1`, `LP_ARGS`) są opisane na początku skryptu.
-   Zamiast pliku można podać `auto`: skrypt sprawdza detektorem twarzy wszystkie portrety z `avatar_src/`, ustawia je
+   Zamiast pliku można podać `auto`: skrypt sprawdza detektorem twarzy wszystkie portrety z `avatar_src/portraits_zse_android1/`, ustawia je
    od najlepszego i buduje pierwszy, który przejdzie. Jeśli twarz zgubi się w którejś klatce, bierze następny portret,
    a gdy nie przejdzie żaden, kończy się kodem 3.
 4. Plakat ekranu startowego ląduje w `LiveTalking/data/avatars/<id>/poster.jpg` i serwer sam podaje go pod
