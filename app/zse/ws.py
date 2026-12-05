@@ -15,12 +15,14 @@ from aiohttp import web, WSMsgType
 
 from server.session_manager import session_manager
 from utils.logger import logger
+from . import access
 from . import asr
 from . import caching
 from . import chat
 from . import config as C
 from . import faq
 from . import health
+from . import logtext
 from . import poster
 from . import rag
 from . import stats
@@ -108,11 +110,11 @@ async def zse_ws(request):
         if not text:
             return
         if asr.is_echo(text, recent_text()):
-            logger.info(f"[zse-ws] barge ignored (echo): {text!r}")
+            logger.info(f"[zse-ws] barge ignored (echo): {logtext.shown(text)}")
             return
         if not barge_state["done"] and dialog.is_active():
             barge_state["done"] = True
-            logger.info(f"[zse-ws] barge-in -> interrupt avatar ({text!r})")
+            logger.info(f"[zse-ws] barge-in -> interrupt avatar ({logtext.shown(text)})")
             dialog.cancel()
             emit({"type": "interrupted"})
 
@@ -131,7 +133,7 @@ async def zse_ws(request):
                             recent_spoken.append(ev["text"])
                         await ws.send_json({"type": "avatar", **ev})
                     except (ValueError, AttributeError, TypeError):
-                        logger.warning(f"[zse-ws] dropped malformed avatar event: {raw!r}")
+                        logger.warning(f"[zse-ws] dropped malformed avatar event ({len(raw)} zn.)")
                 while not out_q.empty():
                     await ws.send_json(out_q.get_nowait())
                 if hearing:
@@ -174,7 +176,7 @@ async def zse_ws(request):
                 emit({"type": "not_heard"})
             return
         if not ptt and asr.is_echo(text, recent_text()):
-            logger.info(f"[zse-ws] utterance ignored (echo of avatar): {text!r}")
+            logger.info(f"[zse-ws] utterance ignored (echo of avatar): {logtext.shown(text)}")
             return
         if dialog.is_active():      # user spoke over the avatar and barge-in was not confirmed earlier
             dialog.cancel()
@@ -310,6 +312,7 @@ def _start_loop_watchdog(app):
 
 
 def setup_zse(app: web.Application):
+    access.install(app)
     _start_loop_watchdog(app)
     t = time.perf_counter()
     asr.get_vad_model()
