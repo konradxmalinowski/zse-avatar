@@ -237,13 +237,18 @@ _PAIR = re.compile(rf"\b([{'A-ZĄĆĘŁŃÓŚŹŻ'}][{'a-ząćęłńóśźż'}]{
 PEOPLE_MAX = 5
 
 
-def count_people(text):
-    """Number of different persons named in `text` (first name + surname, in either order)."""
+def named_people(text):
+    """Set of (first-5-letters, first-5-letters) keys of the different persons named in `text`."""
     people = set()
     for a, b in _PAIR.findall(text):
         if _FIRST_RE.match(a.lower()) or _FIRST_RE.match(b.lower()):
             people.add((a.lower()[:5], b.lower()[:5]))
-    return len(people)
+    return people
+
+
+def count_people(text):
+    """Number of different persons named in `text` (first name + surname, in either order)."""
+    return len(named_people(text))
 
 
 COOKIE = re.compile(r"Używamy informacji zapisanych za pomocą plików cookies.*?(„Odrzuć”|\"Odrzuć\")", re.S)

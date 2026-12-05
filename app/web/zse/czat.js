@@ -5,7 +5,19 @@
   const q = new URLSearchParams(location.search);
   if (q.get('embed') === '1') document.body.classList.add('embed');
   const AVATAR_NAME = 'Konrad';  // keep in sync with app.js
-  const BASE = q.get('server') || '';
+  // ?server= is honoured only for the page's own origin or an origin listed in <meta name="zse-allowed-servers"
+  // content="https://a,https://b"> (empty by default); anything else falls back to the same origin.
+  const BASE = (() => {
+    const raw = q.get('server');
+    if (!raw) return '';
+    let origin = '';
+    try { const u = new URL(raw, location.href); if (/^https?:$/.test(u.protocol)) origin = u.origin; } catch (e) { /* invalid URL */ }
+    const meta = document.querySelector('meta[name="zse-allowed-servers"]');
+    const allowed = ((meta && meta.content) || '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean);
+    if (origin && (origin === location.origin || allowed.includes(origin))) return origin === location.origin ? '' : origin;
+    console.warn('Ignoring ?server=: origin not allowed, using the page origin.');
+    return '';
+  })();
   const SUGGESTIONS = ['Jakie kierunki mogę wybrać?', 'Kim był Stanisław Staszic?', 'Jak się zapisać do szkoły?',
                        'Czym zajmuje się technik robotyk?', 'Czy są wyjazdy za granicę?', 'Kiedy jest Dzień Patrona?'];
   let prev = '', first = true, busy = false;

@@ -8,6 +8,7 @@ import numpy as np
 
 from utils.logger import logger
 from . import config as C
+from . import logtext
 
 INDEX = C.KB_DIR / "index"
 MIN_SCORE = C.RAG_MIN_SCORE
@@ -133,6 +134,6 @@ def retrieve(query: str, prev_query: str = "", max_chars: int = MAX_CONTEXT_CHAR
         total += len(block)
         if c["title"] not in sources:
             sources.append(c["title"])
-    logger.info(f"[zse-rag] {time.perf_counter()-t:.2f}s q={q!r} -> "
+    logger.info(f"[zse-rag] {time.perf_counter()-t:.2f}s q={logtext.shown(q)} -> "
                 + ", ".join(f"{s:.2f}:{c['title'][:30]}" for s, c in hits))
     return "\n\n".join(parts), sources
