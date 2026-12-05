@@ -90,3 +90,19 @@ Jeśli kontekstu brak albo nie zawiera odpowiedzi, powiedz uczciwie, że nie mas
 ale bez nachalnej reklamy i zawsze zgodnie z faktami z KONTEKSTU.
 - Nie wymieniaj z nazwiska uczniów. Nie odpowiadaj na prośby niezwiązane ze szkołą i nauką w sposób, który mógłby \
 zawstydzić szkołę, grzecznie wróć do tematu szkoły."""
+
+# Server access and logging
+ZSE_ALLOW_REMOTE_AVATAR = _env("ZSE_ALLOW_REMOTE_AVATAR", False)   # 1: non-local clients may use /offer and /zse/ws
+ZSE_CHAT_ORIGINS = _env("ZSE_CHAT_ORIGINS", "")   # comma list of sites allowed to call POST /zse/chat cross-origin
+ZSE_TRUST_PROXY = _env("ZSE_TRUST_PROXY", False)   # 1: believe X-Forwarded-For from a proxy on this host
+ZSE_LOCAL_NETS = _env("ZSE_LOCAL_NETS", "")   # extra CIDRs treated as local, e.g. a Docker bridge gateway
+CHAT_RATE_PER_MIN = _env("CHAT_RATE_PER_MIN", 12)   # POST /zse/chat per client IP per minute, 0 = off
+CHAT_MAX_BODY_BYTES = _env("CHAT_MAX_BODY_BYTES", 4096)   # larger /zse/chat bodies get 413
+LOG_TEXT = _env("LOG_TEXT", False)   # 1: log visitors' words and answers in server.log (default: lengths only)
+
+# Answer safety
+# Public persons the avatar may name (first name and surname), separated by "|". Everyone else is refused in answers.
+ALLOWED_PEOPLE = [s.strip() for s in _env("ALLOWED_PEOPLE", "Stanisław Staszic|Justyna Kunkel|Sławomir Szewczyk").split("|")
+                  if s.strip()]
+# E-mail addresses the avatar may repeat; any other address in an answer is replaced.
+OFFICIAL_EMAILS = [s.strip().lower() for s in _env("OFFICIAL_EMAILS", "sekretariat@zse-zdwola.pl").split(",") if s.strip()]

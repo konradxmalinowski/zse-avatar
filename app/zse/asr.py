@@ -8,6 +8,7 @@ import torch
 
 from utils.logger import logger
 from . import config as C
+from . import logtext
 
 SR = 16000
 VAD_CHUNK = 512  # Silero requirement at 16 kHz (32 ms)
@@ -85,23 +86,23 @@ def transcribe(audio: np.ndarray) -> str:
     kept = [s for s in segs if s.no_speech_prob < 0.5 and s.avg_logprob > -1.0]
     if len(kept) < len(segs):
         logger.info(f"[zse-asr] dropped {len(segs)-len(kept)} uncertain segment(s): "
-                    + "; ".join(f"{s.text.strip()!r} nsp={s.no_speech_prob:.2f} lp={s.avg_logprob:.2f}"
+                    + "; ".join(f"{logtext.shown(s.text.strip())} nsp={s.no_speech_prob:.2f} lp={s.avg_logprob:.2f}"
                                 for s in segs if s not in kept))
     text = " ".join(s.text.strip() for s in kept).strip()
     # large-v3-turbo on noise sometimes starts with the prompt itself ("Pytania o szkołę, ...")
     text = re.sub(r"^\s*pytania o szkoł\w*( ZSE)?( w Zduńskiej Woli)?[\s,:.]*", "", text, flags=re.I).strip()
     if text and _copies_prompt(text):
-        logger.info(f"[zse-asr] dropped prompt echo: {text!r}")
+        logger.info(f"[zse-asr] dropped prompt echo: {logtext.shown(text)}")
         text = ""
     if _HALLUCINATIONS.search(text) and len(text) < 60:
-        logger.info(f"[zse-asr] dropped hallucination: {text!r}")
+        logger.info(f"[zse-asr] dropped hallucination: {logtext.shown(text)}")
         text = ""
     # repetition loop ("A, w A, w A, w ..."): keep the first occurrence
     m = re.match(r"^(.{6,}?)(?:[\s,.]*\1){2,}", text)
     if m:
-        logger.info(f"[zse-asr] collapsed repetition loop: {text[:80]!r}")
+        logger.info(f"[zse-asr] collapsed repetition loop: {logtext.shown(text[:80])}")
         text = m.group(1).strip(" ,")
-    logger.info(f"[zse-asr] {len(audio)/SR:.1f}s audio -> {time.perf_counter()-t:.2f}s: {text!r}")
+    logger.info(f"[zse-asr] {len(audio)/SR:.1f}s audio -> {time.perf_counter()-t:.2f}s: {logtext.shown(text)}")
     return text
 
 

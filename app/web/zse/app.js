@@ -11,12 +11,28 @@
     const scale = () => document.documentElement.style.setProperty('--s', String(Math.min(1.3, Math.max(1, innerHeight / 1080))));
     scale(); addEventListener('resize', scale);
   }
-  if (q.get('badge')) $('badge').textContent = q.get('badge');
+  // ?badge= is plain text (textContent), control characters stripped, capped at 40 characters.
+  const badgeText = (q.get('badge') || '').replace(/[\u0000-\u001f\u007f-\u009f]/g, '').trim().slice(0, 40);
+  if (badgeText) $('badge').textContent = badgeText;
   // Avatar name: one place to rename. The download filename uses the instrumental case ("z Konradem").
   const AVATAR_NAME = 'Konrad';
   const SAVE_FILENAME = 'rozmowa-z-konradem-zse.txt';
-  const BASE = q.get('server') || '';
-  const STUN = q.get('stun');
+  // ?server= is honoured only for the page's own origin or an origin listed in <meta name="zse-allowed-servers"
+  // content="https://a,https://b"> (empty by default); anything else falls back to the same origin.
+  const BASE = (() => {
+    const raw = q.get('server');
+    if (!raw) return '';
+    let origin = '';
+    try { const u = new URL(raw, location.href); if (/^https?:$/.test(u.protocol)) origin = u.origin; } catch (e) { /* invalid URL */ }
+    const meta = document.querySelector('meta[name="zse-allowed-servers"]');
+    const allowed = ((meta && meta.content) || '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean);
+    if (origin && (origin === location.origin || allowed.includes(origin))) return origin === location.origin ? '' : origin;
+    console.warn('Ignoring ?server=: origin not allowed, using the page origin.');
+    return '';
+  })();
+  // ?stun= accepts only plain stun: URLs; turn:/turns: (which carry credentials) and anything else are ignored.
+  const STUN = /^stun:[^\s,]+$/i.test(q.get('stun') || '') ? q.get('stun') : '';
+  if (q.get('stun') && !STUN) console.warn('Ignoring ?stun=: only stun: URLs are accepted.');
   const AUTO = q.get('tryb') === 'auto';
   const IDLE_RESET_MS = (+q.get('reset') || 120) * 1000;
   const IDLE_WARN_MS = Math.min(10000, IDLE_RESET_MS / 2);

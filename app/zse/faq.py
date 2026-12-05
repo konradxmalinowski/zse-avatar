@@ -7,6 +7,7 @@ import numpy as np
 
 from utils.logger import logger
 from . import config as C
+from . import logtext
 from . import rag
 
 FAQ_FILE = C.KB_DIR / "faq.md"
@@ -58,5 +59,5 @@ def match(question: str):
     sims = _qemb @ q
     i = int(np.argmax(sims))
     key, answer = _entries[_qidx[i]]
-    logger.info(f"[zse-faq] best {key} {sims[i]:.3f} for {question!r}")
+    logger.info(f"[zse-faq] best {key} {sims[i]:.3f} for {logtext.shown(question)}")
     return (key, answer, float(sims[i])) if sims[i] >= MIN_SIM else None
