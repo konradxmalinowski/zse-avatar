@@ -100,7 +100,7 @@ Kontener ma `HEALTHCHECK` na `/zse/health`, ale Docker sam nie restartuje konten
 - Strona: http://localhost:8010/, przycisk „Porozmawiaj ze mną”.
 
 ### Jak się rozmawia
-Trzeba przytrzymać czerwony przycisk (albo spację), mówić i puścić po zakończeniu. Na gwarnej sali to jedyny pewny
+Trzeba przytrzymać niebieski przycisk (albo spację), mówić i puścić po zakończeniu. Na gwarnej sali to jedyny pewny
 sposób, bo awatar w ten sposób nie reaguje na rozmowy w tle. Naciśnięcie przycisku od razu przerywa awatara.
 Można też kliknąć gotowe pytanie z podpowiedzi albo **napisać pytanie**: w polu pod rozmową, a w kiosku, na pionowym
 ekranie i na telefonie po kliknięciu „Napisz”. Wpisane pytanie działa tak samo jak zadane głosem: Konrad odpowiada głosem,
