@@ -14,7 +14,7 @@ case "$AV" in zse_android*) DEFAULT_TAG=assets-v2 ;; *) DEFAULT_TAG=assets-v1 ;;
 TAG=${ASSETS_TAG:-$DEFAULT_TAG}
 [ -d "LiveTalking/data/avatars/$AV/ref_imgs" ] || { echo "no finished avatar $AV in LiveTalking/data/avatars (run scripts/build-avatar.sh)" >&2; exit 1; }
 mkdir -p downloads
-tar -czf downloads/$AV.tar.gz -C LiveTalking/data/avatars $AV
+tar --exclude=.local-build --exclude=.release-sha256 -czf downloads/$AV.tar.gz -C LiveTalking/data/avatars $AV
 cp LiveTalking/models/wav2lip.pth downloads/wav2lip.pth
 NEW=$(mktemp)
 trap 'rm -f "$NEW"' EXIT
