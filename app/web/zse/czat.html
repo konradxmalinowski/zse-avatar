@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0e13">
+<meta name="theme-color" content="#1a1d31">
 <meta name="zse-allowed-servers" content="">
 <title>Czat z Konradem, ZSE</title>
 <style>
-  /* Same design as the avatar page: graphite, faint circuit grid, school red, sharp corners, Bahnschrift. */
+  /* Same design as the avatar page: colours of zse-zdwola.pl (navy, school blue), faint circuit grid, sharp corners, Bahnschrift. */
   :root {
-    --bg: #0b0e13; --bg-2: #11151c; --line: #232a35; --line-2: #2f3846;
-    --ink: #eef1f5; --dim: #a3acba; --faint: #6c7686; --red: #d7262f; --red-hi: #ec3a43; --ok: #3ccf7a; --talk: #7ea2ff;
+    --bg: #151829; --bg-2: #1c1f35; --line: #2a2b4a; --line-2: #3a3f66;
+    --ink: #f2f5f7; --dim: #abb8c3; --faint: #7c86ab; --accent: #2872fa; --accent-hi: #1559ed; --ok: #3ccf7a; --talk: #9fc0ff;
     --display: "Bahnschrift", "DIN Alternate", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
     --text: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
     --pad: 28px;
@@ -26,14 +26,14 @@
   }
   :focus-visible { outline: 3px solid var(--talk); outline-offset: 3px; }
   .top { height: 76px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-         padding: 0 var(--pad); border-bottom: 1px solid var(--line); background: var(--bg); }
+         padding: 0 var(--pad); border-bottom: 1px solid var(--line); background: #1a1d31; }
   .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
   .brand img { width: 44px; height: 44px; flex: none; }
   .brand b { display: block; font: 600 18px/1.15 var(--display); }
   .brand span { display: block; font-size: 13px; color: var(--dim); }
   .top a { flex: none; display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--line-2);
            color: var(--ink); text-decoration: none; font: 600 14px/1 var(--display); letter-spacing: .06em; text-transform: uppercase; }
-  .top a::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+  .top a::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
   .top a:hover { border-color: var(--dim); }
   body.embed .top { display: none; }
 
@@ -41,7 +41,7 @@
           background: var(--bg); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
   body.embed .card { border: 0; width: 100%; }
   .card header { display: flex; align-items: center; gap: 14px; padding: 18px var(--pad); border-bottom: 1px solid var(--line); }
-  .card header img { width: 52px; height: 52px; object-fit: cover; object-position: 50% 22%; flex: none; border-left: 4px solid var(--red); }
+  .card header img { width: 52px; height: 52px; object-fit: cover; object-position: 50% 22%; flex: none; border-left: 4px solid var(--accent); }
   .card header b { display: block; font: 600 22px/1.1 var(--display); }
   .card header span { display: flex; align-items: center; gap: 8px; font: 600 12px/1.2 var(--display); letter-spacing: .12em;
                       text-transform: uppercase; color: var(--faint); margin-top: 4px; }
@@ -52,7 +52,7 @@
   .msg { white-space: pre-wrap; overflow-wrap: anywhere; }
   .msg.user { align-self: flex-end; max-width: 80%; padding: 10px 14px; background: var(--bg-2); border: 1px solid var(--line-2);
               font: 600 16px/1.35 var(--display); }
-  .msg.bot { max-width: 92%; padding-left: 14px; border-left: 3px solid var(--red); font-size: 18px; line-height: 1.45; }
+  .msg.bot { max-width: 92%; padding-left: 14px; border-left: 3px solid var(--accent); font-size: 18px; line-height: 1.45; }
   .msg.sys { align-self: flex-start; padding: 10px 14px; border-left: 3px solid var(--line-2); color: var(--dim); font-size: 14px; }
   .typing { display: inline-flex; gap: 5px; padding: 6px 0; }
   .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); animation: blink 1.2s infinite; }
@@ -64,15 +64,15 @@
   .chips::-webkit-scrollbar { display: none; }
   .chip { flex: none; white-space: nowrap; padding: 10px 14px; border: 1px solid var(--line-2); background: none; color: var(--ink);
           font: inherit; font-size: 15px; cursor: pointer; }
-  .chip:hover { border-color: var(--red); background: rgba(215,38,47,.08); }
+  .chip:hover { border-color: var(--accent); background: rgba(40,114,250,.08); }
   form { flex: none; display: flex; margin: 0 var(--pad) 18px; border: 1px solid var(--line-2); }
   form:focus-within { border-color: var(--talk); }
   input { flex: 1; min-width: 0; font: inherit; font-size: 17px; color: var(--ink); background: var(--bg-2); border: 0; padding: 15px 16px; }
   input::placeholder { color: var(--faint); }
   input:focus-visible { outline: none; }
-  .send { padding: 0 22px; border: 0; background: var(--red); color: #fff; font: 600 14px/1 var(--display); letter-spacing: .1em;
+  .send { padding: 0 22px; border: 0; background: var(--accent); color: #fff; font: 600 14px/1 var(--display); letter-spacing: .1em;
           text-transform: uppercase; cursor: pointer; }
-  .send:hover { background: var(--red-hi); } .send:disabled { opacity: .5; cursor: default; }
+  .send:hover { background: var(--accent-hi); } .send:disabled { opacity: .5; cursor: default; }
   .foot { flex: none; font-size: 12px; color: var(--faint); text-align: center; padding: 10px 16px 14px; }
   @media (max-width: 560px) {
     :root { --pad: 16px; }

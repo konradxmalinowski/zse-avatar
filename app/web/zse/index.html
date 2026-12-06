@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0e13">
+<meta name="theme-color" content="#1a1d31">
 <meta name="zse-allowed-servers" content="">
 <title>Konrad, wirtualny ambasador ZSE</title>
 <style>
-  /* Design: an information board of a technical school. Graphite background with a faint circuit grid, one school
-     red, sharp corners, Bahnschrift (DIN-like, built into Windows, works offline) for headings and labels.
-     Video on the left, a readable panel on the right; stacked on portrait and narrow screens. */
+  /* Design: an information board of a technical school in the colours of zse-zdwola.pl: navy background with a faint
+     circuit grid, the school blue as the one accent, sharp corners, Bahnschrift (DIN-like, built into Windows, offline)
+     for headings and labels. Video on the left, a readable panel on the right; stacked on portrait and narrow screens. */
   :root {
-    --bg: #0b0e13; --bg-2: #11151c; --line: #232a35; --line-2: #2f3846;
-    --ink: #eef1f5; --dim: #a3acba; --faint: #6c7686;
-    --red: #d7262f; --red-hi: #ec3a43; --ok: #3ccf7a; --warn: #f2b33d; --talk: #7ea2ff;
+    --bg: #151829; --bg-2: #1c1f35; --line: #2a2b4a; --line-2: #3a3f66;
+    --ink: #f2f5f7; --dim: #abb8c3; --faint: #7c86ab;
+    --accent: #2872fa; --accent-hi: #1559ed; --ok: #3ccf7a; --warn: #f2b33d; --talk: #9fc0ff;
     --display: "Bahnschrift", "DIN Alternate", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
     --text: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
     --s: 1;                         /* type scale, larger in kiosk mode */
@@ -38,13 +38,13 @@
 
   /* ---------- header ---------- */
   .top { height: var(--head); display: flex; align-items: center; justify-content: space-between; gap: 16px;
-         padding: 0 var(--side); border-bottom: 1px solid var(--line); background: var(--bg); }
+         padding: 0 var(--side); border-bottom: 1px solid var(--line); background: #1a1d31; }
   .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
   .brand img { width: calc(44px * var(--s)); height: calc(44px * var(--s)); flex: none; }
   .brand b { display: block; font: 600 calc(18px * var(--s))/1.15 var(--display); letter-spacing: .01em; }
   .brand span { display: block; font-size: calc(13px * var(--s)); color: var(--dim); }
   .badge { display: flex; align-items: center; gap: 12px; font: calc(14px * var(--s))/1.2 var(--display); color: var(--dim); white-space: nowrap; }
-  .badge strong { color: #fff; background: var(--red); padding: 6px 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+  .badge strong { color: #fff; background: var(--accent); padding: 6px 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
   body.embed .top { display: none; }
 
   /* ---------- layout ---------- */
@@ -54,13 +54,13 @@
   body.embed main { height: 100%; }
   .stage { position: relative; min-height: 0; display: grid; place-items: center; padding: var(--pad); border-right: 1px solid var(--line); }
   .frame { position: relative; height: 100%; max-height: min(100%, 860px); max-width: 100%; aspect-ratio: 640 / 718; min-height: 0;
-           background: #151a22; overflow: hidden; container-type: size; outline: 1px solid var(--line-2); }
-  .frame::before { content: ""; position: absolute; left: 0; top: 0; width: 6px; height: 100%; background: var(--red); z-index: 2; }
+           background: #1d2038; overflow: hidden; container-type: size; outline: 1px solid var(--line-2); }
+  .frame::before { content: ""; position: absolute; left: 0; top: 0; width: 6px; height: 100%; background: var(--accent); z-index: 2; }
   .frame video, .frame img.poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .nametag { position: absolute; left: 6px; top: 18px; z-index: 2; display: flex; align-items: stretch;
              font: 600 calc(14px * var(--s))/1 var(--display); letter-spacing: .06em; }
-  .nametag::before { content: "KONRAD"; background: var(--red); color: #fff; padding: 9px 12px; letter-spacing: .14em; }
-  .nametag > span { display: flex; align-items: center; gap: 8px; padding: 9px 12px; background: rgba(11,14,19,.86); color: var(--ink); }
+  .nametag::before { content: "KONRAD"; background: var(--accent); color: #fff; padding: 9px 12px; letter-spacing: .14em; }
+  .nametag > span { display: flex; align-items: center; gap: 8px; padding: 9px 12px; background: rgba(21,24,41,.86); color: var(--ink); }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--faint); flex: none; }
   .nametag[data-s="listening"] .dot { background: var(--ok); }
   .nametag[data-s="hearing"] .dot { background: var(--ok); animation: pulse .7s infinite; }
@@ -69,7 +69,7 @@
   @keyframes pulse { 50% { transform: scale(1.6); opacity: .55; } }
   .subs { display: none; }        /* the panel shows the conversation in large type; nothing covers the lip-sync */
   .idle-warn { position: absolute; inset: auto 0 0 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-               padding: 18px 20px 18px 26px; background: rgba(11,14,19,.94); border-top: 3px solid var(--red);
+               padding: 18px 20px 18px 26px; background: rgba(21,24,41,.94); border-top: 3px solid var(--accent);
                font: 600 calc(18px * var(--s))/1.25 var(--display); }
   .idle-warn p { margin: 0; }
 
@@ -78,22 +78,22 @@
   .start { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: center; gap: 22px;
            padding: var(--pad) calc(var(--pad) * 1.6); }
   .start h1 { margin: 0; font: 600 calc(54px * var(--s))/1.02 var(--display); letter-spacing: -.01em; }
-  .start h1 em { font-style: normal; color: var(--red-hi); }
+  .start h1 em { font-style: normal; color: var(--accent-hi); }
   .start .lead { margin: 0; font-size: calc(19px * var(--s)); color: var(--dim); max-width: 32em; }
   .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-top: 1px solid var(--line); max-width: 34em; }
   .steps li { display: grid; grid-template-columns: calc(44px * var(--s)) 1fr; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--line);
               font-size: calc(17px * var(--s)); }
-  .steps li b { font: 600 calc(22px * var(--s))/1 var(--display); color: var(--red-hi); }
+  .steps li b { font: 600 calc(22px * var(--s))/1 var(--display); color: var(--accent-hi); }
   .steps .kb { color: var(--dim); }
   .start-row { display: flex; align-items: center; flex-wrap: wrap; gap: 18px 24px; }
-  .btn { display: inline-flex; align-items: center; gap: 12px; padding: 18px 28px; background: var(--red); color: #fff;
+  .btn { display: inline-flex; align-items: center; gap: 12px; padding: 18px 28px; background: var(--accent); color: #fff;
          font: 600 calc(18px * var(--s))/1 var(--display); letter-spacing: .08em; text-transform: uppercase; transition: background .15s; }
   .btn::after { content: "\2192"; font-size: 1.2em; letter-spacing: 0; }
-  .btn:hover { background: var(--red-hi); } .btn:disabled { opacity: .6; cursor: default; }
+  .btn:hover { background: var(--accent-hi); } .btn:disabled { opacity: .6; cursor: default; }
   .start-chat { color: var(--dim); font-size: calc(15px * var(--s)); text-decoration: underline; text-underline-offset: 4px; }
   .start-chat:hover { color: var(--ink); }
   body.kiosk .start-chat { display: none; }
-  .start .start-note { padding: 12px 16px; border-left: 4px solid var(--red); background: rgba(215,38,47,.12); font-size: calc(15px * var(--s)); }
+  .start .start-note { padding: 12px 16px; border-left: 4px solid var(--accent); background: rgba(40,114,250,.12); font-size: calc(15px * var(--s)); }
   .start .start-note:empty { display: none; }
 
   .convo { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -110,13 +110,13 @@
   .msg { white-space: pre-wrap; overflow-wrap: anywhere; transition: opacity .3s; }
   .msg.user { font: 600 calc(17px * var(--s))/1.3 var(--display); color: var(--dim); padding-left: 14px; border-left: 3px solid var(--line-2); }
   .msg.user::before { content: "Pytanie"; display: block; font-size: .7em; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); margin-bottom: 4px; }
-  .msg.bot { font-size: calc(22px * var(--s)); line-height: 1.38; padding-left: 14px; border-left: 3px solid var(--red); }
+  .msg.bot { font-size: calc(22px * var(--s)); line-height: 1.38; padding-left: 14px; border-left: 3px solid var(--accent); }
   .msg.bot.cut { opacity: .6; }
   .msg.sys { font-size: calc(14px * var(--s)); color: var(--faint); }
   #log .msg { opacity: .45; }
   #log .msg:nth-last-child(-n+2), #log .msg.sys { opacity: 1; }
 
-  .mic-warn { margin: 0 var(--pad) 12px; padding: 12px 16px; border-left: 4px solid var(--red); background: rgba(215,38,47,.12);
+  .mic-warn { margin: 0 var(--pad) 12px; padding: 12px 16px; border-left: 4px solid var(--accent); background: rgba(40,114,250,.12);
               font-size: calc(15px * var(--s)); overflow-wrap: anywhere; }
   /* one scrollable row: the conversation keeps the space */
   .chips { display: flex; flex-wrap: nowrap; gap: 8px; padding: 4px var(--pad) 14px; overflow-x: auto; scrollbar-width: none;
@@ -124,17 +124,17 @@
   .chips::-webkit-scrollbar { display: none; }
   .chip { flex: none; white-space: nowrap; padding: 10px 14px; border: 1px solid var(--line-2); color: var(--ink); font-size: calc(15px * var(--s)); text-align: left;
           transition: border-color .15s, background .15s; }
-  .chip:hover { border-color: var(--red); background: rgba(215,38,47,.08); }
-  .chip:active { background: rgba(215,38,47,.18); }
+  .chip:hover { border-color: var(--accent); background: rgba(40,114,250,.08); }
+  .chip:active { background: rgba(40,114,250,.18); }
 
   .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; padding: 16px var(--pad); border-top: 1px solid var(--line); background: var(--bg-2); }
   .ptt-wrap { display: grid; grid-template-columns: var(--ptt) auto; grid-template-rows: auto auto; column-gap: 16px; row-gap: 8px; align-items: center; }
-  .ptt { grid-row: 1 / 3; position: relative; width: var(--ptt); height: var(--ptt); border-radius: 50%; background: var(--red);
+  .ptt { grid-row: 1 / 3; position: relative; width: var(--ptt); height: var(--ptt); border-radius: 50%; background: var(--accent);
          display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; transition: transform .1s, background .15s; }
   .ptt svg { width: 40%; height: 40%; color: #fff; }
-  .ptt:hover { background: var(--red-hi); }
-  .ptt.held { transform: scale(1.06); background: var(--red-hi); }
-  .ptt.held::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 3px solid var(--red-hi); animation: ring 1s infinite; }
+  .ptt:hover { background: var(--accent-hi); }
+  .ptt.held { transform: scale(1.06); background: var(--accent-hi); }
+  .ptt.held::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 3px solid var(--accent-hi); animation: ring 1s infinite; }
   @keyframes ring { from { transform: scale(.9); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
   .ptt-label { font: 600 calc(18px * var(--s))/1.2 var(--display); align-self: end; white-space: nowrap; }
   .ptt-label kbd { font: 600 .75em/1 var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--dim);
@@ -155,15 +155,15 @@
   .mic-pick select option { color: #111; background: #fff; }
   .mic-pick:focus-within { outline: 3px solid var(--talk); outline-offset: 3px; }
   .mic-pick select:focus-visible { outline: none; }
-  .mic-pick.alert { border-color: var(--red); color: var(--ink); }
+  .mic-pick.alert { border-color: var(--accent); color: var(--ink); }
 
   form.typing { display: flex; gap: 0; margin: 0 var(--pad) 14px; border: 1px solid var(--line-2); }
   form.typing input { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: var(--bg-2); border: 0; padding: 14px 16px; }
   form.typing input::placeholder { color: var(--faint); }
   form.typing input:focus-visible { outline: none; }
   form.typing:focus-within { border-color: var(--talk); }
-  .send { padding: 0 20px; background: var(--red); color: #fff; font: 600 calc(14px * var(--s))/1 var(--display); letter-spacing: .1em; text-transform: uppercase; }
-  .send:hover { background: var(--red-hi); } .send:disabled { opacity: .45; cursor: default; }
+  .send { padding: 0 20px; background: var(--accent); color: #fff; font: 600 calc(14px * var(--s))/1 var(--display); letter-spacing: .1em; text-transform: uppercase; }
+  .send:hover { background: var(--accent-hi); } .send:disabled { opacity: .45; cursor: default; }
   body.kiosk #textForm { display: none; }      /* kiosk: the "Napisz" button opens the field */
   .foot { padding: 10px var(--pad) 14px; font-size: calc(12px * var(--s)); color: var(--faint); }
 
@@ -246,7 +246,7 @@
       <p class="lead">Zapytaj mnie o kierunki, rekrutację, praktyki za granicą albo o patrona naszej szkoły, Stanisława Staszica.</p>
       <ol class="steps">
         <li><b>1</b><span>Kliknij „Porozmawiaj ze mną”.</span></li>
-        <li><b>2</b><span id="startHow">Przytrzymaj czerwony przycisk z mikrofonem<span class="kb"> (albo spację)</span> i zadaj pytanie.</span></li>
+        <li><b>2</b><span id="startHow">Przytrzymaj niebieski przycisk z mikrofonem<span class="kb"> (albo spację)</span> i zadaj pytanie.</span></li>
         <li><b>3</b><span>Puść przycisk i posłuchaj odpowiedzi.</span></li>
       </ol>
       <div class="start-note" id="startNote" role="status"></div>
