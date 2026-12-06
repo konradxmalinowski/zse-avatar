@@ -41,12 +41,36 @@ download() {
   (cd "$DL" && sha256sum -c - <<<"$line") || { rm -f "$DL/$2"; return 1; }
 }
 
-avatar_ready() { [ -d "$LT_DATA/data/avatars/$1/ref_imgs" ]; }
+# An avatar folder unpacked from a Release holds .release-sha256 (its line of assets.sha256), one built by
+# build-avatar.sh holds .local-build. A folder with neither (e.g. built by an older build-avatar.sh, possibly from the
+# wrong portrait) or from an older Release is replaced by the published archive; the old one is moved to <id>.old-<time>.
+sum_line() { grep "  $1.tar.gz\$" "$SUMS" || true; }
+avatar_ready() {
+  local dir="$LT_DATA/data/avatars/$1" line
+  [ -d "$dir/ref_imgs" ] || return 1
+  [ -f "$dir/.local-build" ] && return 0
+  line=$(sum_line "$1")
+  [ -n "$line" ] || return 0      # nothing published to compare with: keep what is here
+  [ "$(cat "$dir/.release-sha256" 2>/dev/null)" = "$line" ] && return 0
+  echo "awatar $1 na dysku rozni sie od opublikowanego, pobieram aktualny"
+  return 1
+}
 
 get_avatar() {
+  local dir="$LT_DATA/data/avatars/$1" old
   avatar_ready "$1" && return 0
-  download "$(tag_of "$1")" "$1.tar.gz" || return 1
+  if ! download "$(tag_of "$1")" "$1.tar.gz"; then
+    [ -d "$dir/ref_imgs" ] || return 1
+    echo "UWAGA: nie udalo sie pobrac $1, zostaje wersja, ktora jest na dysku."
+    return 0
+  fi
+  if [ -d "$dir" ]; then
+    old="$dir.old-$(date +%Y%m%d-%H%M%S)"
+    mv "$dir" "$old"
+    echo "poprzedni $1 przeniesiony do $old"
+  fi
   tar -xzf "$DL/$1.tar.gz" -C "$LT_DATA/data/avatars"
+  sum_line "$1" > "$dir/.release-sha256"
 }
 
 if [ ! -s "$LT_DATA/models/wav2lip.pth" ]; then
