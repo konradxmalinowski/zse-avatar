@@ -48,16 +48,29 @@ if [ "${1:-}" = "--is-stale" ]; then
   echo "Dzialajacy serwer ma inna wersje kodu, ustawien (local.env) albo awatara niz teraz: ponowne uruchomienie."
   exit 0
 fi
-if [ "${1:-}" = "--stop" ]; then
+# Restart loops of other foreground starts ("bash start.sh" ends the command line), not this script nor its own
+# subshells (a command substitution is a forked copy of this script with the same command line).
+other_loops() {
+  local p pat="/$(basename "$HERE")/start\.sh\$"
+  for p in $(pgrep -u "$(id -u)" -f "$pat" || true); do
+    [ "$p" = "$$" ] || [ "$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')" = "$$" ] || echo "$p"
+  done
+}
+# Stop a running server together with its restart loop. Killing only the server is not enough: the loop would start
+# it again, load the models into GPU memory once more and fail on the busy port, over and over.
+stop_running() {
+  local loops
+  loops=$(other_loops)
   # TERM first reaches the restart loop below (its trap sets STOP), so the loop ends instead of restarting.
-  pat="/$(basename "$HERE")/start\.sh\$"
-  loops=$(pgrep -u "$(id -u)" -f "$pat" || true)
   [ -z "$loops" ] || kill $loops 2>/dev/null || true
-  sleep 1
+  [ -z "$loops" ] || sleep 1
   pkill -u "$(id -u)" -f "app.py --transport webrtc" 2>/dev/null || true
   for i in $(seq 15); do pgrep -u "$(id -u)" -f "app.py --transport webrtc" >/dev/null || break; sleep 1; done
   pkill -9 -u "$(id -u)" -f "app.py --transport webrtc" 2>/dev/null || true
-  for i in $(seq 10); do pgrep -u "$(id -u)" -f "$pat" >/dev/null || break; sleep 1; done
+  for i in $(seq 10); do [ -n "$(other_loops)" ] || break; sleep 1; done
+}
+if [ "${1:-}" = "--stop" ]; then
+  stop_running
   f=$(running_file) && rm -f "$f"
   echo "Serwer zatrzymany."
   exit 0
@@ -91,7 +104,12 @@ curl -s "$OLLAMA_URL/api/generate" -d "{\"model\":\"$LLM_MODEL\",\"keep_alive\":
        -d "{\"model\":\"$LLM_MODEL\",\"keep_alive\":-1,\"options\":{\"num_ctx\":${LLM_NUM_CTX:-4096}}}" >/dev/null
 ) &
 
-pkill -f "app.py --transport webrtc" 2>/dev/null && sleep 2 || true
+# One server per machine: a new start replaces the running one (and its restart loop, see stop_running).
+if pgrep -u "$(id -u)" -f "app.py --transport webrtc" >/dev/null || [ -n "$(other_loops)" ]; then
+  echo "Zatrzymuję poprzednio uruchomiony serwer awatara."
+  stop_running
+  sleep 1
+fi
 CMD=(python app.py --transport webrtc --model wav2lip --avatar_id "$AVATAR_ID" --tts piper --REF_FILE "$VOICE"
      --batch_size "${BATCH_SIZE:-8}" --max_session "${MAX_SESSION:-2}" --listenport "${PORT:-8010}" --stun "${STUN:-}")
 if [ "$1" = "--bg" ]; then
