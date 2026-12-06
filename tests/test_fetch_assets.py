@@ -128,3 +128,50 @@ def test_locally_built_default_is_not_downloaded(env):
     assert r.returncode == 0, r.stderr
     assert "tar.gz" not in _curl_log(rel)
     assert "UWAGA" not in r.stdout
+
+
+def test_stale_local_android_without_marker_is_replaced_by_the_published_one(env):
+    # a zse_android1 built by an older build-avatar.sh (no marker) must not hide the published avatar
+    home, rel, avatars, write_sums, run = env
+    write_sums("wav2lip.pth", "zse_kuba3.tar.gz", "zse_android1.tar.gz")
+    (avatars / "zse_android1" / "ref_imgs").mkdir(parents=True)
+    (avatars / "zse_android1" / "ref_imgs" / "old.png").write_bytes(b"old")
+    r = run()
+    assert r.returncode == 0, r.stderr
+    assert "assets-v2/zse_android1.tar.gz" in _curl_log(rel)
+    assert (avatars / "zse_android1" / "ref_imgs" / "0.png").exists()
+    assert not (avatars / "zse_android1" / "ref_imgs" / "old.png").exists()
+    old = [d for d in avatars.iterdir() if d.name.startswith("zse_android1.old-")]
+    assert len(old) == 1 and (old[0] / "ref_imgs" / "old.png").exists()
+    assert (avatars / "zse_android1" / ".release-sha256").read_text().strip().endswith("  zse_android1.tar.gz")
+
+
+def test_avatar_from_the_current_release_is_not_downloaded_again(env):
+    home, rel, avatars, write_sums, run = env
+    write_sums("wav2lip.pth", "zse_kuba3.tar.gz", "zse_android1.tar.gz")
+    assert run().returncode == 0
+    (rel / "curl.log").unlink()
+    r = run()
+    assert r.returncode == 0, r.stderr
+    assert "tar.gz" not in _curl_log(rel)
+
+
+def test_local_build_marker_keeps_the_avatar_even_when_published(env):
+    home, rel, avatars, write_sums, run = env
+    write_sums("wav2lip.pth", "zse_kuba3.tar.gz", "zse_android1.tar.gz")
+    (avatars / "zse_android1" / "ref_imgs").mkdir(parents=True)
+    (avatars / "zse_android1" / ".local-build").write_text("x")
+    r = run()
+    assert r.returncode == 0, r.stderr
+    assert "tar.gz" not in _curl_log(rel)
+
+
+def test_stale_avatar_is_kept_when_the_download_fails(env):
+    home, rel, avatars, write_sums, run = env
+    write_sums("wav2lip.pth", "zse_kuba3.tar.gz", "zse_android1.tar.gz")
+    (rel / "assets-v2" / "zse_android1.tar.gz").unlink()     # offline / 404
+    (avatars / "zse_android1" / "ref_imgs").mkdir(parents=True)
+    r = run()
+    assert r.returncode == 0, r.stderr
+    assert (avatars / "zse_android1" / "ref_imgs").is_dir()
+    assert not [d for d in avatars.iterdir() if ".old-" in d.name]

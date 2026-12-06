@@ -264,6 +264,8 @@ build_core() {   # one portrait -> finished avatar in $AVDIR
   step "Plakat ekranu startowego"
   python "$ZSE_HOME/tools/avatar_check.py" poster "$AVDIR" "$OUT/poster_$AV.jpg" --frame "${POSTER_FRAME:-0}"
   cp "$OUT/poster_$AV.jpg" "$AVDIR/poster.jpg"
+  # fetch-assets.sh keeps a local build and does not replace it with the published one
+  rm -f "$AVDIR/.release-sha256" && date '+%F %T' > "$AVDIR/.local-build"
 
   step "Pakowanie"
   mkdir -p "$ZSE_HOME/downloads"
