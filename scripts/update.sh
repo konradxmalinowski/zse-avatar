@@ -1,6 +1,8 @@
 #!/bin/bash
 # Kiosk self-update, run by the Windows launchers before every start (also fine by hand in WSL).
 # Moves the checkout to its tracked branch on GitHub and installs only what the new commits need.
+# An avatar download that fetch-assets.sh could not finish (exit 3) is resumed on every start; when it completes,
+# the result is UPDATED so that the launcher restarts into that avatar.
 #   bash scripts/update.sh                   fetch, back up local changes, move, install what changed
 #   bash scripts/update.sh --sync-only       installer: fetch and move only (setup.sh installs the rest)
 #   bash scripts/update.sh --mark-installed  installer: installed dependencies now match HEAD
@@ -15,6 +17,8 @@ GITD=$(git rev-parse --absolute-git-dir)
 APPLIED_FILE="$GITD/zse-applied"            # commit whose dependencies are installed
 EXTRA_FILE="$GITD/zse-update-extra"         # paths of stashed local edits, treated as changed
 INSTALLER_FILE="$GITD/zse-needs-installer"  # changes that need sudo, i.e. the installer
+PENDING_FILE="$GITD/zse-assets-pending"     # written by fetch-assets.sh (exit 3): avatar download to resume
+ASSETS_RAN=
 MODE=${1:-update}
 DONE=
 declare -A CODE=([NOCHANGE]=0 [UPDATED]=10 [OFFLINE]=11 [FAILED]=12 [SKIPPED]=13)
@@ -192,13 +196,28 @@ step_assets() {
   local av
   # Same precedence as start.sh: environment > local.env > default. Only an explicit choice is passed on, so that
   # fetch-assets.sh can fall back while the default avatar is not published; a locally built one is skipped there.
+  local rc=0
   av=${AVATAR_ID:-$(local_env AVATAR_ID)}
+  ASSETS_RAN=1
   say "pobieram nowe pliki awatara i modeli (fetch-assets.sh, awatar ${av:-domyslny})"
   if [ -n "$av" ]; then
-    AVATAR_ID=$av run bash scripts/fetch-assets.sh || { say "BLAD: fetch-assets.sh nie powiodl sie"; return 1; }
+    AVATAR_ID=$av run bash scripts/fetch-assets.sh || rc=$?
   else
-    run env -u AVATAR_ID bash scripts/fetch-assets.sh || { say "BLAD: fetch-assets.sh nie powiodl sie"; return 1; }
+    run env -u AVATAR_ID bash scripts/fetch-assets.sh || rc=$?
   fi
+  case "$rc" in
+    0) ;;
+    3) say "awatar czeka na dokonczenie pobierania, pokaz dziala na starszej twarzy; ponowna proba przy kazdym starcie" ;;
+    *) say "BLAD: fetch-assets.sh nie powiodl sie"; return 1 ;;
+  esac
+}
+
+# Resumes a download that fetch-assets.sh could not finish; succeeds once the avatar is in place.
+retry_pending() {
+  [ -s "$PENDING_FILE" ] || return 1
+  say "wznawiam przerwane pobieranie awatara $(cat "$PENDING_FILE")"
+  step_assets || true
+  [ ! -s "$PENDING_FILE" ]
 }
 
 step_model() {
@@ -251,6 +270,7 @@ apply_changes() {
      || [ "$(default_avatar "$applied")" != "$(default_avatar "$head")" ]; then
     step_assets || failed=1
   fi
+  if [ -z "$ASSETS_RAN" ] && [ -s "$PENDING_FILE" ]; then retry_pending || true; fi
   old_m=$(start_default LLM_MODEL "$applied")
   new_m=$(start_default LLM_MODEL "$head")
   if [ -n "$new_m" ] && [ "$old_m" != "$new_m" ]; then step_model "$new_m" || failed=1; fi
@@ -300,6 +320,7 @@ main() {
       if [ -f "$APPLIED_FILE" ] && [ "$(cat "$APPLIED_FILE")" != "$(git rev-parse HEAD)" ]; then
         say "uwaga: poprzednia aktualizacja nie zostala dokonczona, ponowna proba przy starcie z internetem"
       fi
+      [ ! -s "$PENDING_FILE" ] || say "pobieranie awatara $(cat "$PENDING_FILE") wznowi sie przy starcie z internetem"
       finish OFFLINE ;;
     FAILED) finish FAILED ;;
   esac
@@ -311,6 +332,10 @@ main() {
   # First run: whatever was checked out before is what the installer set up.
   [ -s "$APPLIED_FILE" ] || echo "$OLD" >"$APPLIED_FILE"
   if [ "$MOVED" = 0 ] && [ "$(cat "$APPLIED_FILE")" = "$(git rev-parse HEAD)" ] && [ ! -s "$EXTRA_FILE" ]; then
+    if retry_pending; then
+      say "awatar pobrany, serwer uruchomi sie z nim ponownie"
+      finish UPDATED
+    fi
     say "brak zmian"
     finish NOCHANGE
   fi

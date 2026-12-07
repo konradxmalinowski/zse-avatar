@@ -135,14 +135,17 @@ wymagają nowe zmiany:
 | `app/`, `knowledge/`, `start.sh`, strona | nic nie instaluje, wystarczy restart serwera |
 | `requirements.lock`, wersja PyTorch w `setup.sh` | `pip install` w `.venv` |
 | `patches/` | cofa stary patch LiveTalking, nakłada nowy (`link-livetalking.sh`); `LiveTalking/data` i `models` zostają |
-| `assets.sha256`, `fetch-assets.sh`, awatar w `start.sh` | `scripts/fetch-assets.sh` |
+| `assets.sha256`, `fetch-assets.sh`, awatar w `start.sh` | `scripts/fetch-assets.sh`; przerwane pobieranie awatara wznawia się przy każdym kolejnym starcie |
 | model językowy w `start.sh` | `ollama pull` nowego modelu |
 | `system/`, `install-wsl-fixes.sh`, pakiety lub Ollama w `setup.sh` | wymaga hasła sudo, więc przy każdym starcie pojawia się prośba o jednorazowe uruchomienie instalatora |
 
 Jeśli awatar już działał, a aktualizacja coś zmieniła, skrót zatrzymuje serwer (okno „Awatar ZSE: serwer” się
 zamyka) i uruchamia go od nowa. Bez internetu aktualizacja kończy się komunikatem (najpóźniej po 30 s) i awatar startuje
 w dotychczasowej wersji. Jeśli któryś krok się nie uda (np. `pip`), awatar i tak startuje, a przy następnym starcie
-aktualizacja próbuje jeszcze raz. Działającego serwera wtedy nie restartuje. Przebieg zapisuje się w
+aktualizacja próbuje jeszcze raz. Pobieranie dużego awatara wznawia się od pliku `.part`; dopóki trwa, `zse_kuba3`
+pozwala prowadzić pokaz, a po udanym pobraniu skrót sam restartuje serwer z androidem. Ręczna próba bezpośrednio:
+`bash ~/zse-avatar/scripts/fetch-assets.sh`, a potem uruchom skrót z Pulpitu. Działającego serwera nie restartuje
+przy nieudanej próbie. Przebieg zapisuje się w
 `~/zse-avatar/update.log`.
 
 Serwer zapisuje w `.git/zse-running` commit, z którego wystartował. Jeśli działający serwer pochodzi z innej wersji

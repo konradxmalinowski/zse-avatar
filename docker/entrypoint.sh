@@ -3,7 +3,10 @@
 # Without AVATAR_ID the default avatar is used, or zse_kuba3 while the default is not published (fetch-assets.sh).
 set -euo pipefail
 cd /opt/zse
-bash scripts/fetch-assets.sh
+# 3: the default avatar download was interrupted; start with the older one, the next container start resumes it
+rc=0
+bash scripts/fetch-assets.sh || rc=$?
+[ "$rc" = 0 ] || [ "$rc" = 3 ] || exit "$rc"
 
 LLM_MODEL=${LLM_MODEL:-qwen3.5:4b}
 echo "waiting for Ollama at $OLLAMA_URL ..."

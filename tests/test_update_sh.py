@@ -107,3 +107,37 @@ def test_offline_and_skip(kiosk):
     git(k, "remote", "set-url", "origin", str(k.parent / "missing.git"))
     assert run(k)[:2] == (11, "ZSE_UPDATE=OFFLINE")
     assert "w = 4" not in (k / "app" / "x.py").read_text()
+
+
+FAKE_FETCH = """#!/bin/bash
+# fake fetch-assets.sh: exit 3 + pending marker while $FETCH_FAIL exists, else clears the marker
+m="$(cd "$(dirname "$0")/.." && pwd)/.git/zse-assets-pending"
+if [ -f "$FETCH_FAIL" ]; then echo zse_android1 > "$m"; exit 3; fi
+rm -f "$m"
+"""
+
+
+@pytestmark_functional
+def test_interrupted_avatar_download_is_retried_on_every_start(kiosk, tmp_path):
+    k, dev = kiosk
+    flag = tmp_path / "fetch-fail"
+    flag.touch()
+    git(dev, "pull", "-q")
+    (dev / "scripts" / "fetch-assets.sh").write_text(FAKE_FETCH)
+    git(dev, "add", "-A")
+    git(dev, "commit", "-qm", "fetch-assets")
+    git(dev, "push", "-q")
+    marker = k / ".git" / "zse-assets-pending"
+
+    rc, last, out = run(k, FETCH_FAIL=str(flag))
+    assert (rc, last) == (10, "ZSE_UPDATE=UPDATED"), out    # code moved, show starts with the fallback
+    assert marker.exists()
+    run(k, "--mark-installed")                                 # the installer must not drop the pending state
+    assert marker.exists()
+    rc, last, out = run(k, FETCH_FAIL=str(flag))
+    assert (rc, last) == (0, "ZSE_UPDATE=NOCHANGE") and "wznawiam" in out
+    flag.unlink()
+    rc, last, out = run(k, FETCH_FAIL=str(flag))
+    assert (rc, last) == (10, "ZSE_UPDATE=UPDATED"), out      # download finished: restart into the android
+    assert not marker.exists()
+    assert run(k, FETCH_FAIL=str(flag))[:2] == (0, "ZSE_UPDATE=NOCHANGE")

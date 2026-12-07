@@ -50,7 +50,15 @@ pip install -q torch==2.9.1 torchaudio==2.9.1 torchvision==0.24.1 --index-url ht
 pip install -q -r requirements.lock
 
 step "Modele i awatar"
-bash scripts/fetch-assets.sh
+# 3: download of the default avatar interrupted, the older face is in place and the launchers resume the download
+rc=0
+bash scripts/fetch-assets.sh || rc=$?
+if [ "$rc" = 3 ]; then
+  echo "UWAGA: awatar nie pobrał się do końca (sieć lub suma kontrolna). Pokaz ruszy ze starszą twarzą, a skrót dokończy"
+  echo "       pobieranie przy następnym uruchomieniu. Ręcznie: bash ~/zse-avatar/scripts/fetch-assets.sh"
+elif [ "$rc" != 0 ]; then
+  exit "$rc"
+fi
 
 step "Wstępne pobranie modeli Whisper i wyszukiwarki (Hugging Face)"
 HF_HUB_OFFLINE=0 source env.sh
