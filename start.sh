@@ -27,7 +27,11 @@ AVATAR_NOTE=
 _avs="$HERE/LiveTalking/data/avatars"
 if [ ! -d "$_avs/$AVATAR_ID/ref_imgs" ] && [ "$AVATAR_ID" != "$ZSE_FALLBACK_AVATAR" ] \
    && [ -d "$_avs/$ZSE_FALLBACK_AVATAR/ref_imgs" ]; then
-  AVATAR_NOTE="awatar $AVATAR_ID nie jest zbudowany ani pobrany, startuje $ZSE_FALLBACK_AVATAR; zbuduj go: Zbuduj-awatara.cmd"
+  if [ -s "$HERE/.git/zse-assets-pending" ] || [ -s "${DL_DIR:-$HERE/downloads}/.assets-pending" ]; then
+    AVATAR_NOTE="pobieranie awatara $AVATAR_ID nie zostalo dokonczone, startuje $ZSE_FALLBACK_AVATAR; skrot wznowi pobieranie przy nastepnym uruchomieniu"
+  else
+    AVATAR_NOTE="awatar $AVATAR_ID nie jest zbudowany ani pobrany, startuje $ZSE_FALLBACK_AVATAR; zbuduj go: Zbuduj-awatara.cmd"
+  fi
   AVATAR_ID=$ZSE_FALLBACK_AVATAR
 fi
 

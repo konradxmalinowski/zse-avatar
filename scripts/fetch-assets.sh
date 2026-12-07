@@ -4,10 +4,12 @@
 #   - avatar AVATAR_ID (public GitHub Release of this repo, no login needed): zse_android* from "assets-v2",
 #     others from "assets-v1"; ASSETS_TAG overrides the tag of the requested avatar
 #   - wav2lip256 weights, always from "assets-v1" (identical in every Release)
-# Without AVATAR_ID the default from scripts/avatar-default.sh is used, and while it is not built here and cannot be
-# downloaded (not published yet), the fallback avatar is fetched instead (exit 0). An AVATAR_ID that was asked for
-# explicitly and cannot be obtained is an error (exit 1).
-# All files are verified with SHA-256 (assets.sha256).
+# Without AVATAR_ID the default from scripts/avatar-default.sh is used. Exit codes:
+#   0  everything in place (also: default not published yet, the fallback avatar is used)
+#   3  default is published but its download failed (network, checksum): fallback in place, a marker
+#      (.git/zse-assets-pending) makes update.sh resume the download on every later start
+#   1  error, e.g. an AVATAR_ID asked for explicitly that cannot be obtained
+# Downloads resume from <name>.part, also across runs. All files are verified with SHA-256 (assets.sha256).
 set -euo pipefail
 ZSE_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$ZSE_HOME/scripts/avatar-default.sh"
@@ -18,6 +20,7 @@ LT_DATA=${LT_DATA:-$ZSE_HOME/LiveTalking}       # where data/avatars and models/
 VOICES=${PIPER_VOICE_DIR:-$ZSE_HOME/models/piper}
 DL=${DL_DIR:-$ZSE_HOME/downloads}
 SUMS="$ZSE_HOME/assets.sha256"
+if [ -d "$ZSE_HOME/.git" ]; then PENDING="$ZSE_HOME/.git/zse-assets-pending"; else PENDING="$DL/.assets-pending"; fi
 mkdir -p "$VOICES" "$LT_DATA/models" "$LT_DATA/data/avatars" "$DL"
 
 HF=https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/pl/pl_PL/mc_speech/medium
@@ -31,14 +34,31 @@ tag_of() {
   case "$1" in zse_android*) echo assets-v2 ;; *) echo assets-v1 ;; esac
 }
 
-# download TAG NAME: into $DL, checked against its own line in assets.sha256 (none: fail without downloading;
-# --ignore-missing would pass an unlisted file silently)
+sha_ok() { [ -f "$1" ] && [ "$(sha256sum <"$1" | cut -d' ' -f1)" = "$2" ]; }
+
+# download TAG NAME: resumable into $DL/NAME.part, checked against its own line in assets.sha256 (an unlisted file
+# is never accepted), then moved to $DL/NAME. Returns 0 ok, 2 not published (no checksum line or HTTP 404),
+# 1 failed (network, timeout, checksum mismatch; a partial file is kept for the next run).
 download() {
-  local line
-  line=$(grep "  $2\$" "$SUMS" || true)
-  [ -n "$line" ] || { echo "assets.sha256 nie ma sumy dla $2 (najpierw publish-assets.sh)" >&2; return 1; }
-  curl -fL --retry 3 -o "$DL/$2" "https://github.com/$REPO/releases/download/$1/$2" || { rm -f "$DL/$2"; return 1; }
-  (cd "$DL" && sha256sum -c - <<<"$line") || { rm -f "$DL/$2"; return 1; }
+  local hash part="$DL/$2.part" code rc=0
+  hash=$(grep "  $2\$" "$SUMS" | cut -d' ' -f1 || true)
+  [ -n "$hash" ] || { echo "assets.sha256 nie ma sumy dla $2 (nie jest jeszcze opublikowany)" >&2; return 2; }
+  sha_ok "$DL/$2" "$hash" && return 0
+  if ! sha_ok "$part" "$hash"; then
+    code=$(curl -fL --retry 5 --retry-all-errors --retry-delay 5 --connect-timeout 20 --speed-limit 10240 \
+                --speed-time 60 -C - -o "$part" -w '%{http_code}' "https://github.com/$REPO/releases/download/$1/$2") || rc=$?
+    if [ "$code" = 404 ]; then
+      rm -f "$part"; echo "$2 nie ma w Release $1 (nie jest jeszcze opublikowany)" >&2; return 2
+    fi
+    # 416 / exit 33: "-C -" on a file that is already complete; the checksum below decides
+    if [ "$rc" != 0 ] && [ "$rc" != 33 ] && [ "$code" != 416 ]; then
+      echo "pobieranie $2 przerwane (curl $rc), czesciowy plik zostaje do wznowienia: $part" >&2; return 1
+    fi
+    if ! sha_ok "$part" "$hash"; then
+      rm -f "$part"; echo "zla suma kontrolna $2, plik usuniety (nastepna proba pobierze go od nowa)" >&2; return 1
+    fi
+  fi
+  mv -f "$part" "$DL/$2"
 }
 
 # An avatar folder unpacked from a Release holds .release-sha256 (its line of assets.sha256), one built by
@@ -56,12 +76,16 @@ avatar_ready() {
   return 1
 }
 
+# Returns like download(); KEPT_OLD=1 when a failed download left an older copy of the avatar in use.
+KEPT_OLD=
 get_avatar() {
-  local dir="$LT_DATA/data/avatars/$1" old
+  local dir="$LT_DATA/data/avatars/$1" old rc=0
   avatar_ready "$1" && return 0
-  if ! download "$(tag_of "$1")" "$1.tar.gz"; then
-    [ -d "$dir/ref_imgs" ] || return 1
+  download "$(tag_of "$1")" "$1.tar.gz" || rc=$?
+  if [ "$rc" != 0 ]; then
+    [ -d "$dir/ref_imgs" ] || return "$rc"
     echo "UWAGA: nie udalo sie pobrac $1, zostaje wersja, ktora jest na dysku."
+    [ "$rc" = 2 ] || KEPT_OLD=1
     return 0
   fi
   if [ -d "$dir" ]; then
@@ -74,17 +98,34 @@ get_avatar() {
 }
 
 if [ ! -s "$LT_DATA/models/wav2lip.pth" ]; then
-  download "${WAV2LIP_TAG:-assets-v1}" wav2lip.pth
+  download "${WAV2LIP_TAG:-assets-v1}" wav2lip.pth || { echo "BLAD: nie udalo sie pobrac wav2lip.pth." >&2; exit 1; }
   cp "$DL/wav2lip.pth" "$LT_DATA/models/wav2lip.pth"
 fi
 
-if ! get_avatar "$AV"; then
-  if [ -n "$EXPLICIT" ] || [ "$AV" = "$ZSE_FALLBACK_AVATAR" ]; then
-    echo "BLAD: awatara $AV nie ma na tym komputerze i nie udalo sie go pobrac." >&2
-    exit 1
-  fi
-  echo "UWAGA: domyslny awatar $AV nie jest jeszcze opublikowany ani zbudowany tutaj, pobieram $ZSE_FALLBACK_AVATAR;"
-  echo "       start.sh uzyje go sam. Androida zbudujesz przez Zbuduj-awatara.cmd."
-  get_avatar "$ZSE_FALLBACK_AVATAR" || { echo "BLAD: nie udalo sie pobrac takze $ZSE_FALLBACK_AVATAR." >&2; exit 1; }
+rc=0
+get_avatar "$AV" || rc=$?
+if [ "$rc" = 0 ] && [ -z "$KEPT_OLD" ]; then
+  rm -f "$PENDING"
+  echo "assets ok"
+  exit 0
 fi
-echo "assets ok"
+if [ "$rc" = 0 ]; then
+  echo "$AV" >"$PENDING"
+  echo "UWAGA: nowa wersja $AV nie pobrala sie, pokaz startuje z poprzednia; pobieranie zostanie wznowione przy nastepnym uruchomieniu."
+  exit 3
+fi
+if [ -n "$EXPLICIT" ] || [ "$AV" = "$ZSE_FALLBACK_AVATAR" ]; then
+  echo "BLAD: awatara $AV nie ma na tym komputerze i nie udalo sie go pobrac." >&2
+  exit 1
+fi
+get_avatar "$ZSE_FALLBACK_AVATAR" || { echo "BLAD: nie udalo sie pobrac takze $ZSE_FALLBACK_AVATAR." >&2; exit 1; }
+if [ "$rc" = 2 ]; then
+  rm -f "$PENDING"
+  echo "UWAGA: domyslny awatar $AV nie jest jeszcze opublikowany ani zbudowany tutaj, uzywam $ZSE_FALLBACK_AVATAR;"
+  echo "       start.sh uzyje go sam. Androida zbudujesz przez Zbuduj-awatara.cmd."
+  exit 0
+fi
+echo "$AV" >"$PENDING"
+echo "UWAGA: pobieranie $AV przerwane (siec albo suma kontrolna); pokaz startuje ze starsza twarza ($ZSE_FALLBACK_AVATAR),"
+echo "       pobieranie zostanie wznowione przy nastepnym uruchomieniu."
+exit 3

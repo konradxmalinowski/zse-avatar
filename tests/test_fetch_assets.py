@@ -15,20 +15,36 @@ pytestmark = pytest.mark.skipif(not (shutil.which("bash") and shutil.which("sha2
                                 reason="needs bash, sha256sum and tar")
 
 FAKE_CURL = """#!/bin/bash
-# fake curl: -o FILE URL; serves $FAKE_REL/<tag>/<name>, 404 (exit 22) when missing
-out= url=
-while [ $# -gt 0 ]; do case "$1" in -o) out=$2; shift 2 ;; -*) shift ;; *) url=$1; shift ;; esac; done
-echo "$url" >> "$FAKE_REL/curl.log"
-tag=$(basename "$(dirname "$url")"); name=$(basename "$url")
-[ -f "$FAKE_REL/$tag/$name" ] || exit 22
-cp "$FAKE_REL/$tag/$name" "$out"
+# fake curl: serves $FAKE_REL/<tag>/<name> with -o, -C - (resume) and -w '%{http_code}'; a missing file is a 404
+# (exit 22); $FAKE_REL/drop_<name> holding N drops the connection once after byte N (exit 56, like a reset)
+out= url= resume= fmt=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -o) out=$2; shift 2 ;; -w) fmt=$2; shift 2 ;; -C) resume=1; shift 2 ;;
+    --retry|--retry-delay|--connect-timeout|--speed-limit|--speed-time) shift 2 ;;
+    -*) shift ;; *) url=$1; shift ;;
+  esac
+done
+code() { [ -z "$fmt" ] || printf '%s' "$1"; }
+tag=$(basename "$(dirname "$url")"); name=$(basename "$url"); src="$FAKE_REL/$tag/$name"
+have=0; [ -n "$resume" ] && [ -f "$out" ] && have=$(wc -c <"$out" | tr -d ' ')
+echo "$url from=$have" >> "$FAKE_REL/curl.log"
+[ -f "$src" ] || { code 404; exit 22; }
+total=$(wc -c <"$src" | tr -d ' ')
+if [ "$have" -gt 0 ] && [ "$have" -ge "$total" ]; then code 416; exit 22; fi
+end=$total rc=0
+if [ -f "$FAKE_REL/drop_$name" ]; then end=$(cat "$FAKE_REL/drop_$name"); rm "$FAKE_REL/drop_$name"; rc=56; fi
+[ -n "$resume" ] || : > "$out"
+tail -c +$((have + 1)) "$src" | head -c $((end - have)) >> "$out"
+code 200
+exit $rc
 """
 
 
 def _avatar_tgz(name):
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as t:
-        data = b"frame"
+        data = os.urandom(4096)     # incompressible, so the archive is big enough to cut in half
         info = tarfile.TarInfo(f"{name}/ref_imgs/0.png")
         info.size = len(data)
         t.addfile(info, io.BytesIO(data))
@@ -175,3 +191,92 @@ def test_stale_avatar_is_kept_when_the_download_fails(env):
     assert r.returncode == 0, r.stderr
     assert (avatars / "zse_android1" / "ref_imgs").is_dir()
     assert not [d for d in avatars.iterdir() if ".old-" in d.name]
+
+
+ALL = ("wav2lip.pth", "zse_kuba3.tar.gz", "zse_android1.tar.gz")
+
+
+def _pending(home):
+    return home / "downloads" / ".assets-pending"
+
+
+def test_not_published_falls_back_without_a_pending_marker(env):
+    home, rel, avatars, write_sums, run = env
+    write_sums("wav2lip.pth", "zse_kuba3.tar.gz")
+    r = run()
+    assert r.returncode == 0, r.stderr
+    assert "nie jest jeszcze opublikowany" in r.stdout
+    assert not _pending(home).exists()
+
+
+def test_interrupted_download_falls_back_with_exit_3_and_resumes_on_the_next_run(env):
+    home, rel, avatars, write_sums, run = env
+    write_sums(*ALL)
+    size = (rel / "assets-v2" / "zse_android1.tar.gz").stat().st_size
+    (rel / "drop_zse_android1.tar.gz").write_text(str(size // 2))
+    r = run()
+    assert r.returncode == 3, r.stderr
+    assert "przerwane" in r.stdout and "nie jest jeszcze opublikowany" not in r.stdout
+    assert (avatars / "zse_kuba3" / "ref_imgs").is_dir()
+    assert not (avatars / "zse_android1").exists()
+    assert _pending(home).read_text().strip() == "zse_android1"
+    assert (home / "downloads" / "zse_android1.tar.gz.part").stat().st_size == size // 2
+
+    r = run()
+    assert r.returncode == 0, r.stderr
+    assert f"assets-v2/zse_android1.tar.gz from={size // 2}" in _curl_log(rel)
+    assert (avatars / "zse_android1" / "ref_imgs").is_dir()
+    assert not _pending(home).exists()
+    assert not (home / "downloads" / "zse_android1.tar.gz.part").exists()
+
+
+def test_checksum_mismatch_deletes_the_partial_file_and_exits_3(env):
+    home, rel, avatars, write_sums, run = env
+    write_sums(*ALL)
+    (rel / "assets-v2" / "zse_android1.tar.gz").write_bytes(b"something else entirely")
+    r = run()
+    assert r.returncode == 3, r.stderr
+    assert "zla suma" in r.stderr
+    assert not (home / "downloads" / "zse_android1.tar.gz.part").exists()
+    assert _pending(home).exists()
+
+
+def test_complete_but_corrupt_partial_file_is_replaced_on_the_next_run(env):
+    # "-C -" on a file of full length answers 416; the checksum then decides, a bad file is deleted
+    home, rel, avatars, write_sums, run = env
+    write_sums(*ALL)
+    size = (rel / "assets-v2" / "zse_android1.tar.gz").stat().st_size
+    (home / "downloads").mkdir()
+    (home / "downloads" / "zse_android1.tar.gz.part").write_bytes(b"x" * size)
+    assert run().returncode == 3
+    assert not (home / "downloads" / "zse_android1.tar.gz.part").exists()
+    r = run()
+    assert r.returncode == 0, r.stderr
+    assert (avatars / "zse_android1" / "ref_imgs").is_dir()
+
+
+def test_success_removes_an_old_pending_marker(env):
+    home, rel, avatars, write_sums, run = env
+    write_sums(*ALL)
+    (home / "downloads").mkdir()
+    _pending(home).write_text("zse_android1\n")
+    assert run().returncode == 0
+    assert not _pending(home).exists()
+
+
+def test_marker_lives_in_git_dir_of_a_checkout(env):
+    home, rel, avatars, write_sums, run = env
+    write_sums(*ALL)
+    (home / ".git").mkdir()
+    (rel / "drop_zse_android1.tar.gz").write_text("10")
+    assert run().returncode == 3
+    assert (home / ".git" / "zse-assets-pending").read_text().strip() == "zse_android1"
+
+
+def test_explicit_avatar_with_interrupted_download_fails(env):
+    home, rel, avatars, write_sums, run = env
+    write_sums(*ALL)
+    (rel / "drop_zse_android1.tar.gz").write_text("10")
+    r = run(AVATAR_ID="zse_android1")
+    assert r.returncode == 1
+    assert not (avatars / "zse_kuba3").exists()
