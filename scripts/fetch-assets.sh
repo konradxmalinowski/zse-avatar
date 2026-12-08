@@ -40,20 +40,28 @@ sha_ok() { [ -f "$1" ] && [ "$(sha256sum <"$1" | cut -d' ' -f1)" = "$2" ]; }
 # is never accepted), then moved to $DL/NAME. Returns 0 ok, 2 not published (no checksum line or HTTP 404),
 # 1 failed (network, timeout, checksum mismatch; a partial file is kept for the next run).
 download() {
-  local hash part="$DL/$2.part" code rc=0
+  local hash part="$DL/$2.part" code rc attempt
   hash=$(grep "  $2\$" "$SUMS" | cut -d' ' -f1 || true)
   [ -n "$hash" ] || { echo "assets.sha256 nie ma sumy dla $2 (nie jest jeszcze opublikowany)" >&2; return 2; }
   sha_ok "$DL/$2" "$hash" && return 0
   if ! sha_ok "$part" "$hash"; then
-    code=$(curl -fL --retry 5 --retry-all-errors --retry-delay 5 --connect-timeout 20 --speed-limit 10240 \
-                --speed-time 60 -C - -o "$part" -w '%{http_code}' "https://github.com/$REPO/releases/download/$1/$2") || rc=$?
-    if [ "$code" = 404 ]; then
-      rm -f "$part"; echo "$2 nie ma w Release $1 (nie jest jeszcze opublikowany)" >&2; return 2
-    fi
-    # 416 / exit 33: "-C -" on a file that is already complete; the checksum below decides
-    if [ "$rc" != 0 ] && [ "$rc" != 33 ] && [ "$code" != 416 ]; then
-      echo "pobieranie $2 przerwane (curl $rc), czesciowy plik zostaje do wznowienia: $part" >&2; return 1
-    fi
+    # Retries are a loop here, not curl --retry: curl truncates the output file back to its size at the start of the
+    # run before each retry, which would throw away what was already downloaded. Each attempt resumes from .part.
+    for attempt in 1 2 3 4 5 6; do
+      rc=0
+      code=$(curl -fL --connect-timeout 20 --speed-limit 10240 --speed-time 60 -C - -o "$part" -w '%{http_code}' \
+                  "https://github.com/$REPO/releases/download/$1/$2") || rc=$?
+      if [ "$code" = 404 ]; then
+        rm -f "$part"; echo "$2 nie ma w Release $1 (nie jest jeszcze opublikowany)" >&2; return 2
+      fi
+      # 416 / exit 33: "-C -" on a file that is already complete; the checksum below decides
+      if [ "$rc" = 0 ] || [ "$rc" = 33 ] || [ "$code" = 416 ]; then break; fi
+      if [ "$attempt" = 6 ]; then
+        echo "pobieranie $2 przerwane (curl $rc), czesciowy plik zostaje do wznowienia: $part" >&2; return 1
+      fi
+      echo "pobieranie $2 przerwane (curl $rc), ponawiam za 5 s (proba $((attempt + 1)) z 6)" >&2
+      sleep "${FETCH_RETRY_DELAY:-5}"
+    done
     if ! sha_ok "$part" "$hash"; then
       rm -f "$part"; echo "zla suma kontrolna $2, plik usuniety (nastepna proba pobierze go od nowa)" >&2; return 1
     fi

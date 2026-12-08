@@ -394,7 +394,7 @@ Awatar ustawiony wprost (`AVATAR_ID=...` albo wpis w `local.env`), którego nie 
 
 | Wybór | Jest na dysku albo da się pobrać | Brak |
 |---|---|---|
-| domyślny (nic nie ustawiono) | `zse_android1` | `zse_kuba3` i notka, kod 0 |
+| domyślny (nic nie ustawiono) | `zse_android1` | nieopublikowany: `zse_kuba3` i notka, kod 0; opublikowany, ale pobieranie przerwane (sieć, zła suma): `zse_kuba3`, kod 3 i wznowienie przy każdym starcie skrótu |
 | `AVATAR_ID` w środowisku albo w `local.env` | ten awatar | `fetch-assets.sh` kończy się błędem; `start.sh` startuje `zse_kuba3`, jeśli jest |
 
 Kolejność: zmienna w środowisku, potem `local.env`, potem `scripts/avatar-default.sh`.
