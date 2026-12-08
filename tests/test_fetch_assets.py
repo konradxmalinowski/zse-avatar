@@ -16,7 +16,8 @@ pytestmark = pytest.mark.skipif(not (shutil.which("bash") and shutil.which("sha2
 
 FAKE_CURL = """#!/bin/bash
 # fake curl: serves $FAKE_REL/<tag>/<name> with -o, -C - (resume) and -w '%{http_code}'; a missing file is a 404
-# (exit 22); $FAKE_REL/drop_<name> holding N drops the connection once after byte N (exit 56, like a reset)
+# (exit 22); $FAKE_REL/drop_<name> holding N cuts the first request after byte N and every later one at once
+# (exit 56, like a reset) until the file is removed
 out= url= resume= fmt=
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -33,7 +34,10 @@ echo "$url from=$have" >> "$FAKE_REL/curl.log"
 total=$(wc -c <"$src" | tr -d ' ')
 if [ "$have" -gt 0 ] && [ "$have" -ge "$total" ]; then code 416; exit 22; fi
 end=$total rc=0
-if [ -f "$FAKE_REL/drop_$name" ]; then end=$(cat "$FAKE_REL/drop_$name"); rm "$FAKE_REL/drop_$name"; rc=56; fi
+if [ -f "$FAKE_REL/drop_$name" ]; then
+  [ "$(cat "$FAKE_REL/drop_$name")" = dead ] && exit 56
+  end=$(cat "$FAKE_REL/drop_$name"); echo dead > "$FAKE_REL/drop_$name"; rc=56
+fi
 [ -n "$resume" ] || : > "$out"
 tail -c +$((have + 1)) "$src" | head -c $((end - have)) >> "$out"
 code 200
@@ -82,7 +86,7 @@ def env(tmp_path):
 
     def run(**extra):
         e = {k: v for k, v in os.environ.items() if k not in ("AVATAR_ID", "ASSETS_TAG")}
-        e.update(PATH=f"{bindir}:{e['PATH']}", FAKE_REL=str(rel), **extra)
+        e.update(PATH=f"{bindir}:{e['PATH']}", FAKE_REL=str(rel), FETCH_RETRY_DELAY="0", **extra)
         return subprocess.run(["bash", str(home / "scripts" / "fetch-assets.sh")], env=e,
                               capture_output=True, text=True)
 
@@ -221,7 +225,9 @@ def test_interrupted_download_falls_back_with_exit_3_and_resumes_on_the_next_run
     assert not (avatars / "zse_android1").exists()
     assert _pending(home).read_text().strip() == "zse_android1"
     assert (home / "downloads" / "zse_android1.tar.gz.part").stat().st_size == size // 2
+    assert _curl_log(rel).count("assets-v2/zse_android1.tar.gz") == 6     # one attempt plus five retries
 
+    (rel / "drop_zse_android1.tar.gz").unlink()     # network back
     r = run()
     assert r.returncode == 0, r.stderr
     assert f"assets-v2/zse_android1.tar.gz from={size // 2}" in _curl_log(rel)
