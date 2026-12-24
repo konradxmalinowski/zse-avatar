@@ -5,6 +5,8 @@ promocyjne podczas Dnia Patrona. Całość działa lokalnie na jednej karcie NVI
 Tor jest taki: rozpoznawanie mowy, baza wiedzy z modelem językowym, synteza mowy, lip-sync, a na końcu obraz i dźwięk
 przez WebRTC do przeglądarki.
 
+Strona projektu: https://konradxmalinowski.github.io/zse-avatar/
+
 ## Szybki start na nowym komputerze
 
 Potrzebne są: Windows 11 lub Linux, karta NVIDIA z min. 8 GB VRAM (testowane na RTX 5060 8 GB), aktualny sterownik
@@ -229,7 +231,9 @@ knowledge/           faq.md, docs/, index/ (gotowy indeks, bez ponownego pobiera
 scripts/             setup.sh, link-livetalking.sh, fetch-assets.sh, publish-assets.sh, build-avatar.sh, install-wsl-fixes.sh
 system/              usługi WSL (zegar, czyszczenie pamięci podręcznej), konfiguracja Ollamy
 docker/, compose.yaml  obraz aplikacji + Ollama
-.github/workflows/   ci.yml (ruff i pytest przy każdym pushu), docker.yml (budowa i publikacja obrazu w GHCR)
+site/                strona projektu (GitHub Pages, po polsku i w en/); cytuje odpowiedzi z knowledge/faq.md i liczby z tego pliku
+.github/workflows/   ci.yml (ruff i pytest przy każdym pushu), docker.yml (budowa i publikacja obrazu w GHCR),
+                     pages.yml (publikacja site/)
 windows/             zainstaluj.ps1 + Zainstaluj-i-uruchom.cmd (instalacja jednym poleceniem), skróty Uruchom-awatara.cmd
                      i Uruchom-pokaz.cmd, zse-launcher.cmd (aktualizacja + start), zbuduj-awatara.ps1 +
                      Zbuduj-awatara.cmd (android jednym poleceniem), wslconfig.example
