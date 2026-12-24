@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f2ec">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Konrad: mówiący awatar szkoły na jednej karcie graficznej</title>
+  <meta name="description" content="Mówiący po polsku awatar Zespołu Szkół Elektronicznych w Zduńskiej Woli. Rozpoznaje mowę, szuka odpowiedzi i mówi lokalnie, na jednej karcie NVIDIA 8&nbsp;GB.">
+  <link rel="canonical" href="https://konradxmalinowski.github.io/zse-avatar/">
+  <link rel="alternate" hreflang="pl" href="https://konradxmalinowski.github.io/zse-avatar/">
+  <link rel="alternate" hreflang="en" href="https://konradxmalinowski.github.io/zse-avatar/en/">
+  <meta property="og:title" content="Konrad: mówiący awatar szkoły na jednej karcie graficznej">
+  <meta property="og:description" content="Słucha, szuka odpowiedzi w informacjach o szkole i mówi po polsku. Wszystko lokalnie, bez płatnych API.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:url" content="https://konradxmalinowski.github.io/zse-avatar/">
+  <meta property="og:image" content="https://konradxmalinowski.github.io/zse-avatar/konrad.jpg">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <script src="talk.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Przejdź do treści</a>
+  <header class="top"><div class="wrap">
+    <a class="name" href="./"><img src="icon.svg" width="28" height="28" alt="">Konrad, awatar ZSE</a>
+    <nav aria-label="Główna">
+      <a href="#odpowiedzi">Odpowiedzi</a>
+      <a href="#pomiary">Pomiary</a>
+      <a href="#instalacja">Instalacja</a>
+      <a href="en/" hreflang="en" lang="en">English</a>
+    </nav>
+  </div></header>
+
+  <main id="main" class="wrap">
+    <section class="hero">
+      <div class="intro">
+        <h1>Konrad zna jedną szkołę i działa na jednej karcie graficznej.</h1>
+        <div>
+          <p class="lead">To mówiący awatar Zespołu Szkół Elektronicznych w Zduńskiej Woli. Zrobiłem go na szkolne stoisko w Dniu Patrona. Przytrzymujesz przycisk, zadajesz pytanie, a on odpowiada po polsku, głosem i z ruchem ust. Po instalacji nie potrzebuje internetu ani płatnych API.</p>
+          <p class="actions">
+            <a class="button" href="#instalacja">Uruchom u siebie</a>
+            <a href="https://github.com/konradxmalinowski/zse-avatar">Kod na GitHubie</a>
+          </p>
+        </div>
+      </div>
+
+      <figure class="talk">
+        <div class="window" id="talk">
+          <p class="address">localhost:8010</p>
+          <div class="face">
+            <img src="konrad.jpg" width="640" height="718" fetchpriority="high" alt="Konrad: wygenerowany portret młodego mężczyzny w granatowej marynarce i szarej koszulce">
+            <p><b>Konrad</b> wirtualny ambasador</p>
+          </div>
+          <div class="panel">
+            <div class="answers" aria-live="polite">
+              <article>
+                <h2>Czy jesteś prawdziwy?</h2>
+                <p>Jestem Konrad, wirtualny ambasador Zespołu Szkół Elektronicznych. Jestem programem komputerowym, czyli sztuczną inteligencją, a nie prawdziwą osobą. Mój wygląd na ekranie jest wygenerowany. Rozpoznaję mowę, szukam odpowiedzi w informacjach o szkole i mówię syntezatorem mowy. Wszystko działa lokalnie, na komputerze w naszej szkole.</p>
+                <p class="source">Źródło: FAQ</p>
+              </article>
+              <article>
+                <h2>Jakie kierunki mogę wybrać?</h2>
+                <p>W technikum kształcimy w sześciu zawodach: technik informatyk, technik programista, technik elektronik, technik automatyk, technik elektryk i technik robotyk. W branżowej szkole pierwszego stopnia możesz zdobyć zawód elektronika albo elektryka. Technikum to dwa w jednym: kończysz szkołę z maturą i konkretnym zawodem.</p>
+                <p class="source">Źródło: FAQ</p>
+              </article>
+              <article>
+                <h2>Czy trzeba nosić mundurek?</h2>
+                <p>Tak, w naszej szkole obowiązuje mundur: ciemna, gładka marynarka w odcieniu szarości, granatu albo czerni, z białymi paskami na mankietach. Tyle pasków, w której klasie jesteś. Do tego identyfikator. W niektóre dni dyrekcja może zawiesić obowiązek noszenia munduru.</p>
+                <p class="source">Źródło: FAQ</p>
+              </article>
+              <article>
+                <h2>Czy po elektryku łatwo znaleźć pracę?</h2>
+                <p>Technik elektryk zajmuje się instalacjami i naprawami urządzeń, a dziś coraz częściej pracuje też z fotowoltaiką. W naszym technikum masz możliwość nauki tego zawodu pod okiem doświadczonych nauczycieli. Jeśli chcesz wiedzieć więcej o rekrutacji lub terminach naboru, najlepiej zadzwonić do sekretariatu szkoły.</p>
+                <p class="source">Źródło: baza wiedzy i model językowy, zapis z testu</p>
+              </article>
+              <article>
+                <h2>Opowiedz dowcip.</h2>
+                <p>Dlaczego elektronik nie boi się kartkówek? Bo zawsze ma dobre połączenia! A jeśli chcesz wiedzieć, jak naprawdę wyglądają lekcje w naszych pracowniach, zapytaj mnie o kierunki.</p>
+                <p class="source">Źródło: FAQ</p>
+              </article>
+            </div>
+            <div class="ask" role="group" aria-label="Zadaj pytanie" hidden></div>
+          </div>
+        </div>
+        <figcaption class="muted">Tak Konrad odpowiada na te pytania, tutaj bez głosu. Na zdjęciu jest jego pierwsza twarz, od grudnia domyślny jest android. Obie są wygenerowane, taka osoba nie istnieje.</figcaption>
+      </figure>
+    </section>
+
+    <section id="odpowiedzi" class="split" aria-labelledby="odpowiedzi-title">
+      <div>
+        <h2 id="odpowiedzi-title">Skąd bierze odpowiedzi</h2>
+        <p>Konrad zaczyna od źródła, któremu można najbardziej ufać. Do następnego przechodzi, gdy poprzednie nie wystarcza.</p>
+      </div>
+      <div>
+        <ol class="order">
+          <li><h3>FAQ</h3><p>Pytanie o tym samym znaczeniu dostaje odpowiedź napisaną i sprawdzoną wcześniej. Model językowy nie bierze w tym udziału.</p></li>
+          <li><h3>Baza wiedzy i model językowy</h3><p>Model układa odpowiedź z fragmentów 357 dokumentów szkoły. Każda liczba musi się w nich znaleźć, inaczej odpowiedź odpada.</p></li>
+          <li><h3>„Nie mam pewnej informacji”</h3><p>Konrad mówi, że nie chce zgadywać, i podaje telefon do sekretariatu.</p></li>
+        </ol>
+        <p>Pytania i odpowiedzi przechodzą jeszcze przez filtr słów. Na pytania o samookaleczenie, samobójstwo i przemoc wobec dziecka odpowiada stały tekst z numerem Telefonu Zaufania dla Dzieci i Młodzieży 116 111.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="sprzet-title">
+      <h2 id="sprzet-title">Co liczy karta, a co procesor</h2>
+      <table>
+        <thead><tr><th scope="col">Co robi Konrad</th><th scope="col">Czym</th><th scope="col">Gdzie</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Rozpoznaje mowę</th><td>Whisper large-v3 (int8)</td><td>karta</td></tr>
+          <tr><th scope="row">Szuka w FAQ i dokumentach</th><td>mmlw-retrieval-roberta-base i NumPy</td><td>procesor</td></tr>
+          <tr><th scope="row">Układa odpowiedź</th><td>qwen3.5:4b w Ollamie</td><td>karta</td></tr>
+          <tr><th scope="row">Mówi</th><td>Piper, głos mc_speech</td><td>procesor</td></tr>
+          <tr><th scope="row">Rusza ustami</th><td>wav2lip 256, 25 klatek na sekundę</td><td>karta</td></tr>
+        </tbody>
+      </table>
+      <p>Razem zajmuje to 6,5-7,4&nbsp;GB z 8,1&nbsp;GB pamięci RTX 5060, a około 1,5&nbsp;GB z tego bierze pulpit Windows. Obraz i głos trafiają do przeglądarki przez WebRTC.</p>
+    </section>
+
+    <section id="pomiary" class="split" aria-labelledby="pomiary-title">
+      <div>
+        <h2 id="pomiary-title">Ile się czeka</h2>
+        <dl class="times">
+          <div><dt>Rozpoznanie pytania, które trwa 3-4&nbsp;s</dt><dd>0,4-0,6&nbsp;s</dd></div>
+          <div><dt>Pierwsze słowo odpowiedzi z FAQ</dt><dd>około 1,6&nbsp;s</dd></div>
+          <div><dt>Pierwsze słowo odpowiedzi modelu</dt><dd>1-1,5&nbsp;s</dd></div>
+          <div><dt>Przerwanie Konradowi przyciskiem</dt><dd>poniżej 0,05&nbsp;s</dd></div>
+        </dl>
+      </div>
+      <div>
+        <h2>Ile rozumie w hałasie</h2>
+        <table class="noise">
+          <thead><tr><th scope="col">Komputer</th><th scope="col">Cisza</th><th scope="col">Gwar 10&nbsp;dB</th><th scope="col">Gwar 5&nbsp;dB</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Karta 8&nbsp;GB</th><td>99%</td><td>95%</td><td>92%</td></tr>
+            <tr><th scope="row">Laptop z kartą 6&nbsp;GB, mniejszy Whisper</th><td>99%</td><td>91%</td><td>86%</td></tr>
+          </tbody>
+        </table>
+        <p>To 50 pytań czytanych trzema syntetycznymi głosami. Liczy się, czy Konrad wybiera tę samą odpowiedź co dla pytania wpisanego z klawiatury. 5&nbsp;dB to głośna sala.</p>
+        <p>Sam gwar, bez pytania, dał jakiś tekst w 40 nagraniach na 40. Dlatego Konrad słucha tylko wtedy, gdy ktoś trzyma przycisk. <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/eval/asr_intent.md">Pełny raport</a></p>
+      </div>
+    </section>
+
+    <section aria-labelledby="zepsute-title">
+      <h2 id="zepsute-title">Co się zepsuło</h2>
+      <ul class="broke">
+        <li>
+          <h3>Obraz zamierał co pół minuty</h3>
+          <p class="rem">Dwie synchronizacje czasu w WSL walczyły ze sobą. Co około 32&nbsp;s zegar cofał się o 2,3&nbsp;s, a obraz i dźwięk stawały.</p>
+          <p class="add">Zostało jedno źródło czasu, a tempo obrazu wyznacza zegar, który nigdy się nie cofa.</p>
+        </li>
+        <li>
+          <h3>Usta ledwo się ruszały</h3>
+          <p class="rem">Wav2lip kopiuje usta z klatki wzorcowej, a na nagraniu były zamknięte.</p>
+          <p class="add">Wzorcem są te same klatki z rozchylonymi ustami. Gdy Konrad milczy, usta pozostają zamknięte.</p>
+        </li>
+        <li>
+          <h3>Windowsowi kończyła się pamięć</h3>
+          <p class="rem">WSL trzymał około 9&nbsp;GB plików wczytanych przy starcie i ich nie oddawał.</p>
+          <p class="add">Czyszczenie co 5&nbsp;minut podniosło wolną pamięć w Windows z 3,0 do 10,7&nbsp;GB.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="instalacja" class="install" aria-labelledby="instalacja-title">
+      <div>
+        <h2 id="instalacja-title">Uruchom u siebie</h2>
+        <p>Potrzebny jest Windows 11 albo Linux, karta NVIDIA z 8&nbsp;GB pamięci, aktualny sterownik i około 30&nbsp;GB na dysku. Na karcie 6&nbsp;GB włącza się lżejszy profil, na razie sprawdzony tylko w symulacji.</p>
+        <ol>
+          <li>W Windows otwórz PowerShell i wklej polecenie:
+            <div class="command">
+              <pre translate="no"><code id="command">powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/konradxmalinowski/zse-avatar/main/windows/zainstaluj.ps1 | iex"</code></pre>
+              <button type="button" data-copy="command" data-done="Skopiowane" data-failed="Zaznaczone, naciśnij Ctrl+C" aria-live="polite" hidden>Kopiuj</button>
+            </div>
+          </li>
+          <li>Skrypt zainstaluje resztę: WSL, Ollamę, modele i awatara. Za pierwszym razem trwa to 20-40&nbsp;minut.</li>
+          <li>Na zupełnie nowym Windowsie uruchom potem komputer ponownie i wklej polecenie jeszcze raz.</li>
+        </ol>
+        <p>Przed wklejeniem możesz przeczytać <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/windows/zainstaluj.ps1">cały skrypt</a>. Linux i Docker są opisane <a href="https://github.com/konradxmalinowski/zse-avatar#wariant-b-docker-linux-z-nvidia-container-toolkit-windows-z-docker-desktop">w README</a>.</p>
+      </div>
+      <div>
+        <h3>Co zostaje po rozmowie</h3>
+        <p>Same liczniki: ile było pytań, ile odpowiedzi dało FAQ, ile model i które tematy wracały. Treść pytań nie trafia ani do statystyk, ani do logu, chyba że ktoś włączy tryb diagnostyczny.</p>
+        <h3>Kto może się połączyć</h3>
+        <p>Awatar odpowiada tylko na komputerze, na którym działa. Inne urządzenia w sieci mają dostęp do czatu tekstowego.</p>
+        <h3>Czego nie ma w bazie wiedzy</h3>
+        <p>Listy uczniów i inne dane osobowe są pomijane automatycznie, gdy baza powstaje ze strony szkoły.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer><div class="wrap muted">
+    <span>Autor: <a href="https://konrad.malinowski.ct8.pl/pl/">Konrad Malinowski</a></span>
+    <span>Projekt szkolny, niekomercyjny. Kod: <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/LICENSE">MIT</a>, teksty szkoły i modele: <a href="https://github.com/konradxmalinowski/zse-avatar#licencje">osobne licencje</a></span>
+  </div></footer>
+</body>
+</html>
