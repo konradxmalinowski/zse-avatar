@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f2ec">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Konrad: a school's talking avatar on one graphics card</title>
+  <meta name="description" content="A Polish-speaking avatar for a technical school in Zduńska Wola, Poland. It listens, looks up the answer and speaks locally, on one 8 GB NVIDIA card.">
+  <link rel="canonical" href="https://konradxmalinowski.github.io/zse-avatar/en/">
+  <link rel="alternate" hreflang="pl" href="https://konradxmalinowski.github.io/zse-avatar/">
+  <link rel="alternate" hreflang="en" href="https://konradxmalinowski.github.io/zse-avatar/en/">
+  <meta property="og:title" content="Konrad: a school's talking avatar on one graphics card">
+  <meta property="og:description" content="It listens, looks up the answer in the school's documents and speaks Polish. Everything runs locally, with no paid API.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:url" content="https://konradxmalinowski.github.io/zse-avatar/en/">
+  <meta property="og:image" content="https://konradxmalinowski.github.io/zse-avatar/konrad.jpg">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../site.css">
+  <script src="../talk.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top"><div class="wrap">
+    <a class="name" href="./"><img src="../icon.svg" width="28" height="28" alt="">Konrad, the ZSE avatar</a>
+    <nav aria-label="Main">
+      <a href="#answers">Answers</a>
+      <a href="#measured">Measured</a>
+      <a href="#install">Install</a>
+      <a href="../" hreflang="pl" lang="pl">Polski</a>
+    </nav>
+  </div></header>
+
+  <main id="main" class="wrap">
+    <section class="hero">
+      <div class="intro">
+        <h1>Konrad knows one school and runs on one graphics card.</h1>
+        <div>
+          <p class="lead">He is the talking avatar of ZSE, a technical school in Zduńska Wola, Poland. I made him for the school's stand on its Patron's Day. You hold a button, ask a question, and he answers in Polish, with a voice and moving lips. Once installed he needs neither the internet nor a paid API.</p>
+          <p class="actions">
+            <a class="button" href="#install">Run it yourself</a>
+            <a href="https://github.com/konradxmalinowski/zse-avatar">Source on GitHub</a>
+          </p>
+        </div>
+      </div>
+
+      <figure class="talk">
+        <div class="window" id="talk">
+          <p class="address">localhost:8010</p>
+          <div class="face">
+            <img src="../konrad.jpg" width="640" height="718" fetchpriority="high" alt="Konrad: a generated portrait of a young man in a navy jacket and a grey T-shirt">
+            <p><b>Konrad</b> virtual ambassador</p>
+          </div>
+          <div class="panel">
+            <div class="answers" aria-live="polite">
+              <article>
+                <h2>Are you real?</h2>
+                <p>I'm Konrad, the virtual ambassador of the School of Electronics. I'm a computer program, artificial intelligence, and not a real person. The way I look on the screen is generated. I recognise speech, look for answers in information about the school and talk with a speech synthesiser. Everything runs locally, on a computer in our school.</p>
+                <p class="source">Source: FAQ</p>
+              </article>
+              <article>
+                <h2>Which courses can I choose?</h2>
+                <p>Our technical secondary school teaches six trades: IT technician, programmer, electronics technician, automation technician, electrician and robotics technician. In our vocational school you can train as an electronics fitter or an electrician. The technical school is two in one: you finish with the matura exam and a trade.</p>
+                <p class="source">Source: FAQ</p>
+              </article>
+              <article>
+                <h2>Do I have to wear a uniform?</h2>
+                <p>Yes, our school has a uniform: a dark, plain jacket in a shade of grey, navy or black, with white stripes on the cuffs. As many stripes as the year you are in. An ID badge goes with it. On some days the head may lift the uniform rule.</p>
+                <p class="source">Source: FAQ</p>
+              </article>
+              <article>
+                <h2>Is it easy to find a job as an electrician?</h2>
+                <p>An electrical technician deals with installations and repairs of equipment, and today works with solar panels more and more often. At our technical school you can learn this trade under the eye of experienced teachers. If you want to know more about admissions or their dates, it is best to call the school office.</p>
+                <p class="source">Source: knowledge base and language model, recorded in a test</p>
+              </article>
+              <article>
+                <h2>Tell me a joke.</h2>
+                <p>Why isn't an electronics student afraid of tests? Because the connections are always good! And if you want to know what lessons in our workshops really look like, ask me about the courses.</p>
+                <p class="source">Source: FAQ</p>
+              </article>
+            </div>
+            <div class="ask" role="group" aria-label="Ask a question" hidden></div>
+          </div>
+        </div>
+        <figcaption class="muted">Konrad's own answers to these questions, translated and without the voice: he speaks only Polish. The picture shows his first face; since December the default is an android. Both are generated, and no such person exists.</figcaption>
+      </figure>
+    </section>
+
+    <section id="answers" class="split" aria-labelledby="answers-title">
+      <div>
+        <h2 id="answers-title">Where the answers come from</h2>
+        <p>Konrad starts with the source that can be trusted most. He moves on to the next one when it is not enough.</p>
+      </div>
+      <div>
+        <ol class="order">
+          <li><h3>FAQ</h3><p>A question with the same meaning gets an answer that was written and checked in advance. The language model takes no part in it.</p></li>
+          <li><h3>Knowledge base and language model</h3><p>The model builds the answer from passages of 357 school documents. Every number has to appear in them, otherwise the answer is dropped.</p></li>
+          <li><h3>"I don't have reliable information"</h3><p>Konrad says he does not want to guess and gives the phone number of the school office.</p></li>
+        </ol>
+        <p>Questions and answers also pass a word filter. Questions about self-harm, suicide and violence against a child get a fixed text with 116 111, the Polish helpline for children and teenagers.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="hardware-title">
+      <h2 id="hardware-title">What runs on the card and what on the processor</h2>
+      <table>
+        <thead><tr><th scope="col">What Konrad does</th><th scope="col">With</th><th scope="col">Where</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Recognises speech</th><td>Whisper large-v3 (int8)</td><td>card</td></tr>
+          <tr><th scope="row">Searches the FAQ and documents</th><td>mmlw-retrieval-roberta-base and NumPy</td><td>processor</td></tr>
+          <tr><th scope="row">Builds the answer</th><td>qwen3.5:4b in Ollama</td><td>card</td></tr>
+          <tr><th scope="row">Speaks</th><td>Piper, the mc_speech voice</td><td>processor</td></tr>
+          <tr><th scope="row">Moves his lips</th><td>wav2lip 256, 25 frames per second</td><td>card</td></tr>
+        </tbody>
+      </table>
+      <p>All of it takes 6.5-7.4&nbsp;GB of the 8.1&nbsp;GB on an RTX 5060, and about 1.5&nbsp;GB of that is the Windows desktop. Picture and voice reach the browser over WebRTC.</p>
+    </section>
+
+    <section id="measured" class="split" aria-labelledby="measured-title">
+      <div>
+        <h2 id="measured-title">How long you wait</h2>
+        <dl class="times">
+          <div><dt>Recognising a question of 3-4&nbsp;s</dt><dd>0.4-0.6&nbsp;s</dd></div>
+          <div><dt>First word of an answer from the FAQ</dt><dd>about 1.6&nbsp;s</dd></div>
+          <div><dt>First word of an answer from the model</dt><dd>1-1.5&nbsp;s</dd></div>
+          <div><dt>Interrupting Konrad with the button</dt><dd>under 0.05&nbsp;s</dd></div>
+        </dl>
+      </div>
+      <div>
+        <h2>How much he understands in noise</h2>
+        <table class="noise">
+          <thead><tr><th scope="col">Computer</th><th scope="col">Quiet</th><th scope="col">Chatter 10&nbsp;dB</th><th scope="col">Chatter 5&nbsp;dB</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">8&nbsp;GB card</th><td>99%</td><td>95%</td><td>92%</td></tr>
+            <tr><th scope="row">Laptop with a 6&nbsp;GB card, smaller Whisper</th><td>99%</td><td>91%</td><td>86%</td></tr>
+          </tbody>
+        </table>
+        <p>These are 50 questions read by three synthetic voices. What counts is whether Konrad picks the same answer as for a typed question. 5&nbsp;dB is a loud hall.</p>
+        <p>Chatter alone, with no question, turned into some text in 40 recordings out of 40. That is why Konrad listens only while someone holds the button. <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/eval/asr_intent.md">Full report</a> (in Polish)</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="broke-title">
+      <h2 id="broke-title">What broke</h2>
+      <ul class="broke">
+        <li>
+          <h3>The picture froze twice a minute</h3>
+          <p class="rem">Two time services in WSL fought each other. Every 32&nbsp;s or so the clock jumped back by 2.3&nbsp;s, and picture and sound stopped.</p>
+          <p class="add">One time source is left, and the frame rate follows a clock that never goes back.</p>
+        </li>
+        <li>
+          <h3>The lips barely moved</h3>
+          <p class="rem">Wav2lip copies the mouth from a reference frame, and in the recording it was closed.</p>
+          <p class="add">The reference is now the same frames with the lips parted. When Konrad is silent, his mouth stays closed.</p>
+        </li>
+        <li>
+          <h3>Windows was running out of memory</h3>
+          <p class="rem">WSL held about 9&nbsp;GB of files read at start and never gave them back.</p>
+          <p class="add">Clearing them every 5 minutes raised free memory in Windows from 3.0 to 10.7&nbsp;GB.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="install" class="install" aria-labelledby="install-title">
+      <div>
+        <h2 id="install-title">Run it yourself</h2>
+        <p>You need Windows 11 or Linux, an NVIDIA card with 8&nbsp;GB of memory, a current driver and about 30&nbsp;GB of disk space. A 6&nbsp;GB card switches on a lighter profile, tested so far only in a simulation. The installer and the interface are in Polish.</p>
+        <ol>
+          <li>On Windows open PowerShell and paste this command:
+            <div class="command">
+              <pre translate="no"><code id="command">powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/konradxmalinowski/zse-avatar/main/windows/zainstaluj.ps1 | iex"</code></pre>
+              <button type="button" data-copy="command" data-done="Copied" data-failed="Selected, press Ctrl+C" aria-live="polite" hidden>Copy</button>
+            </div>
+          </li>
+          <li>The script installs the rest: WSL, Ollama, the models and the avatar. The first time takes 20-40&nbsp;minutes.</li>
+          <li>On a brand-new Windows, restart the computer afterwards and paste the command again.</li>
+        </ol>
+        <p>You can read <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/windows/zainstaluj.ps1">the whole script</a> before you paste it. Linux and Docker are covered <a href="https://github.com/konradxmalinowski/zse-avatar#wariant-b-docker-linux-z-nvidia-container-toolkit-windows-z-docker-desktop">in the README</a> (in Polish).</p>
+      </div>
+      <div>
+        <h3>What stays after a conversation</h3>
+        <p>Only counters: how many questions there were, how many answers came from the FAQ or the model, and which topics kept coming back. The words of a question go neither to the statistics nor to the log, unless someone turns on diagnostic mode.</p>
+        <h3>Who can connect</h3>
+        <p>The avatar answers only on the computer it runs on. Other devices on the network can use the text chat.</p>
+        <h3>What the knowledge base leaves out</h3>
+        <p>Lists of students and other personal data are skipped automatically when the base is built from the school's website.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer><div class="wrap muted">
+    <span>Made by <a href="https://konrad.malinowski.ct8.pl/">Konrad Malinowski</a></span>
+    <span>A non-commercial school project. Code: <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/LICENSE">MIT</a>, school texts and models: <a href="https://github.com/konradxmalinowski/zse-avatar#licencje">separate licences</a></span>
+  </div></footer>
+</body>
+</html>
