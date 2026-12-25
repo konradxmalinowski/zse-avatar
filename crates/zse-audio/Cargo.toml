@@ -1,0 +1,12 @@
+[package]
+name = "zse-audio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Microphone and speaker of ZSE Avatar"
+
+[dependencies]
+zse-core = { path = "../zse-core" }
+anyhow.workspace = true
+serde.workspace = true
+cpal = "0.15"
