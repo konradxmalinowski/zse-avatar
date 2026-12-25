@@ -44,6 +44,11 @@ pomijają się, gdy brakuje zmiennych `ZSE_WORKER`, `ZSE_ORT_LIB`, `ZSE_MODELS`,
 Nazwy plików mają znaczenie: aktualizacja szuka `…-setup.exe`, `.deb`, `.AppImage` i `SHA256SUMS` w wydaniu z tagiem
 `vX.Y.Z`. Wydania wstępne (pre-release) i wydania z zasobami są pomijane.
 
+## Strona projektu
+
+Pliki w `site/`, bez etapu budowania; publikuje je workflow po zmianie na `main`. Filmy z odpowiedziami robi
+`python tools/site/record.py target/release/zse-worker FOLDER_MODELI`.
+
 ## Baza wiedzy
 
 Gotowe odpowiedzi: `assets/knowledge/faq.md`. Treści ze strony szkoły: `python tools/knowledge/build.py all`, potem

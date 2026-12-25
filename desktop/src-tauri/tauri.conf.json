@@ -52,6 +52,8 @@
     ],
     "resources": {
       "../../LICENSE": "LICENSE.txt",
+      "../../NOTICE.md": "NOTICE.md",
+      "../../crates/zse-worker/LICENSE": "zse-worker-LICENSE.txt",
       "../../assets/catalog.json": "catalog.json",
       "../../assets/motion.json": "motion.json",
       "../../assets/knowledge/": "knowledge/",

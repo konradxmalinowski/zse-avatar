@@ -19,22 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
--------------------------------------------------------------------------------
-Scope of this license
-
-The MIT license above covers the original source code and documentation of
-this repository. It does NOT cover the following, which keep their own terms:
-
-- the compiled program zse-worker, which contains espeak-ng and is therefore
-  distributed under the GNU General Public License, version 3 or later;
-- third-party software and models that the application contains or downloads;
-- the character "Konrad" (assets/characters, site/): a fictional person
-  generated with RealVisXL V5 (CreativeML Open RAIL++-M) and animated with
-  LivePortrait (MIT);
-- assets/knowledge (texts from the school website zse-zdwola.pl, the school's
-  documents and the curated FAQ) and the school logo: property of Zespol Szkol
-  Elektronicznych w Zdunskiej Woli, used with the school's consent for its own
-  promotion; not licensed for other uses.
-
-See docs/LICENCJE.md for the full list.

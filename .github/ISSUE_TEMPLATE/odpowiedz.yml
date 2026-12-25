@@ -1,0 +1,16 @@
+name: Zła odpowiedź Konrada
+description: Konrad powiedział nieprawdę albo nie znał odpowiedzi
+labels: [wiedza]
+body:
+  - type: input
+    id: question
+    attributes: { label: Pytanie }
+    validations: { required: true }
+  - type: textarea
+    id: said
+    attributes: { label: Co powiedział }
+    validations: { required: true }
+  - type: textarea
+    id: right
+    attributes: { label: Jak powinno być i skąd to wiadomo, description: Najlepiej z linkiem do strony szkoły. Bez danych prywatnych osób. }
+    validations: { required: true }

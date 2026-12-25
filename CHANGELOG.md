@@ -13,6 +13,7 @@ Awatar jest teraz zwykłym programem na Windows i Linux.
 - Odpowiedzi modelu są wypowiadane zdanie po zdaniu, każde po sprawdzeniu.
 - Nowy interfejs: Konrad wypełnia całe okno, sterowanie mieści się w jednym pasku, a zapis rozmowy jest opcjonalny.
   Motyw jasny i ciemny, tryb bez interfejsu (F9), konfiguracja krok po kroku ze sprawdzeniem wszystkich składników.
+- Pliki dla współtwórców, instrukcja robienia własnego awatara i jasny podział licencji.
 - Własne dokumenty i odpowiedzi dodawane w programie.
 - Profile wydajności, limity zasobów, podgląd obciążenia, diagnostyka z raportem.
 - Aktualizacje z poziomu programu i powrót do poprzedniej wersji.
