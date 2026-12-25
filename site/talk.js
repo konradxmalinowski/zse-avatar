@@ -24,6 +24,16 @@
   talk.classList.add('live');
   show(answers[0]);
 
+  // The portrait moves on its own, unless the visitor asked the system for less motion.
+  const video = talk.querySelector('video');
+  const motion = talk.querySelector('.motion');
+  const label = () => { motion.textContent = video.paused ? motion.dataset.play : motion.dataset.stop; };
+  video.addEventListener('play', label);
+  video.addEventListener('pause', label);
+  motion.addEventListener('click', () => { if (video.paused) video.play().catch(label); else video.pause(); });
+  motion.hidden = false;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) video.play().catch(label);
+
   if (!navigator.clipboard) return;
   document.querySelectorAll('[data-copy]').forEach((button) => {
     const label = button.textContent;
