@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f2ec">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Konrad: a school's talking avatar on one graphics card</title>
-  <meta name="description" content="A Polish-speaking avatar for a technical school in Zduńska Wola, Poland. It listens, looks up the answer and speaks locally, on one 8 GB NVIDIA card.">
+  <title>Konrad: a school's talking avatar on an ordinary computer</title>
+  <meta name="description" content="A Polish-speaking avatar for a technical school in Zduńska Wola, Poland. It listens, looks up the answer and speaks locally, with or without a graphics card.">
   <link rel="canonical" href="https://konradxmalinowski.github.io/zse-avatar/en/">
   <link rel="alternate" hreflang="pl" href="https://konradxmalinowski.github.io/zse-avatar/">
   <link rel="alternate" hreflang="en" href="https://konradxmalinowski.github.io/zse-avatar/en/">
-  <meta property="og:title" content="Konrad: a school's talking avatar on one graphics card">
+  <meta property="og:title" content="Konrad: a school's talking avatar on an ordinary computer">
   <meta property="og:description" content="It listens, looks up the answer in the school's documents and speaks Polish. Everything runs locally, with no paid API.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en_GB">
@@ -36,12 +36,12 @@
     <section class="hero">
       <div class="intro">
         <h1>An android that answers questions about a school.</h1>
-        <p class="lead">Konrad is the virtual ambassador of a technical secondary school in Zduńska Wola, Poland. I built him for the school stand on its patron’s day. You hold a button and ask, and he answers aloud in Polish with moving lips.</p>
+        <p class="lead">Konrad is the virtual ambassador of a technical secondary school in Zduńska Wola, Poland. I built him for the school stand on its patron’s day. You hold a button and ask, and he answers aloud in Polish, with his whole face.</p>
         <p class="actions">
           <a class="button" href="#install">Run it yourself</a>
           <a href="https://github.com/konradxmalinowski/zse-avatar">Code on GitHub</a>
         </p>
-        <p class="muted">One 8&nbsp;GB NVIDIA card. Once installed, no internet and no paid APIs.</p>
+        <p class="muted">Windows and Linux, no graphics card required. Once the models are downloaded, no internet and no paid APIs.</p>
       </div>
       <figure class="talk">
         <div class="kiosk" id="talk">
@@ -75,16 +75,16 @@
     </section>
 
     <section id="screens" aria-labelledby="screens-title">
-      <h2 id="screens-title">By voice at the stand, in writing on a phone</h2>
+      <h2 id="screens-title">What the application looks like</h2>
       <p class="muted">These are screenshots of the real interface, in Polish, with a sample conversation.</p>
       <div class="screens">
         <figure>
           <figcaption><h3>Conversation</h3><p>Konrad on the left, the questions and answers on the right. You talk while holding the button or the space bar.</p></figcaption>
-          <img src="../rozmowa.jpg" width="1500" height="938" loading="lazy" alt="The conversation screen: the android on the left, a question about courses, the answer and a blue microphone button on the right">
+          <img src="../rozmowa.jpg" width="1500" height="938" loading="lazy" alt="The conversation screen: the android on the left, a question about courses, the answer and a hold-to-talk button">
         </figure>
-        <figure class="phone">
-          <figcaption><h3>Chat</h3><p>The same knowledge without the voice, also for other devices on the network.</p></figcaption>
-          <img src="../czat.jpg" width="600" height="1298" loading="lazy" alt="The chat on a phone: a question about the uniform, Konrad’s answer and a text field">
+        <figure>
+          <figcaption><h3>Resources</h3><p>How much memory and processor the avatar uses, with limits and ready-made profiles.</p></figcaption>
+          <img src="../zasoby.jpg" width="1500" height="938" loading="lazy" alt="The resources screen: memory and processor use, response times and the choice of a profile">
         </figure>
       </div>
     </section>
@@ -92,12 +92,12 @@
     <section aria-labelledby="more-title">
       <h2 id="more-title">What happens when you let go of the button</h2>
       <dl class="more">
-        <div><dt>Listens</dt><dd>Whisper turns speech into text in about half a second.</dd></div>
+        <div><dt>Listens</dt><dd>Parakeet turns speech into text in a quarter of a second, on the processor alone.</dd></div>
         <div><dt>Checks the FAQ</dt><dd>A known question gets an answer that was written and checked in advance.</dd></div>
         <div><dt>Asks the model</dt><dd>For the rest, qwen3.5 builds an answer from 357 school documents.</dd></div>
-        <div><dt>Checks numbers</dt><dd>Every number has to be in the documents, or the answer is dropped.</dd></div>
-        <div><dt>Speaks</dt><dd>The first word comes after 1-1.6&nbsp;s. Piper makes the voice.</dd></div>
-        <div><dt>Moves his lips</dt><dd>Wav2lip matches the lips to the voice at 25 frames a second.</dd></div>
+        <div><dt>Checks numbers</dt><dd>Every sentence is checked before it is spoken. A number that is not in the documents does not pass.</dd></div>
+        <div><dt>Speaks</dt><dd>Answers from the FAQ start after 0.2-0.9&nbsp;s. Piper makes the voice.</dd></div>
+        <div><dt>Moves his face</dt><dd>LivePortrait moves the lips, eyes, brows and head at 25 frames a second.</dd></div>
         <div><dt>Admits it</dt><dd>With no reliable information, he gives the school office number.</dd></div>
         <div><dt>Handles a crisis</dt><dd>Questions about suicide or violence get a fixed text with the 116 111 helpline.</dd></div>
       </dl>
@@ -106,22 +106,24 @@
     <section id="measurements" class="split" aria-labelledby="noise-title">
       <div>
         <h2 id="noise-title">How much he understands in noise</h2>
-        <p>A stand is loud, so I tested 50 questions read by three synthetic voices. What counts is whether Konrad picks the same answer as for the typed question.</p>
+        <p>A stand is loud, so I tested 50 questions read by synthetic voices. What counts is whether Konrad picks the same answer as for the typed question.</p>
       </div>
       <div>
         <table class="noise">
-          <thead><tr><th scope="col">Computer</th><th scope="col">Quiet</th><th scope="col">Noise 10&nbsp;dB</th><th scope="col">Noise 5&nbsp;dB</th></tr></thead>
+          <thead><tr><th scope="col">Version</th><th scope="col">Quiet</th><th scope="col">Noise 10&nbsp;dB</th><th scope="col">Noise 5&nbsp;dB</th></tr></thead>
           <tbody>
-            <tr><th scope="row">8&nbsp;GB card</th><td>99%</td><td>95%</td><td>92%</td></tr>
-            <tr><th scope="row">6&nbsp;GB card, smaller Whisper</th><td>99%</td><td>91%</td><td>86%</td></tr>
+            <tr><th scope="row">Current, processor</th><td>99%</td><td>97%</td><td>90%</td></tr>
+            <tr><th scope="row">Previous, 8&nbsp;GB card</th><td>99%</td><td>95%</td><td>92%</td></tr>
+            <tr><th scope="row">Previous, 6&nbsp;GB card</th><td>99%</td><td>91%</td><td>86%</td></tr>
           </tbody>
         </table>
-        <p>Noise alone, with no question, produced some text in 40 recordings out of 40. That is why Konrad only listens while the button is held. <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/eval/asr_intent.md">Full report</a></p>
+        <p>Noise alone, with no question, produced some text in 27 recordings out of 30. That is why by default Konrad only listens while the button is held. <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/docs/POMIARY.md">All measurements</a></p>
       </div>
     </section>
 
     <section aria-labelledby="broke-title">
-      <h2 id="broke-title">What broke</h2>
+      <h2 id="broke-title">What broke in the first version</h2>
+      <p class="muted">It ran in WSL and a browser. The current one is an ordinary application, so these problems went away with it.</p>
       <ul class="broke">
         <li>
           <h3>The picture froze twice a minute</h3>
@@ -144,7 +146,7 @@
     <section id="install" class="install" aria-labelledby="install-title">
       <div>
         <h2 id="install-title">Run it yourself</h2>
-        <p>You need Windows 11 or Linux, an NVIDIA card with 8&nbsp;GB of memory, a current driver and about 30&nbsp;GB of disk space. A 6&nbsp;GB card switches on a lighter profile, tested so far only in a simulation. The installer and the interface are in Polish.</p>
+        <p>Windows 10 or 11, or Ubuntu 22.04 and newer, is enough. With 4&nbsp;GB of memory Konrad gives the prepared answers, from 8&nbsp;GB the language model answers too. The models take 0.8 to 7&nbsp;GB. A graphics card makes the model faster. The installer and the interface are in Polish.</p>
         <ol>
           <li>On Windows open PowerShell and paste this command:
             <div class="command">
@@ -152,16 +154,16 @@
               <button type="button" data-copy="command" data-done="Copied" data-failed="Selected, press Ctrl+C" aria-live="polite" hidden>Copy</button>
             </div>
           </li>
-          <li>The script installs the rest: WSL, Ollama, the models and the avatar. The first time takes 20-40&nbsp;minutes.</li>
-          <li>On a brand-new Windows, restart the computer afterwards and paste the command again.</li>
+          <li>The script downloads the installer of the newest release, checks its checksum and runs it. No administrator rights are needed.</li>
+          <li>On the first start the application checks the computer and downloads the models that fit it.</li>
         </ol>
-        <p>You can read <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/windows/zainstaluj.ps1">the whole script</a> before you paste it. Linux and Docker are covered <a href="https://github.com/konradxmalinowski/zse-avatar#wariant-b-docker-linux-z-nvidia-container-toolkit-windows-z-docker-desktop">in the README</a> (in Polish).</p>
+        <p>You can read <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/windows/zainstaluj.ps1">the whole script</a> before you paste it. The installer and the Linux packages are also <a href="https://github.com/konradxmalinowski/zse-avatar/releases">on the releases page</a>, details are <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/docs/INSTALACJA.md">in the documentation</a> (in Polish).</p>
       </div>
       <div>
         <h3>What stays after a conversation</h3>
-        <p>Only counters: how many questions there were, how many answers came from the FAQ or the model, and which topics kept coming back. The words of a question go neither to the statistics nor to the log, unless someone turns on diagnostic mode.</p>
+        <p>Only counters: how many questions there were, how many answers came from the FAQ or the model, and which topics kept coming back. The words of a question go neither to the statistics nor to the log, unless someone turns that on in the settings.</p>
         <h3>Who can connect</h3>
-        <p>The avatar answers only on the computer it runs on. Other devices on the network can use the text chat.</p>
+        <p>Nobody. The application works only on the computer it is installed on and opens nothing to the network.</p>
         <h3>What the knowledge base leaves out</h3>
         <p>Lists of students and other personal data are skipped automatically when the base is built from the school's website.</p>
       </div>
@@ -170,7 +172,7 @@
 
   <footer><div class="wrap muted">
     <span>Made by <a href="https://konrad.malinowski.ct8.pl/">Konrad Malinowski</a></span>
-    <span>A non-commercial school project. Code: <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/LICENSE">MIT</a>, school texts and models: <a href="https://github.com/konradxmalinowski/zse-avatar#licencje">separate licences</a></span>
+    <span>A non-commercial school project. Code: <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/LICENSE">MIT</a>, school texts and models: <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/docs/LICENCJE.md">separate licences</a></span>
   </div></footer>
 </body>
 </html>

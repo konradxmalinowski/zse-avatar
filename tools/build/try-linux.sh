@@ -7,7 +7,7 @@ apt-get install -y -qq xvfb dbus-x11 procps ca-certificates >/dev/null
 ok() { echo "OK  $*"; }
 apt-get install -y -qq ./in/*.deb >/dev/null; ok "pakiet zainstalowany z zależnościami"
 RES="/usr/lib/ZSE Avatar"
-for f in /usr/bin/zse-avatar /usr/bin/zse-worker "$RES/libonnxruntime.so" "$RES/catalog.json" "$RES/characters/konrad/motion.zsepack"; do
+for f in /usr/bin/zse-avatar /usr/bin/zse-worker "$RES/libonnxruntime.so" "$RES/catalog.json" "$RES/characters/android/motion.zsepack"; do
   [ -s "$f" ] || { echo "brak $f"; exit 1; }
 done; ok "pliki na miejscu"
 

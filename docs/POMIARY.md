@@ -32,7 +32,7 @@ Z zaproszeniem co 20 sekund rdzeń zatrzymuje się na ok. 220 MB. Całego dnia p
 
 ## Rozpoznawanie mowy w hałasie
 
-45 pytań po polsku z zakłóceniem gwarem. Liczy się, czy padła ta sama odpowiedź co na pytanie wpisane z klawiatury.
+50 pytań czytanych dwoma głosami (100 nagrań), z domieszką gwaru. Liczy się, czy padła ta sama odpowiedź co na pytanie wpisane z klawiatury.
 
 | | Cicho | Gwar 10 dB | Gwar 5 dB |
 |---|---|---|---|
@@ -40,8 +40,8 @@ Z zaproszeniem co 20 sekund rdzeń zatrzymuje się na ok. 220 MB. Całego dnia p
 | Stara: Whisper large-v3, karta | 99% | 95% | 92% |
 | Stara: Whisper turbo, karta | 99% | 91% | 86% |
 
-Pytania mówił syntezator, nie ludzie, więc porównanie między modelami jest miarodajne, a wartości bezwzględne
-optymistyczne. Sam gwar bez pytania w 27 z 30 prób daje jakiś tekst. Dlatego domyślny jest przycisk.
+Pytania mówił syntezator, nie ludzie, więc wyniki są optymistyczne. Liczby starej wersji pochodzą z jej raportu
+(te same pytania, trzy głosy). Sam gwar bez pytania w 27 z 30 prób daje jakiś tekst. Dlatego domyślny jest przycisk.
 Powtórzenie: `python tools/eval_speech.py`.
 
 ## Trafność gotowych odpowiedzi

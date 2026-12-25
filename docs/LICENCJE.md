@@ -15,7 +15,7 @@
 | Qwen3.5 | Apache 2.0, Alibaba Cloud |
 | Tauri, React i pozostałe biblioteki | MIT, Apache 2.0, BSD, ISC, MPL 2.0 |
 | Krój Barlow | SIL Open Font License |
-| Portret Konrada | postać fikcyjna, wygenerowana modelem RealVisXL V5 (CreativeML Open RAIL++-M) |
+| Portrety Konrada (android i uczeń) | postać fikcyjna, wygenerowana modelem RealVisXL V5 (CreativeML Open RAIL++-M) |
 | Trajektorie ruchu głowy | zmierzone na przykładowych nagraniach LivePortrait (MIT) |
 | `assets/knowledge`, logo ZSE | własność Zespołu Szkół Elektronicznych w Zduńskiej Woli, do promocji szkoły |
 

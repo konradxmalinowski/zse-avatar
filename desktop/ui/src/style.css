@@ -47,8 +47,7 @@ nav :focus-visible { outline-color: #fff; outline-offset: -2px; }
 .stage { position: relative; overflow: hidden; background: linear-gradient(var(--wall), var(--wall-low)); display: flex; justify-content: center; }
 .person { position: relative; flex: none; width: 100%; aspect-ratio: 832 / 1064; align-self: flex-start; }
 .person img { width: 100%; height: 100%; display: block; }
-/* 745 px square at (38, 16) of the 832x1064 photo */
-.person canvas { position: absolute; left: 4.567%; top: 1.504%; width: 89.543%; height: 70.019%; opacity: 0;
+.person canvas { position: absolute; opacity: 0; /* place: characters.ts */
   mask: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(transparent, #000 4%, #000 90%, transparent); mask-composite: intersect; }
 .person canvas.on { opacity: 1; }
 .foot { position: absolute; inset: auto 0 0; padding: 22px 24px 24px; display: grid; grid-template-columns: 1fr minmax(260px, 340px) 1fr; align-items: center; gap: 16px; background: linear-gradient(transparent, rgb(20 28 34 / .82) 45%); }
@@ -145,7 +144,7 @@ details p { margin-top: 8px; user-select: text; }
 .toast { position: fixed; right: 24px; bottom: 24px; max-width: 460px; padding: 12px 16px; background: var(--graphite); color: #fff; border-left: 4px solid var(--orange); }
 
 /* First start */
-.setup { height: 100%; overflow-y: auto; background: var(--paper) url("./konrad.jpg") calc(100% + 60px) 0 / auto 100% no-repeat; }
+.setup { height: 100%; overflow-y: auto; background: var(--paper) url("../../../assets/characters/android/portrait.jpg") calc(100% + 60px) 0 / auto 100% no-repeat; }
 .setup > div { width: min(660px, 62vw); min-height: 100%; background: var(--paper); padding: 48px 44px; }
 .setup h1 { font-size: 34px; margin-bottom: 12px; }
 .setup table { margin-top: 20px; }

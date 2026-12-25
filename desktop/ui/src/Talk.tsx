@@ -60,7 +60,7 @@ export function Talk({ snap, phase, turns, level, latency, note, micError, onCle
   return (
     <div className="talk" data-phase={phase}>
       <section className="stage" aria-label="Awatar">
-        <Face />
+        <Face key={snap.settings.character} who={snap.settings.character} />
         <div className="foot">
           <p className="phase" role="status">{PHASE[phase]}</p>
           {ptt ? (

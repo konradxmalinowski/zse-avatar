@@ -306,7 +306,9 @@ impl Engine {
 
     fn start_face(self: &Arc<Self>) {
         let (p, s) = (self.plan(), self.settings());
-        let ch = self.dirs.resources.join("characters").join(&s.character);
+        let all = self.dirs.resources.join("characters");
+        let known = all.join(&s.character).join("motion.zsepack").exists();
+        let ch = all.join(if known { &s.character } else { crate::config::DEFAULT_CHARACTER });
         let mut a = vec![("character", ch.to_string_lossy().to_string()), ("fps", p.fps.to_string())];
         let live = p.face_live && self.catalog.installed("face-live");
         if live {

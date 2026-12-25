@@ -29,7 +29,7 @@ this repository. It does NOT cover the following, which keep their own terms:
 - the compiled program zse-worker, which contains espeak-ng and is therefore
   distributed under the GNU General Public License, version 3 or later;
 - third-party software and models that the application contains or downloads;
-- the character "Konrad" (assets/characters/konrad, site/): a fictional person
+- the character "Konrad" (assets/characters, site/): a fictional person
   generated with RealVisXL V5 (CreativeML Open RAIL++-M) and animated with
   LivePortrait (MIT);
 - assets/knowledge (texts from the school website zse-zdwola.pl, the school's

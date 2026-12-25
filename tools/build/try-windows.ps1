@@ -12,7 +12,7 @@ $setup = (Get-ChildItem in\*-setup.exe)[0].FullName
 $app = "$env:LOCALAPPDATA\ZSE Avatar"
 
 Run $setup '/S'
-foreach ($f in 'zse-avatar.exe', 'zse-worker.exe', 'onnxruntime.dll', 'DirectML.dll', 'catalog.json', 'characters\konrad\motion.zsepack', 'uninstall.exe') {
+foreach ($f in 'zse-avatar.exe', 'zse-worker.exe', 'onnxruntime.dll', 'DirectML.dll', 'catalog.json', 'characters\android\motion.zsepack', 'uninstall.exe') {
   Need (Test-Path "$app\$f") "brak $f"
 }
 Ok "zainstalowany bez uprawnien administratora: $app"
@@ -76,7 +76,7 @@ Stop-Process -Name zse-avatar -Force; Start-Sleep 2
 $env:ZSE_RESOURCES = $app
 & $tool install face-live; Need ($LASTEXITCODE -eq 0) 'face-live'
 $i = New-Object Diagnostics.ProcessStartInfo "$app\zse-worker.exe"
-$i.Arguments = "face --mode live --device directml --model `"$env:ZSE_DATA_DIR\models\face-live`" --character `"$app\characters\konrad`" --motion `"$app\motion.json`""
+$i.Arguments = "face --mode live --device directml --model `"$env:ZSE_DATA_DIR\models\face-live`" --character `"$app\characters\android`" --motion `"$app\motion.json`""
 $i.UseShellExecute = $false; $i.RedirectStandardInput = $true; $i.RedirectStandardOutput = $true; $i.RedirectStandardError = $true
 $i.EnvironmentVariables['ZSE_ORT_LIB'] = "$app\onnxruntime.dll"
 $p = [Diagnostics.Process]::Start($i)

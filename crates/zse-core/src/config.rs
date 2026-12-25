@@ -105,6 +105,9 @@ pub enum TalkMode {
     Auto,
 }
 
+/// Folder in `assets/characters`.
+pub const DEFAULT_CHARACTER: &str = "android";
+
 /// Values of the CUSTOM profile; `None` leaves the decision to the application.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -161,7 +164,7 @@ impl Default for Settings {
             face_size: None,
             llm: None,
             voice: "voice-mc-speech".into(),
-            character: "konrad".into(),
+            character: DEFAULT_CHARACTER.into(),
             speech_speed: 1.0,
             volume: 1.0,
             microphone: None,

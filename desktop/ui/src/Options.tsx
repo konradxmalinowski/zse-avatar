@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CHARACTERS } from "./characters";
 import { call, mb, ms, type Devices, type Profile, type Settings, type Snapshot, type Tick } from "./api";
 import { Meter, Range, Row, Select } from "./ui";
 
@@ -34,7 +35,7 @@ export function Preferences({ snap, save }: { snap: Snapshot; save: Save }) {
         </Row>
       </section>
       <section>
-        <h2>Dźwięk</h2>
+        <h2>Dźwięk i wygląd</h2>
         <Row label="Mikrofon">{(id) => <Select id={id} value={s.microphone ?? ""} options={list(dev?.inputs, dev?.default_input, s.microphone)} onChange={(v) => set({ microphone: v || null })} />}</Row>
         <Row label="Głośniki">{(id) => <Select id={id} value={s.speaker ?? ""} options={list(dev?.outputs, dev?.default_output, s.speaker)} onChange={(v) => set({ speaker: v || null })} />}</Row>
         <Row label="Głośność">{(id) => <Range id={id} value={s.volume} min={0} max={1} step={0.05} show={(v) => `${Math.round(v * 100)}%`} onChange={(v) => set({ volume: v })} />}</Row>
@@ -42,6 +43,7 @@ export function Preferences({ snap, save }: { snap: Snapshot; save: Save }) {
           {(id) => <Select id={id} value={s.voice} onChange={(v) => set({ voice: v })}
             options={voices.map((v) => [v.id, `${v.description.replace(/\.$/, "")}${v.installed ? "" : " (niepobrany)"}`])} />}
         </Row>
+        <Row label="Wygląd Konrada">{(id) => <Select id={id} value={s.character} options={CHARACTERS} onChange={(v) => set({ character: v })} />}</Row>
         <Row label="Tempo mówienia">{(id) => <Range id={id} value={s.speech_speed} min={0.7} max={1.4} step={0.05} show={(v) => `${v.toFixed(2).replace(".", ",")}×`} onChange={(v) => set({ speech_speed: v })} />}</Row>
         <p className="do"><button disabled={!snap.running} onClick={() => void call("greet")}>Odtwórz powitanie</button></p>
       </section>

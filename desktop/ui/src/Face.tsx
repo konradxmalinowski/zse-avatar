@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { frames } from "./api";
-import portrait from "./konrad.jpg";
+import { character } from "./characters";
 
 /** The head is a live picture laid over the photo it was made from; its soft edges make the seam invisible. */
-export function Face() {
+export function Face({ who }: { who: string }) {
+  const { photo, head } = character(who);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [live, setLive] = useState(false);
   useEffect(() => {
@@ -23,8 +24,8 @@ export function Face() {
   }, []);
   return (
     <div className="person">
-      <img src={portrait} alt="Konrad, wirtualny ambasador szkoły" draggable={false} />
-      <canvas ref={canvas} width={512} height={512} className={live ? "on" : ""} aria-hidden />
+      <img src={photo} alt="Konrad, wirtualny ambasador szkoły" draggable={false} />
+      <canvas ref={canvas} width={512} height={512} className={live ? "on" : ""} style={head} aria-hidden />
     </div>
   );
 }
