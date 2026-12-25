@@ -9,7 +9,11 @@ use crate::{rt, Args};
 use anyhow::{Context, Result};
 use life::{accent, lips, load_motion, Head, Life};
 use lp::{load_character, LivePortrait, Look, SIZE};
-use std::{collections::HashMap, sync::mpsc::{Receiver, RecvTimeoutError}, time::{Duration, Instant}};
+use std::{
+    collections::HashMap,
+    sync::mpsc::{Receiver, RecvTimeoutError},
+    time::{Duration, Instant},
+};
 use zse_ipc::{Device, Event, Mood, Phone, Request};
 
 enum Renderer {
@@ -110,7 +114,6 @@ pub fn run(a: &Args, rx: Receiver<(Request, Vec<u8>)>, ready: impl Fn(Device, St
             (pos < sec + 0.25).then_some((u, p.as_slice(), pos))
         });
         if let Some((u, ..)) = current {
-            let u = u;
             let show = if mood == Mood::Idle { Mood::Talk } else { mood };
             let rgb = {
                 let (_, p, pos) = current.unwrap();

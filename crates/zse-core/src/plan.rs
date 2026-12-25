@@ -1,7 +1,10 @@
 //! From hardware and settings to a concrete plan: which models, where they run, how many threads, how the face is
 //! drawn. Every decision carries a sentence that the user can read.
 
-use crate::{config::{FaceMode, Profile, Settings}, hw::Hardware};
+use crate::{
+    config::{FaceMode, Profile, Settings},
+    hw::Hardware,
+};
 use serde::{Deserialize, Serialize};
 
 pub const LLM_SMALL: &str = "llm-qwen3.5-2b";
@@ -77,7 +80,11 @@ pub fn make(hw: &Hardware, s: &Settings, m: &Measured) -> Plan {
     };
     let cpu_percent = match s.limits.cpu_percent.filter(|_| custom) {
         Some(v) => v,
-        None => match s.profile { Profile::Low => 60, Profile::High => 100, _ => 85 },
+        None => match s.profile {
+            Profile::Low => 60,
+            Profile::High => 100,
+            _ => 85,
+        },
     };
     let usable = ((hw.cores * cpu_percent as usize) as f32 / 100.0).round().max(1.0) as usize;
     let threads = s.limits.threads.filter(|_| custom).unwrap_or(usable).clamp(1, hw.threads);
@@ -99,7 +106,9 @@ pub fn make(hw: &Hardware, s: &Settings, m: &Measured) -> Plan {
         "Render twarzy na żywo działa na Windowsie z kartą graficzną DirectX 12. Tutaj używana jest paczka ruchu.".into()
     } else if known_slow {
         match m.live_fps {
-            Some(f) if f > 0.0 => format!("Render twarzy na żywo osiągnął na tym komputerze {f:.0} klatek na sekundę, za mało na płynny obraz. Używana jest paczka ruchu."),
+            Some(f) if f > 0.0 => format!(
+                "Render twarzy na żywo osiągnął na tym komputerze {f:.0} klatek na sekundę, za mało na płynny obraz. Używana jest paczka ruchu."
+            ),
             _ => "Render twarzy na żywo nie uruchomił się na tej karcie. Używana jest paczka ruchu.".into(),
         }
     } else {
@@ -119,10 +128,14 @@ pub fn make(hw: &Hardware, s: &Settings, m: &Measured) -> Plan {
             _ => &[LLM_MEDIUM, LLM_SMALL],
         };
         // The large model is slower than speech on a processor, the medium one needs a strong processor.
-        order.iter().copied().find(|id| fits_gpu(id) || fits_ram(id) && match *id {
-            LLM_LARGE => false,
-            LLM_MEDIUM => hw.cores >= 6 && hw.avx2,
-            _ => hw.avx2,
+        order.iter().copied().find(|id| {
+            fits_gpu(id)
+                || fits_ram(id)
+                    && match *id {
+                        LLM_LARGE => false,
+                        LLM_MEDIUM => hw.cores >= 6 && hw.avx2,
+                        _ => hw.avx2,
+                    }
         })
     };
     let llm = match s.llm.as_deref() {
@@ -137,18 +150,31 @@ pub fn make(hw: &Hardware, s: &Settings, m: &Measured) -> Plan {
     };
     let llm_gpu = llm.as_deref().is_some_and(|id| fits_gpu(id) || vram_llm >= 1500);
     match &llm {
-        None if s.llm.as_deref() == Some("none") => notes.push("Model językowy wyłączony: awatar odpowiada tylko sprawdzonymi odpowiedziami z FAQ.".into()),
+        None if s.llm.as_deref() == Some("none") => {
+            notes.push("Model językowy wyłączony: awatar odpowiada tylko sprawdzonymi odpowiedziami z FAQ.".into())
+        }
         None => notes.push("Za mało pamięci na model językowy. Awatar odpowiada sprawdzonymi odpowiedziami z FAQ.".into()),
         Some(_) if llm_gpu => notes.push(format!("Model językowy działa na karcie {} (Vulkan).", gpu.map_or("graficznej", |g| &g.name))),
         Some(_) => notes.push("Model językowy działa na procesorze, odpowiedzi spoza FAQ zajmą kilka sekund.".into()),
     }
     let low = s.profile == Profile::Low;
     Plan {
-        profile: s.profile, llm, llm_gpu, llm_vram_mb: vram_llm, ctx: if low { 3072 } else { 4096 },
-        llm_threads: threads.saturating_sub(1).max(1), asr_threads: threads.min(8), asr_lean, face_live,
+        profile: s.profile,
+        llm,
+        llm_gpu,
+        llm_vram_mb: vram_llm,
+        ctx: if low { 3072 } else { 4096 },
+        llm_threads: threads.saturating_sub(1).max(1),
+        asr_threads: threads.min(8),
+        asr_lean,
+        face_live,
         face_adapter: gpu.map_or(0, |g| g.adapter),
-        fps: s.face_fps.unwrap_or(if low { 20 } else { 25 }), size: s.face_size.unwrap_or(if low { 384 } else { 512 }),
-        jpeg: if low { 80 } else { 88 }, ram_limit_mb: ram_limit, cpu_percent, notes,
+        fps: s.face_fps.unwrap_or(if low { 20 } else { 25 }),
+        size: s.face_size.unwrap_or(if low { 384 } else { 512 }),
+        jpeg: if low { 80 } else { 88 },
+        ram_limit_mb: ram_limit,
+        cpu_percent,
+        notes,
     }
 }
 
@@ -159,10 +185,25 @@ pub(crate) mod tests {
 
     pub fn pc(cores: usize, ram_gb: u64, gpu: Option<(Vendor, u64)>, windows: bool) -> Hardware {
         Hardware {
-            os: "test".into(), cpu: "test".into(), cores, threads: cores * 2, ram_mb: ram_gb * 1024, avx2: true, vulkan: gpu.is_some(),
+            os: "test".into(),
+            cpu: "test".into(),
+            cores,
+            threads: cores * 2,
+            ram_mb: ram_gb * 1024,
+            avx2: true,
+            vulkan: gpu.is_some(),
             directx12: windows && gpu.is_some(),
-            gpus: gpu.map(|(vendor, gb)| Gpu { name: "Karta".into(), vendor, integrated: gb == 0, adapter: 0, driver: None,
-                                               vram_mb: (gb > 0).then_some(gb * 1024) }).into_iter().collect(),
+            gpus: gpu
+                .map(|(vendor, gb)| Gpu {
+                    name: "Karta".into(),
+                    vendor,
+                    integrated: gb == 0,
+                    adapter: 0,
+                    driver: None,
+                    vram_mb: (gb > 0).then_some(gb * 1024),
+                })
+                .into_iter()
+                .collect(),
         }
     }
 
@@ -203,7 +244,10 @@ pub(crate) mod tests {
                         let p = make(&hw, &Settings { profile, ..Default::default() }, &Measured::default());
                         let need = p.llm.as_deref().map_or(0, llm_need_mb);
                         let on_card = p.llm_gpu && need <= p.llm_vram_mb;
-                        assert!(on_card || need + if p.asr_lean { BASE_RAM_LEAN } else { BASE_RAM } <= p.ram_limit_mb || need == 0, "{ram}/{vram} {p:?}");
+                        assert!(
+                            on_card || need + if p.asr_lean { BASE_RAM_LEAN } else { BASE_RAM } <= p.ram_limit_mb || need == 0,
+                            "{ram}/{vram} {p:?}"
+                        );
                         assert!(p.ram_limit_mb < hw.ram_mb);
                         assert!(!p.face_live || vram * 1024 >= FACE_VRAM);
                     }

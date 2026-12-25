@@ -9,8 +9,21 @@
 //!   zse-tool qa FILE                 questions (one per line) through FAQ and model, as a Markdown table
 
 use anyhow::{bail, Result};
-use std::{path::PathBuf, sync::{atomic::{AtomicBool, AtomicU64, Ordering}, Arc, Mutex}, time::{Duration, Instant}};
-use zse_core::{catalog::Catalog, config::{Dirs, Settings}, engine::{Engine, Phase, Speaker, UiEvent}, hw::{Hardware, Monitor}, plan::{self, Measured}};
+use std::{
+    path::PathBuf,
+    sync::{
+        atomic::{AtomicBool, AtomicU64, Ordering},
+        Arc, Mutex,
+    },
+    time::{Duration, Instant},
+};
+use zse_core::{
+    catalog::Catalog,
+    config::{Dirs, Settings},
+    engine::{Engine, Phase, Speaker, UiEvent},
+    hw::{Hardware, Monitor},
+    plan::{self, Measured},
+};
 
 /// Plays into nothing at the speed of a real sound card.
 #[derive(Default)]
@@ -77,7 +90,13 @@ fn main() -> Result<()> {
         }
         "list" => {
             for s in Catalog::load(&d.resources.join("catalog.json"), &d.models)?.status() {
-                println!("{:<18} {:<24} {:>6} MB  {}", s.item.id, s.item.name, s.download_bytes >> 20, if s.installed { "zainstalowany" } else { "-" });
+                println!(
+                    "{:<18} {:<24} {:>6} MB  {}",
+                    s.item.id,
+                    s.item.name,
+                    s.download_bytes >> 20,
+                    if s.installed { "zainstalowany" } else { "-" }
+                );
             }
         }
         "install" => {
@@ -131,18 +150,27 @@ fn main() -> Result<()> {
 
 type Answers = Arc<Mutex<Vec<(String, String)>>>;
 
+#[allow(clippy::type_complexity)]
 fn engine(d: Dirs) -> Result<(Arc<Engine>, Arc<ClockSpeaker>, Answers, Arc<AtomicU64>)> {
     let sp = Arc::new(ClockSpeaker::default());
     let answers: Answers = Arc::default();
     let frames = Arc::new(AtomicU64::new(0));
     let (an, fr) = (answers.clone(), frames.clone());
     let s = Settings::load(&d.data).0;
-    let e = Engine::new(d, s, sp.clone(), Arc::new(move |ev| match ev {
-        UiEvent::Answer { text, source, .. } => an.lock().unwrap().push((format!("{source:?}"), text)),
-        UiEvent::User { text, .. } => eprintln!("  > {text}"),
-        UiEvent::Notice { text, .. } => eprintln!("  ! {text}"),
-        _ => {}
-    }), Arc::new(move |_| { fr.fetch_add(1, Ordering::SeqCst); }))?;
+    let e = Engine::new(
+        d,
+        s,
+        sp.clone(),
+        Arc::new(move |ev| match ev {
+            UiEvent::Answer { text, source, .. } => an.lock().unwrap().push((format!("{source:?}"), text)),
+            UiEvent::User { text, .. } => eprintln!("  > {text}"),
+            UiEvent::Notice { text, .. } => eprintln!("  ! {text}"),
+            _ => {}
+        }),
+        Arc::new(move |_| {
+            fr.fetch_add(1, Ordering::SeqCst);
+        }),
+    )?;
     Ok((e, sp, answers, frames))
 }
 
@@ -172,8 +200,13 @@ fn talk(d: Dirs, mut qs: Vec<String>) -> Result<()> {
         e.ptt_up();
         wait(&e, Phase::Speaking, 60)?;
         let l = e.latency();
-        println!("{q}\n   rozpoznanie {:?} ms, odpowiedź {:?} ms, głos {:?} ms, razem do dźwięku {:?} ms", l.asr_ms.unwrap_or(0), l.answer_ms.unwrap_or(0),
-                 l.tts_ms.unwrap_or(0), l.total_ms.unwrap_or(0));
+        println!(
+            "{q}\n   rozpoznanie {:?} ms, odpowiedź {:?} ms, głos {:?} ms, razem do dźwięku {:?} ms",
+            l.asr_ms.unwrap_or(0),
+            l.answer_ms.unwrap_or(0),
+            l.tts_ms.unwrap_or(0),
+            l.total_ms.unwrap_or(0)
+        );
         std::thread::sleep(Duration::from_millis(1500));
         let f = frames.load(Ordering::SeqCst);
         std::thread::sleep(Duration::from_secs(2));

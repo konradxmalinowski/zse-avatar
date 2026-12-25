@@ -8,8 +8,17 @@
 use crate::{config::Priority, logs};
 use anyhow::{anyhow, bail, Context, Result};
 use serde::Serialize;
-use std::{collections::{HashMap, VecDeque}, io::{BufRead, BufReader}, path::PathBuf, process::{Child, ChildStdin, Command, Stdio},
-          sync::{atomic::{AtomicBool, AtomicU64, Ordering}, mpsc, Arc, Mutex}, time::{Duration, Instant}};
+use std::{
+    collections::{HashMap, VecDeque},
+    io::{BufRead, BufReader},
+    path::PathBuf,
+    process::{Child, ChildStdin, Command, Stdio},
+    sync::{
+        atomic::{AtomicBool, AtomicU64, Ordering},
+        mpsc, Arc, Mutex,
+    },
+    time::{Duration, Instant},
+};
 use zse_ipc::{read_msg, write_msg, Event, Request, PROTOCOL};
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -71,7 +80,8 @@ mod job {
             i.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
             SetInformationJobObject(h, JobObjectExtendedLimitInformation, &i as *const _ as _, std::mem::size_of_val(&i) as u32);
             Job(h)
-        }).0
+        })
+        .0
     }
 
     pub fn adopt(c: &Child) {
@@ -100,15 +110,22 @@ pub fn set_cpu_limit(_percent: u8) {
 
 fn spawn(s: &Spec, piped_in: bool) -> Result<Child> {
     let mut c = Command::new(&s.program);
-    c.args(&s.args).envs(s.envs.iter().cloned()).stdin(if piped_in { Stdio::piped() } else { Stdio::null() })
-        .stdout(Stdio::piped()).stderr(Stdio::piped());
+    c.args(&s.args)
+        .envs(s.envs.iter().cloned())
+        .stdin(if piped_in { Stdio::piped() } else { Stdio::null() })
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     if let Some(d) = s.program.parent() {
         c.current_dir(d);
     }
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        let class = match s.limits.priority { Priority::Low => 0x4000, Priority::Normal => 0x20, Priority::High => 0x8000 };
+        let class = match s.limits.priority {
+            Priority::Low => 0x4000,
+            Priority::Normal => 0x20,
+            Priority::High => 0x8000,
+        };
         c.creation_flags(0x0800_0000 | class); // CREATE_NO_WINDOW
         job::cap_cpu(s.limits.cpu_percent);
     }
@@ -117,7 +134,11 @@ fn spawn(s: &Spec, piped_in: bool) -> Result<Child> {
         use std::os::unix::process::CommandExt;
         let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
         let use_cores = (cores * s.limits.cpu_percent.clamp(1, 100) as usize).div_ceil(100).max(1);
-        let nice = match s.limits.priority { Priority::Low => 10, Priority::Normal => 0, Priority::High => -5 };
+        let nice = match s.limits.priority {
+            Priority::Low => 10,
+            Priority::Normal => 0,
+            Priority::High => -5,
+        };
         // SAFETY: only async-signal-safe system calls between fork and exec.
         unsafe {
             c.pre_exec(move || {
@@ -188,10 +209,27 @@ fn event_id(e: &Event) -> Option<u64> {
 impl Worker {
     /// Start and keep running. `sink` gets every message that is not an answer to a request.
     pub fn start(spec: Spec, sink: impl Fn(Event, Vec<u8>) + Send + Sync + 'static) -> Self {
-        let status = Status { name: spec.name.clone(), state: State::Starting, pid: None, model: String::new(), device: String::new(),
-                              load_ms: None, restarts: 0, error: None, ram_mb: None };
-        let w = Self(Arc::new(Inner { spec, status: Mutex::new(status), stdin: Mutex::new(None), child: Mutex::new(None),
-                                      pending: Mutex::default(), next: AtomicU64::new(1), stopping: AtomicBool::new(false), sink: Box::new(sink) }));
+        let status = Status {
+            name: spec.name.clone(),
+            state: State::Starting,
+            pid: None,
+            model: String::new(),
+            device: String::new(),
+            load_ms: None,
+            restarts: 0,
+            error: None,
+            ram_mb: None,
+        };
+        let w = Self(Arc::new(Inner {
+            spec,
+            status: Mutex::new(status),
+            stdin: Mutex::new(None),
+            child: Mutex::new(None),
+            pending: Mutex::default(),
+            next: AtomicU64::new(1),
+            stopping: AtomicBool::new(false),
+            sink: Box::new(sink),
+        }));
         let i = w.0.clone();
         std::thread::Builder::new().name(format!("proc-{}", i.spec.name)).spawn(move || supervise(&i)).expect("thread");
         w

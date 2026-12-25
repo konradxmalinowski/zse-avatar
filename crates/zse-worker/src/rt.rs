@@ -1,8 +1,16 @@
 //! ONNX Runtime set-up shared by all roles, and message output.
 
 use anyhow::{Context, Result};
-use ort::{environment::Environment, ep, session::{builder::GraphOptimizationLevel, Session}};
-use std::{io::Write, path::{Path, PathBuf}, sync::{Mutex, OnceLock}};
+use ort::{
+    environment::Environment,
+    ep,
+    session::{builder::GraphOptimizationLevel, Session},
+};
+use std::{
+    io::Write,
+    path::{Path, PathBuf},
+    sync::{Mutex, OnceLock},
+};
 use zse_ipc::{write_msg, Device, Event};
 
 static ENV: OnceLock<Environment> = OnceLock::new();
@@ -31,7 +39,9 @@ fn library() -> PathBuf {
     let name = if cfg!(windows) { "onnxruntime.dll" } else { "libonnxruntime.so" };
     let dir = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf)).unwrap_or_default();
     [dir.join(name), dir.join("lib").join(name), dir.join("../lib/zse-avatar").join(name)]
-        .into_iter().find(|p| p.exists()).unwrap_or_else(|| dir.join(name))
+        .into_iter()
+        .find(|p| p.exists())
+        .unwrap_or_else(|| dir.join(name))
 }
 
 pub fn env() -> Result<&'static Environment> {
@@ -39,8 +49,7 @@ pub fn env() -> Result<&'static Environment> {
         return Ok(e);
     }
     let lib = library();
-    let e = ort::init_from(&lib).map_err(|e| anyhow::anyhow!("nie można wczytać {}: {e}", lib.display()))?
-        .with_telemetry(false).build()?;
+    let e = ort::init_from(&lib).map_err(|e| anyhow::anyhow!("nie można wczytać {}: {e}", lib.display()))?.with_telemetry(false).build()?;
     Ok(ENV.get_or_init(|| e))
 }
 
@@ -55,11 +64,15 @@ pub fn session(src: Src, device: Device, gpu: i32, threads: usize) -> Result<Ses
 
 pub fn session_with(src: Src, device: Device, gpu: i32, threads: usize, lean: bool) -> Result<Session> {
     let mut b = Session::builder(env()?)?
-        .with_optimization_level(GraphOptimizationLevel::Level3).map_err(|e| anyhow::anyhow!("{e}"))?
-        .with_intra_threads(threads.max(1)).map_err(|e| anyhow::anyhow!("{e}"))?
-        .with_inter_threads(1).map_err(|e| anyhow::anyhow!("{e}"))?
+        .with_optimization_level(GraphOptimizationLevel::Level3)
+        .map_err(|e| anyhow::anyhow!("{e}"))?
+        .with_intra_threads(threads.max(1))
+        .map_err(|e| anyhow::anyhow!("{e}"))?
+        .with_inter_threads(1)
+        .map_err(|e| anyhow::anyhow!("{e}"))?
         // Idle threads sleep instead of spinning: the avatar waits most of the time.
-        .with_intra_op_spinning(false).map_err(|e| anyhow::anyhow!("{e}"))?;
+        .with_intra_op_spinning(false)
+        .map_err(|e| anyhow::anyhow!("{e}"))?;
     if lean {
         // Keeps one copy of the weights instead of two: a quarter less memory for a fifth more time.
         b = b.with_prepacking(false).map_err(|e| anyhow::anyhow!("{e}"))?;
@@ -68,7 +81,8 @@ pub fn session_with(src: Src, device: Device, gpu: i32, threads: usize, lean: bo
     b = match device {
         Device::Cpu => b,
         Device::DirectMl => b
-            .with_memory_pattern(false).map_err(|e| anyhow::anyhow!("{e}"))?
+            .with_memory_pattern(false)
+            .map_err(|e| anyhow::anyhow!("{e}"))?
             .with_execution_providers([ep::DirectML::default().with_device_id(gpu).build().error_on_failure()])
             .map_err(|e| anyhow::anyhow!("DirectML: {e}"))?,
     };

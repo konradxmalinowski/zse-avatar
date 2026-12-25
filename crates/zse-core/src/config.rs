@@ -4,7 +4,10 @@
 use crate::store::write_atomic;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
-use std::{fs, path::{Path, PathBuf}};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 pub const CONFIG_VERSION: u32 = 1;
 
@@ -31,8 +34,10 @@ impl Dirs {
             (env("APPDATA").unwrap_or_default().join("ZSE Avatar"), env("LOCALAPPDATA").unwrap_or_default().join("ZSE Avatar Data"))
         } else {
             let home = env("HOME").unwrap_or_default();
-            (env("XDG_CONFIG_HOME").unwrap_or_else(|| home.join(".config")).join("zse-avatar"),
-             env("XDG_DATA_HOME").unwrap_or_else(|| home.join(".local/share")).join("zse-avatar"))
+            (
+                env("XDG_CONFIG_HOME").unwrap_or_else(|| home.join(".config")).join("zse-avatar"),
+                env("XDG_DATA_HOME").unwrap_or_else(|| home.join(".local/share")).join("zse-avatar"),
+            )
         };
         Self { resources, models: big.join("models"), logs: big.join("logs"), updates: big.join("updates"), data }
     }
@@ -145,11 +150,28 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            version: CONFIG_VERSION, setup_done: false, profile: Profile::Auto, limits: Limits::default(),
-            priority: Priority::Normal, low_memory: LowMemory::Downgrade, face_mode: FaceMode::Auto, face_fps: None, face_size: None,
-            llm: None, voice: "voice-mc-speech".into(), character: "konrad".into(), speech_speed: 1.0, volume: 1.0,
-            microphone: None, speaker: None, talk_mode: TalkMode::Ptt, unload_after_min: 20, invite_every_s: 0, reset_after_s: 120,
-            check_updates: true, log_text: false,
+            version: CONFIG_VERSION,
+            setup_done: false,
+            profile: Profile::Auto,
+            limits: Limits::default(),
+            priority: Priority::Normal,
+            low_memory: LowMemory::Downgrade,
+            face_mode: FaceMode::Auto,
+            face_fps: None,
+            face_size: None,
+            llm: None,
+            voice: "voice-mc-speech".into(),
+            character: "konrad".into(),
+            speech_speed: 1.0,
+            volume: 1.0,
+            microphone: None,
+            speaker: None,
+            talk_mode: TalkMode::Ptt,
+            unload_after_min: 20,
+            invite_every_s: 0,
+            reset_after_s: 120,
+            check_updates: true,
+            log_text: false,
         }
     }
 }
@@ -173,10 +195,11 @@ impl Settings {
         let p = data.join("settings.json");
         let Ok(raw) = fs::read(&p) else { return (Self::default(), None) };
         match serde_json::from_slice::<serde_json::Value>(&raw).ok().filter(|v| v.is_object()) {
-            Some(v) if v["version"].as_u64().unwrap_or(1) <= CONFIG_VERSION as u64 => match serde_json::from_value::<Settings>(v) {
-                Ok(s) => return (s.sane(), None),
-                Err(_) => {}
-            },
+            Some(v) if v["version"].as_u64().unwrap_or(1) <= CONFIG_VERSION as u64 => {
+                if let Ok(s) = serde_json::from_value::<Settings>(v) {
+                    return (s.sane(), None);
+                }
+            }
             // Written by a newer version before a roll-back: keep what is understood, field by field.
             Some(v) => {
                 let _ = fs::copy(&p, data.join("settings.newer.json"));
@@ -190,8 +213,10 @@ impl Settings {
                         }
                     }
                 }
-                return (serde_json::from_value::<Settings>(base).expect("settings").sane(),
-                        Some("Ustawienia pochodzą z nowszej wersji programu, część mogła wrócić do domyślnych.".into()));
+                return (
+                    serde_json::from_value::<Settings>(base).expect("settings").sane(),
+                    Some("Ustawienia pochodzą z nowszej wersji programu, część mogła wrócić do domyślnych.".into()),
+                );
             }
             None => {}
         }

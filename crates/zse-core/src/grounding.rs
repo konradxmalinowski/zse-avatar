@@ -4,7 +4,10 @@
 use crate::{regex, text::rx};
 use fancy_regex::Regex;
 use serde::Deserialize;
-use std::{collections::{BTreeMap, BTreeSet, HashMap}, sync::OnceLock};
+use std::{
+    collections::{BTreeMap, BTreeSet, HashMap},
+    sync::OnceLock,
+};
 
 struct Words {
     value: HashMap<String, u32>,

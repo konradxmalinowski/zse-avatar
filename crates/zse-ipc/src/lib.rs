@@ -54,7 +54,7 @@ pub fn f32_to_bytes(v: &[f32]) -> Vec<u8> {
 }
 
 pub fn bytes_to_f32(b: &[u8]) -> Vec<f32> {
-    b.chunks_exact(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect()
+    b.as_chunks::<4>().0.iter().map(|c| f32::from_le_bytes(*c)).collect()
 }
 
 /// One phoneme of synthesised speech with its exact place in the audio.
@@ -88,40 +88,96 @@ pub enum Mood {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum Request {
-    Ping { id: u64 },
+    Ping {
+        id: u64,
+    },
     /// asr: payload is 16 kHz mono f32.
-    Transcribe { id: u64 },
+    Transcribe {
+        id: u64,
+    },
     /// asr: payload is 16 kHz mono f32, whole 512-sample blocks. Answers with one probability per block.
-    Vad { id: u64 },
+    Vad {
+        id: u64,
+    },
     VadReset,
     /// tts
-    Synth { id: u64, text: String, speed: f32 },
+    Synth {
+        id: u64,
+        text: String,
+        speed: f32,
+    },
     /// face: phonemes of the next sentence; they are played against `Clock`.
-    Speech { utt: u64, phones: Vec<Phone>, seconds: f32 },
+    Speech {
+        utt: u64,
+        phones: Vec<Phone>,
+        seconds: f32,
+    },
     /// face: sentence `utt` is at `pos` seconds right now.
-    Clock { utt: u64, pos: f32 },
+    Clock {
+        utt: u64,
+        pos: f32,
+    },
     /// face: stop talking now.
     Hush,
-    Mood { mood: Mood },
-    Quality { fps: u32, jpeg: u8, size: u32 },
+    Mood {
+        mood: Mood,
+    },
+    Quality {
+        fps: u32,
+        jpeg: u8,
+        size: u32,
+    },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "ev", rename_all = "snake_case")]
 pub enum Event {
-    Ready { protocol: u32, device: String, model: String, load_ms: u64 },
-    Pong { id: u64 },
-    Text { id: u64, text: String, ms: u64 },
-    Probs { id: u64, probs: Vec<f32> },
+    Ready {
+        protocol: u32,
+        device: String,
+        model: String,
+        load_ms: u64,
+    },
+    Pong {
+        id: u64,
+    },
+    Text {
+        id: u64,
+        text: String,
+        ms: u64,
+    },
+    Probs {
+        id: u64,
+        probs: Vec<f32>,
+    },
     /// tts: payload is mono f32 at `rate`.
-    Audio { id: u64, rate: u32, phones: Vec<Phone>, ms: u64 },
+    Audio {
+        id: u64,
+        rate: u32,
+        phones: Vec<Phone>,
+        ms: u64,
+    },
     /// face: payload is a JPEG.
-    Frame { n: u64, ms: f32 },
+    Frame {
+        n: u64,
+        ms: f32,
+    },
     /// face, once a second.
-    FaceStats { fps: f32, ms: f32, mode: String },
-    Log { level: String, msg: String },
+    FaceStats {
+        fps: f32,
+        ms: f32,
+        mode: String,
+    },
+    Log {
+        level: String,
+        msg: String,
+    },
     /// `fatal`: the worker stops after this message.
-    Error { id: Option<u64>, msg: String, fatal: bool },
+    Error {
+        id: Option<u64>,
+        msg: String,
+        fatal: bool,
+    },
 }
 
 #[cfg(test)]

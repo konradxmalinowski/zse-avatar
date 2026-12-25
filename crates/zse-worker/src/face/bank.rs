@@ -1,6 +1,10 @@
 //! Real-time playback of a motion pack.
 
-use super::{lp::{Look, SIZE}, life::Rng, pack::*};
+use super::{
+    life::Rng,
+    lp::{Look, SIZE},
+    pack::*,
+};
 use anyhow::{ensure, Context, Result};
 use std::{collections::VecDeque, path::Path};
 use zse_ipc::Mood;
@@ -50,8 +54,13 @@ impl Bank {
         let n = u32::from_le_bytes(raw[8..12].try_into()?) as usize;
         let idx: Index = serde_json::from_slice(raw.get(12..12 + n).context("ucięta paczka ruchu")?)?;
         let data = raw[12 + n..].to_vec();
-        let last = idx.clips.iter().flat_map(|c| c.frames.iter().map(|f| &f.jpg).chain(c.keys.iter().flat_map(|k| &k.shapes)))
-            .map(|b| b.0 as usize + b.1 as usize).max().unwrap_or(0);
+        let last = idx
+            .clips
+            .iter()
+            .flat_map(|c| c.frames.iter().map(|f| &f.jpg).chain(c.keys.iter().flat_map(|k| &k.shapes)))
+            .map(|b| b.0 as usize + b.1 as usize)
+            .max()
+            .unwrap_or(0);
         ensure!(last > 0 && last <= data.len(), "ucięta paczka ruchu");
         let (w, h) = (idx.mouth[2] as usize, idx.mouth[3] as usize);
         let edge = |i: usize, n: usize, f: f32| {
@@ -59,8 +68,7 @@ impl Bank {
             d * d * (3.0 - 2.0 * d)
         };
         let mask = (0..w * h).map(|i| edge(i % w, w, 34.0) * edge(i / w, h, 26.0)).collect();
-        let mut s = Self { idx, data, mask, rng: Rng::new(seed), clip: 0, at: 0, old: None, until: 0, mood: Mood::Idle,
-                           cache: VecDeque::new() };
+        let mut s = Self { idx, data, mask, rng: Rng::new(seed), clip: 0, at: 0, old: None, until: 0, mood: Mood::Idle, cache: VecDeque::new() };
         s.until = s.length(0);
         Ok(s)
     }
@@ -91,16 +99,21 @@ impl Bank {
         let now = self.idx.clips[self.clip].frames[self.at].look;
         let cost = |l: &Look| {
             let d = |a: f32, b: f32, w: f32| ((a - b) * w).powi(2);
-            d(l.pitch, now.pitch, 1.0) + d(l.yaw, now.yaw, 1.2) + d(l.roll, now.roll, 1.0) + d(l.blink, now.blink, 4.0)
-                + d(l.gaze_x, now.gaze_x, 0.35) + d(l.gaze_y, now.gaze_y, 0.35) + d(l.brow, now.brow, 0.15)
+            d(l.pitch, now.pitch, 1.0)
+                + d(l.yaw, now.yaw, 1.2)
+                + d(l.roll, now.roll, 1.0)
+                + d(l.blink, now.blink, 4.0)
+                + d(l.gaze_x, now.gaze_x, 0.35)
+                + d(l.gaze_y, now.gaze_y, 0.35)
+                + d(l.brow, now.brow, 0.15)
         };
         let mut all: Vec<(f32, usize, usize)> = vec![];
         for (c, clip) in self.idx.clips.iter().enumerate().filter(|(_, c)| c.mood == mood) {
-            for f in 0..clip.frames.len().saturating_sub(45) {
+            for (f, frame) in clip.frames.iter().enumerate().take(clip.frames.len().saturating_sub(45)) {
                 if c == self.clip && f.abs_diff(self.at) < 40 {
                     continue;
                 }
-                all.push((cost(&clip.frames[f].look), c, f));
+                all.push((cost(&frame.look), c, f));
             }
         }
         if all.is_empty() {
@@ -136,8 +149,12 @@ impl Bank {
         let nw = self.idx.wide.len();
         let ki = (0..self.idx.clips[clip].keys.len()).min_by_key(|k| self.idx.clips[clip].keys[*k].frame.abs_diff(at)).unwrap();
         let mut sum: Vec<f32> = vec![];
-        for (i, a) in [(oi * nw + wi, (1.0 - of) * (1.0 - wf)), (oi * nw + wi + 1, (1.0 - of) * wf),
-                       ((oi + 1) * nw + wi, of * (1.0 - wf)), ((oi + 1) * nw + wi + 1, of * wf)] {
+        for (i, a) in [
+            (oi * nw + wi, (1.0 - of) * (1.0 - wf)),
+            (oi * nw + wi + 1, (1.0 - of) * wf),
+            ((oi + 1) * nw + wi, of * (1.0 - wf)),
+            ((oi + 1) * nw + wi + 1, of * wf),
+        ] {
             if a < 0.02 {
                 continue;
             }
@@ -172,8 +189,8 @@ impl Bank {
                 let w = [(1.0 - fu) * (1.0 - fv), fu * (1.0 - fv), (1.0 - fu) * fv, fu * fv];
                 let o = (y * SIZE + x) * 3;
                 for c in 0..3 {
-                    let p = (sum[k * 3 + c] * w[0] + sum[(k + 1) * 3 + c] * w[1] + sum[(k + mw) * 3 + c] * w[2]
-                             + sum[(k + mw + 1) * 3 + c] * w[3]) / total;
+                    let p = (sum[k * 3 + c] * w[0] + sum[(k + 1) * 3 + c] * w[1] + sum[(k + mw) * 3 + c] * w[2] + sum[(k + mw + 1) * 3 + c] * w[3])
+                        / total;
                     img[o + c] = (img[o + c] as f32 * (1.0 - m) + p * m + 0.5) as u8;
                 }
             }

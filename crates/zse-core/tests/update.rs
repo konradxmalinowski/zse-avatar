@@ -1,7 +1,11 @@
 //! Updating against a local copy of the GitHub interface.
 
 use sha2::{Digest, Sha256};
-use std::{io::{BufRead, BufReader, Write}, net::TcpListener, sync::{atomic::AtomicBool, Arc, Mutex}};
+use std::{
+    io::{BufRead, BufReader, Write},
+    net::TcpListener,
+    sync::{atomic::AtomicBool, Arc, Mutex},
+};
 use zse_core::update::{replace_file, Outcome, Package, Updater};
 
 type Files = Arc<Mutex<Vec<(String, Vec<u8>)>>>;
@@ -11,30 +15,34 @@ fn serve() -> (String, Files) {
     let base = format!("http://{}", l.local_addr().unwrap());
     let files: Files = Arc::default();
     let f = files.clone();
-    std::thread::spawn(move || for s in l.incoming() {
-        let mut s = s.unwrap();
-        let mut path = String::new();
-        for (i, line) in BufReader::new(s.try_clone().unwrap()).lines().map_while(Result::ok).enumerate() {
-            if i == 0 {
-                path = line.split(' ').nth(1).unwrap_or("").to_string();
+    std::thread::spawn(move || {
+        for s in l.incoming() {
+            let mut s = s.unwrap();
+            let mut path = String::new();
+            for (i, line) in BufReader::new(s.try_clone().unwrap()).lines().map_while(Result::ok).enumerate() {
+                if i == 0 {
+                    path = line.split(' ').nth(1).unwrap_or("").to_string();
+                }
+                if line.is_empty() {
+                    break;
+                }
             }
-            if line.is_empty() {
-                break;
-            }
+            let g = f.lock().unwrap();
+            let _ = match g.iter().find(|x| x.0 == path) {
+                Some((_, b)) => write!(s, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", b.len()).and_then(|_| s.write_all(b)),
+                None => write!(s, "HTTP/1.1 404 X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"),
+            };
         }
-        let g = f.lock().unwrap();
-        let _ = match g.iter().find(|x| x.0 == path) {
-            Some((_, b)) => write!(s, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", b.len()).and_then(|_| s.write_all(b)),
-            None => write!(s, "HTTP/1.1 404 X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"),
-        };
     });
     (base, files)
 }
 
 fn publish(base: &str, files: &Files, versions: &[(&str, &[u8], bool)]) {
     let mut g = files.lock().unwrap();
-    let mut list = vec![serde_json::json!({"tag_name": "assets-v2", "draft": false, "prerelease": false, "assets": []}),
-                        serde_json::json!({"tag_name": "v9.0.0", "draft": false, "prerelease": true, "assets": []})];
+    let mut list = vec![
+        serde_json::json!({"tag_name": "assets-v2", "draft": false, "prerelease": false, "assets": []}),
+        serde_json::json!({"tag_name": "v9.0.0", "draft": false, "prerelease": true, "assets": []}),
+    ];
     for (v, body, honest) in versions {
         let name = format!("ZSE-Avatar_{v}_x64-setup.exe");
         let sha: String = Sha256::digest(if *honest { *body } else { &b"other"[..] }).iter().map(|b| format!("{b:02x}")).collect();

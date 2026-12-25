@@ -2,11 +2,31 @@
 
 use anyhow::Context;
 use serde::Serialize;
-use std::{path::PathBuf, sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex}, time::Duration};
-use tauri::{ipc::{Channel, InvokeResponseBody}, AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
+use std::{
+    path::PathBuf,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Mutex,
+    },
+    time::Duration,
+};
+use tauri::{
+    ipc::{Channel, InvokeResponseBody},
+    AppHandle, Emitter, Manager, RunEvent, State, WindowEvent,
+};
 use zse_audio::{Devices, Input, Output};
-use zse_core::{catalog::ItemStatus, config::{Dirs, Settings}, engine::{Engine, FaceInfo, Latency, Phase}, hw::{Hardware, Load, Monitor},
-               kb::{self, FaqEntry, KbStatus}, logs, plan::Plan, proc::Status, stats::Summary, update::{Outcome, Package, Release, Updater}};
+use zse_core::{
+    catalog::ItemStatus,
+    config::{Dirs, Settings},
+    engine::{Engine, FaceInfo, Latency, Phase},
+    hw::{Hardware, Load, Monitor},
+    kb::{self, FaqEntry, KbStatus},
+    logs,
+    plan::Plan,
+    proc::Status,
+    stats::Summary,
+    update::{Outcome, Package, Release, Updater},
+};
 
 type Reply<T> = Result<T, String>;
 
@@ -65,8 +85,17 @@ fn snapshot(app: AppHandle, s: State<App>) -> Snapshot {
     let e = &s.engine;
     let p = |x: &std::path::Path| x.display().to_string();
     Snapshot {
-        version: env!("CARGO_PKG_VERSION").into(), package: s.updater.package, hw: e.hw.clone(), plan: e.plan(), settings: e.settings(),
-        missing: e.missing(), running: e.is_running(), phase: e.phase(), catalog: e.catalog.status(), kb: e.knowledge().status.clone(), kiosk: kiosk(&app),
+        version: env!("CARGO_PKG_VERSION").into(),
+        package: s.updater.package,
+        hw: e.hw.clone(),
+        plan: e.plan(),
+        settings: e.settings(),
+        missing: e.missing(),
+        running: e.is_running(),
+        phase: e.phase(),
+        catalog: e.catalog.status(),
+        kb: e.knowledge().status.clone(),
+        kiosk: kiosk(&app),
         folders: vec![("Modele".into(), p(&e.dirs.models)), ("Ustawienia i wiedza".into(), p(&e.dirs.data)), ("Logi".into(), p(&e.dirs.logs))],
     }
 }
@@ -102,7 +131,11 @@ fn frames(s: State<App>, channel: Channel<InvokeResponseBody>) {
 
 #[tauri::command]
 fn ptt(s: State<App>, down: bool) {
-    if down { s.engine.ptt_down() } else { s.engine.ptt_up() }
+    if down {
+        s.engine.ptt_down()
+    } else {
+        s.engine.ptt_up()
+    }
 }
 
 #[tauri::command(async)]
@@ -159,15 +192,16 @@ fn remove_model(s: State<App>, id: String) -> Reply<()> {
     let kind = say(e.catalog.get(&id))?.kind;
     use zse_core::catalog::Kind;
     let set = e.settings();
-    let in_use = e.is_running() && match kind {
-        Kind::Asr | Kind::Vad => true,
-        Kind::Voice => set.voice == id,
-        Kind::Face => e.plan().face_live,
-        Kind::Llm | Kind::Runtime => {
-            e.llm.stop();
-            false
-        }
-    };
+    let in_use = e.is_running()
+        && match kind {
+            Kind::Asr | Kind::Vad => true,
+            Kind::Voice => set.voice == id,
+            Kind::Face => e.plan().face_live,
+            Kind::Llm | Kind::Runtime => {
+                e.llm.stop();
+                false
+            }
+        };
     if in_use {
         return Err("Ten element jest teraz używany. Wybierz inny w ustawieniach, a potem go usuń.".into());
     }
@@ -192,8 +226,10 @@ fn faq_delete(s: State<App>, key: String) -> Reply<()> {
 #[tauri::command(async)]
 fn kb_add(s: State<App>, paths: Vec<PathBuf>) -> Reply<Vec<String>> {
     let own = s.engine.dirs.knowledge();
-    let bad = paths.iter().filter_map(|p| kb::add_document(&own, p).err()
-        .map(|e| format!("{}: {e:#}", p.file_name().unwrap_or_default().to_string_lossy()))).collect();
+    let bad = paths
+        .iter()
+        .filter_map(|p| kb::add_document(&own, p).err().map(|e| format!("{}: {e:#}", p.file_name().unwrap_or_default().to_string_lossy())))
+        .collect();
     say(s.engine.reload_knowledge())?;
     Ok(bad)
 }
@@ -223,8 +259,11 @@ fn kb_test(s: State<App>, question: String) -> Probe {
     let k = s.engine.knowledge();
     let m = k.best_faq(&question);
     Probe {
-        blocked: zse_core::safety::check_question(&question).map(|x| x.0.to_string()), ready: m.as_ref().is_some_and(|m| m.ready()),
-        score: m.as_ref().map_or(0.0, |m| m.score), entry: m.map(|m| m.entry.clone()), passages: k.context(&question, None, 3600).sources,
+        blocked: zse_core::safety::check_question(&question).map(|x| x.0.to_string()),
+        ready: m.as_ref().is_some_and(|m| m.ready()),
+        score: m.as_ref().map_or(0.0, |m| m.score),
+        entry: m.map(|m| m.entry.clone()),
+        passages: k.context(&question, None, 3600).sources,
     }
 }
 
@@ -252,7 +291,11 @@ fn report_text(s: &App) -> String {
         t += &format!("{} {:<5} {}: {}\n", l.time, l.level, l.part, l.text);
     }
     // The user name is part of most paths and is nobody's business.
-    if home.len() > 3 { t.replace(&home, "~").replace(&home.replace('\\', "\\\\"), "~") } else { t }
+    if home.len() > 3 {
+        t.replace(&home, "~").replace(&home.replace('\\', "\\\\"), "~")
+    } else {
+        t
+    }
 }
 
 #[tauri::command(async)]
@@ -282,7 +325,14 @@ fn updates(s: State<App>, online: bool) -> Updates {
         Some(Err(e)) => (vec![], Some(format!("{e:#}"))),
         None => (vec![], None),
     };
-    Updates { current: s.updater.current.to_string(), package: s.updater.package, releases, stored: s.updater.local_versions(), outcome: s.outcome.clone(), error }
+    Updates {
+        current: s.updater.current.to_string(),
+        package: s.updater.package,
+        releases,
+        stored: s.updater.local_versions(),
+        outcome: s.outcome.clone(),
+        error,
+    }
 }
 
 #[tauri::command(async)]
@@ -362,12 +412,32 @@ fn setup(app: &mut tauri::App) -> anyhow::Result<()> {
     let frames: Arc<Mutex<Option<Channel<InvokeResponseBody>>>> = Arc::default();
     let out = Arc::new(Output::new(settings.speaker.clone(), settings.volume));
     let (h2, f2) = (h.clone(), frames.clone());
-    let engine = Engine::new(dirs, settings.clone(), out.clone(), Arc::new(move |e| { let _ = h2.emit("engine", e); }),
-        Arc::new(move |jpg| if let Some(c) = &*f2.lock().unwrap() { let _ = c.send(InvokeResponseBody::Raw(jpg)); }))?;
+    let engine = Engine::new(
+        dirs,
+        settings.clone(),
+        out.clone(),
+        Arc::new(move |e| {
+            let _ = h2.emit("engine", e);
+        }),
+        Arc::new(move |jpg| {
+            if let Some(c) = &*f2.lock().unwrap() {
+                let _ = c.send(InvokeResponseBody::Raw(jpg));
+            }
+        }),
+    )?;
     let e2 = engine.clone();
     let mic = Input::new(settings.microphone.clone(), move |pcm| e2.push_mic(pcm));
-    app.manage(App { engine: engine.clone(), out, mic, updater, frames, cancel: Arc::default(), installing: Arc::default(),
-                     greetings: Mutex::new(note.into_iter().collect()), outcome });
+    app.manage(App {
+        engine: engine.clone(),
+        out,
+        mic,
+        updater,
+        frames,
+        cancel: Arc::default(),
+        installing: Arc::default(),
+        greetings: Mutex::new(note.into_iter().collect()),
+        outcome,
+    });
 
     if std::env::args().any(|a| a == "--kiosk") {
         set_kiosk(h.clone(), true);
@@ -379,8 +449,17 @@ fn setup(app: &mut tauri::App) -> anyhow::Result<()> {
         loop {
             let (load, parts) = e1.tick(&mut m);
             let s = h1.state::<App>();
-            let _ = h1.emit("tick", Tick { load, parts, face: e1.face_info(), latency: e1.latency(), mic_error: s.mic.error.lock().unwrap().clone(),
-                                           speaker_error: s.out.error.lock().unwrap().clone() });
+            let _ = h1.emit(
+                "tick",
+                Tick {
+                    load,
+                    parts,
+                    face: e1.face_info(),
+                    latency: e1.latency(),
+                    mic_error: s.mic.error.lock().unwrap().clone(),
+                    speaker_error: s.out.error.lock().unwrap().clone(),
+                },
+            );
             for _ in 0..20 {
                 std::thread::sleep(Duration::from_millis(100));
                 let _ = h1.emit("level", *e1.level.lock().unwrap());
@@ -405,9 +484,40 @@ pub fn run() {
                 e.into()
             })
         })
-        .invoke_handler(tauri::generate_handler![snapshot, start_engine, restart_engine, save_settings, frames, ptt, ask, interrupt, greet, devices, install,
-            cancel_install, remove_model, faq, faq_save, faq_delete, kb_add, kb_remove, kb_reload, kb_test, log_lines, report, save_report, updates,
-            update_download, update_apply, stats, stats_clear, retry_live_face, set_kiosk, open_folder, messages])
+        .invoke_handler(tauri::generate_handler![
+            snapshot,
+            start_engine,
+            restart_engine,
+            save_settings,
+            frames,
+            ptt,
+            ask,
+            interrupt,
+            greet,
+            devices,
+            install,
+            cancel_install,
+            remove_model,
+            faq,
+            faq_save,
+            faq_delete,
+            kb_add,
+            kb_remove,
+            kb_reload,
+            kb_test,
+            log_lines,
+            report,
+            save_report,
+            updates,
+            update_download,
+            update_apply,
+            stats,
+            stats_clear,
+            retry_live_face,
+            set_kiosk,
+            open_folder,
+            messages
+        ])
         .build(tauri::generate_context!())
         .expect("okno programu");
     app.run(|h, e| {

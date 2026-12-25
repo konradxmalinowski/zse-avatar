@@ -54,7 +54,11 @@ impl Resampler {
 
     /// The tail that waits for samples that will not come.
     pub fn finish(&mut self) -> Vec<f32> {
-        if self.pass { vec![] } else { self.push(&vec![0.0; Self::reach(self.cut) + 1]) }
+        if self.pass {
+            vec![]
+        } else {
+            self.push(&vec![0.0; Self::reach(self.cut) + 1])
+        }
     }
 }
 

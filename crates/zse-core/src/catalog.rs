@@ -3,10 +3,18 @@
 //! An item is installed in `models/<id>/` and counts as installed only when `installed.json` is there, which is
 //! written last. Every file is checked against a SHA-256 that ships with the application.
 
-use crate::{download::{self, Progress}, hw::disk_free_mb, store::write_atomic};
+use crate::{
+    download::{self, Progress},
+    hw::disk_free_mb,
+    store::write_atomic,
+};
 use anyhow::{bail, ensure, Context, Result};
 use serde::{Deserialize, Serialize};
-use std::{fs, path::{Path, PathBuf}, sync::atomic::AtomicBool};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    sync::atomic::AtomicBool,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -94,11 +102,17 @@ pub struct Catalog {
 }
 
 fn dir_size(p: &Path) -> u64 {
-    fs::read_dir(p).map(|d| d.filter_map(|e| e.ok()).map(|e| match e.file_type() {
-        Ok(t) if t.is_dir() => dir_size(&e.path()),
-        Ok(t) if t.is_file() => e.metadata().map_or(0, |m| m.len()),
-        _ => 0,
-    }).sum()).unwrap_or(0)
+    fs::read_dir(p)
+        .map(|d| {
+            d.filter_map(|e| e.ok())
+                .map(|e| match e.file_type() {
+                    Ok(t) if t.is_dir() => dir_size(&e.path()),
+                    Ok(t) if t.is_file() => e.metadata().map_or(0, |m| m.len()),
+                    _ => 0,
+                })
+                .sum()
+        })
+        .unwrap_or(0)
 }
 
 impl Catalog {
@@ -135,15 +149,20 @@ impl Catalog {
     }
 
     pub fn status(&self) -> Vec<ItemStatus> {
-        self.items.iter().map(|i| {
-            let r = self.record(&i.id);
-            ItemStatus {
-                installed: r.is_some(),
-                outdated: r.is_some_and(|r| !r.sha256.iter().eq(i.files.iter().map(|f| &f.sha256))),
-                bytes_on_disk: dir_size(&self.path(&i.id)), partial_bytes: self.partial(i), download_bytes: i.download_bytes(),
-                item: i.clone(),
-            }
-        }).collect()
+        self.items
+            .iter()
+            .map(|i| {
+                let r = self.record(&i.id);
+                ItemStatus {
+                    installed: r.is_some(),
+                    outdated: r.is_some_and(|r| !r.sha256.iter().eq(i.files.iter().map(|f| &f.sha256))),
+                    bytes_on_disk: dir_size(&self.path(&i.id)),
+                    partial_bytes: self.partial(i),
+                    download_bytes: i.download_bytes(),
+                    item: i.clone(),
+                }
+            })
+            .collect()
     }
 
     /// Room that installing needs: what is still to download, plus the unpacked result.
@@ -173,9 +192,7 @@ impl Catalog {
             let part = self.part(f);
             let have = fs::metadata(&part).map_or(0, |m| m.len());
             progress(Progress { done: (before + have).min(total), total, speed: 0, phase: "connect" });
-            download::fetch(&f.urls, &f.sha256, &part, cancel, &mut |p| {
-                progress(Progress { done: (before + p.done).min(total), total, ..p })
-            })?;
+            download::fetch(&f.urls, &f.sha256, &part, cancel, &mut |p| progress(Progress { done: (before + p.done).min(total), total, ..p }))?;
             before += f.size;
             progress(Progress { done: before.min(total), total, speed: 0, phase: "unpack" });
             match &f.unpack {
@@ -258,7 +275,7 @@ fn unpack(archive: &Path, kind: &str, strip: usize, keep: Option<&[String]>, des
     };
     for e in tar::Archive::new(r).entries()? {
         let mut e = e?;
-        let Some(to) = place(&e.path()?.into_owned())? else { continue };
+        let Some(to) = place(&e.path()?)? else { continue };
         let t = e.header().entry_type();
         if t.is_dir() {
             fs::create_dir_all(to)?;

@@ -1,11 +1,18 @@
 //! Piper voices (VITS) with exact phoneme timing for the face.
 
-use crate::{rt::{session, Src}, Args};
+use crate::{
+    rt::{session, Src},
+    Args,
+};
 use anyhow::{bail, ensure, Context, Result};
 use espeak_rs_sys as es;
 use ndarray::{Array1, Array2};
 use ort::{inputs, session::Session, value::Tensor};
-use std::{collections::HashMap, ffi::{c_void, CStr, CString}, path::Path};
+use std::{
+    collections::HashMap,
+    ffi::{c_void, CStr, CString},
+    path::Path,
+};
 use zse_ipc::Phone;
 
 pub struct Tts {
@@ -35,8 +42,7 @@ fn espeak_init(data: &Path) -> Result<()> {
     let p = CString::new(data.to_string_lossy().as_bytes())?;
     // SAFETY: called once, from one thread, with valid NUL-terminated strings.
     unsafe {
-        let r = es::espeak_Initialize(es::espeak_AUDIO_OUTPUT_AUDIO_OUTPUT_RETRIEVAL, 0, p.as_ptr(),
-                                      es::espeakINITIALIZE_DONT_EXIT as i32);
+        let r = es::espeak_Initialize(es::espeak_AUDIO_OUTPUT_AUDIO_OUTPUT_RETRIEVAL, 0, p.as_ptr(), es::espeakINITIALIZE_DONT_EXIT as i32);
         ensure!(r > 0, "brak danych wymowy espeak-ng w {}", data.display());
         let v = CString::new("pl")?;
         ensure!(es::espeak_SetVoiceByName(v.as_ptr()) == es::espeak_ERROR_EE_OK, "espeak-ng: brak języka polskiego");
@@ -97,17 +103,30 @@ fn clauses(text: &str) -> Vec<(String, Option<char>)> {
 impl Tts {
     pub fn load(a: &Args) -> Result<Self> {
         let dir = a.path("model")?;
-        let onnx = std::fs::read_dir(&dir).with_context(|| dir.display().to_string())?.filter_map(|e| e.ok()).map(|e| e.path())
-            .find(|p| p.extension().is_some_and(|x| x == "onnx")).context("brak pliku .onnx głosu")?;
+        let onnx = std::fs::read_dir(&dir)
+            .with_context(|| dir.display().to_string())?
+            .filter_map(|e| e.ok())
+            .map(|e| e.path())
+            .find(|p| p.extension().is_some_and(|x| x == "onnx"))
+            .context("brak pliku .onnx głosu")?;
         let cfg: serde_json::Value = serde_json::from_slice(&std::fs::read(onnx.with_extension("onnx.json"))?)?;
-        let ids = cfg["phoneme_id_map"].as_object().context("phoneme_id_map")?.iter()
-            .filter_map(|(k, v)| Some((k.chars().next()?, v[0].as_i64()?))).collect();
+        let ids = cfg["phoneme_id_map"]
+            .as_object()
+            .context("phoneme_id_map")?
+            .iter()
+            .filter_map(|(k, v)| Some((k.chars().next()?, v[0].as_i64()?)))
+            .collect();
         espeak_init(&a.get("espeak").map(Into::into).unwrap_or_else(|| dir.join("espeak-ng-data")))?;
         let mut bytes = std::fs::read(&onnx)?;
         expose_durations(&mut bytes);
         let s = session(Src::Bytes(&bytes), zse_ipc::Device::Cpu, 0, a.num("threads", 2)?)?;
-        let mut t = Self { s, ids, rate: cfg["audio"]["sample_rate"].as_u64().unwrap_or(22050) as u32, hop: 256,
-                           name: onnx.file_stem().unwrap_or_default().to_string_lossy().into() };
+        let mut t = Self {
+            s,
+            ids,
+            rate: cfg["audio"]["sample_rate"].as_u64().unwrap_or(22050) as u32,
+            hop: 256,
+            name: onnx.file_stem().unwrap_or_default().to_string_lossy().into(),
+        };
         t.synth("Cześć.", 1.0)?;
         Ok(t)
     }

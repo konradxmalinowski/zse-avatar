@@ -3,10 +3,20 @@
 //! It listens on 127.0.0.1 on a random port and answers only requests that carry a key made up for this run, so other
 //! programs and other users of the network cannot use it.
 
-use crate::{download::agent, logs, plan::Plan, proc::{Daemon, Limits, Spec, State, Status}};
+use crate::{
+    download::agent,
+    logs,
+    plan::Plan,
+    proc::{Daemon, Limits, Spec, State, Status},
+};
 use anyhow::{bail, Context, Result};
 use serde_json::json;
-use std::{io::{BufRead, BufReader}, path::{Path, PathBuf}, sync::{Arc, Mutex}, time::{Duration, Instant}};
+use std::{
+    io::{BufRead, BufReader},
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Finish {
@@ -57,8 +67,7 @@ pub fn devices(runtime: &Path) -> Vec<String> {
     }
     let Ok(o) = c.output() else { return vec![] };
     let text = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
-    text.lines().skip_while(|l| !l.starts_with("Available devices")).skip(1).map(|l| l.trim().to_string())
-        .filter(|l| l.contains(':')).collect()
+    text.lines().skip_while(|l| !l.starts_with("Available devices")).skip(1).map(|l| l.trim().to_string()).filter(|l| l.contains(':')).collect()
 }
 
 fn server_exe(runtime: &Path) -> PathBuf {
@@ -67,9 +76,21 @@ fn server_exe(runtime: &Path) -> PathBuf {
 
 impl Default for LlamaServer {
     fn default() -> Self {
-        Self { run: Mutex::new(None), starting: Mutex::new(()),
-               status: Mutex::new(Status { name: "llm".into(), state: State::Stopped, pid: None, model: String::new(), device: String::new(),
-                                           load_ms: None, restarts: 0, error: None, ram_mb: None }) }
+        Self {
+            run: Mutex::new(None),
+            starting: Mutex::new(()),
+            status: Mutex::new(Status {
+                name: "llm".into(),
+                state: State::Stopped,
+                pid: None,
+                model: String::new(),
+                device: String::new(),
+                load_ms: None,
+                restarts: 0,
+                error: None,
+                ram_mb: None,
+            }),
+        }
     }
 }
 
@@ -114,13 +135,32 @@ impl LlamaServer {
         result
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn launch(&self, runtime: &Path, model: &Path, name: &str, p: &Plan, limits: Limits, gpu: bool, t: Instant) -> Result<()> {
         let key = secret();
         let port = std::net::TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
         let a = |s: &str| s.to_string();
-        let mut args = vec![a("--model"), model.to_string_lossy().into(), a("--host"), a("127.0.0.1"), a("--port"), port.to_string(),
-            a("--ctx-size"), p.ctx.to_string(), a("--parallel"), a("1"), a("--threads"), p.llm_threads.to_string(),
-            a("--cache-ram"), a("0"), a("--no-ui"), a("--offline"), a("--jinja"), a("--reasoning-budget"), a("0")];
+        let mut args = vec![
+            a("--model"),
+            model.to_string_lossy().into(),
+            a("--host"),
+            a("127.0.0.1"),
+            a("--port"),
+            port.to_string(),
+            a("--ctx-size"),
+            p.ctx.to_string(),
+            a("--parallel"),
+            a("1"),
+            a("--threads"),
+            p.llm_threads.to_string(),
+            a("--cache-ram"),
+            a("0"),
+            a("--no-ui"),
+            a("--offline"),
+            a("--jinja"),
+            a("--reasoning-budget"),
+            a("0"),
+        ];
         if gpu {
             // Leave free whatever the plan did not give to the language model.
             let spare = crate::hw::Hardware::detect().best_gpu().and_then(|g| g.vram_mb).unwrap_or(0).saturating_sub(p.llm_vram_mb).max(300);
@@ -133,7 +173,8 @@ impl LlamaServer {
             (s.state, s.model, s.error) = (State::Starting, name.into(), None);
             s.device = if gpu { "vulkan" } else { "cpu" }.into();
         }
-        let daemon = Daemon::start(Spec { name: "llm".into(), program: server_exe(runtime), args, limits, envs: vec![(a("LLAMA_API_KEY"), key.clone())] })?;
+        let daemon =
+            Daemon::start(Spec { name: "llm".into(), program: server_exe(runtime), args, limits, envs: vec![(a("LLAMA_API_KEY"), key.clone())] })?;
         let url = format!("http://127.0.0.1:{port}");
         self.status.lock().unwrap().pid = Some(daemon.pid);
         loop {
@@ -180,7 +221,14 @@ impl Llm for LlamaServer {
 }
 
 /// One streamed request to an OpenAI-compatible server.
-pub fn stream_chat(url: &str, key: &str, system: &str, user: &str, max_tokens: u32, on_text: &mut dyn FnMut(&str) -> bool) -> Result<Finish, LlmError> {
+pub fn stream_chat(
+    url: &str,
+    key: &str,
+    system: &str,
+    user: &str,
+    max_tokens: u32,
+    on_text: &mut dyn FnMut(&str) -> bool,
+) -> Result<Finish, LlmError> {
     let other = |e: anyhow::Error| LlmError::Other(e);
     let body = json!({
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
@@ -188,7 +236,12 @@ pub fn stream_chat(url: &str, key: &str, system: &str, user: &str, max_tokens: u
         "chat_template_kwargs": {"enable_thinking": false}
     });
     let u = format!("{url}/v1/chat/completions");
-    let r = match agent(&u).post(&u).set("Authorization", &format!("Bearer {key}")).set("Content-Type", "application/json").send_string(&body.to_string()) {
+    let r = match agent(&u)
+        .post(&u)
+        .set("Authorization", &format!("Bearer {key}"))
+        .set("Content-Type", "application/json")
+        .send_string(&body.to_string())
+    {
         Ok(r) => r,
         Err(ureq::Error::Status(c, r)) => {
             let t = r.into_string().unwrap_or_default();

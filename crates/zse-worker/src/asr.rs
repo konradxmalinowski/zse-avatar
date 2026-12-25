@@ -1,6 +1,10 @@
 //! Speech recognition with NVIDIA Parakeet TDT 0.6b v3 (25 European languages, Polish included) and Silero VAD.
 
-use crate::{mel::{Mel, N_MEL}, rt::{session, session_with, Src}, Args};
+use crate::{
+    mel::{Mel, N_MEL},
+    rt::{session, session_with, Src},
+    Args,
+};
 use anyhow::{ensure, Context, Result};
 use ndarray::{Array1, Array2, Array3, ArrayView3, Axis};
 use ort::{inputs, session::Session, value::Tensor};
@@ -25,8 +29,11 @@ impl Asr {
         let gpu = a.num("gpu", 0)?;
         let lean = a.get("lean") == Some("1");
         let open = |f: &str, d, t| session_with(Src::File(&dir.join(f)), d, gpu, t, lean);
-        let tokens = std::fs::read_to_string(dir.join("tokens.txt")).context("tokens.txt")?
-            .lines().map(|l| l.rsplit_once(' ').map_or(l, |x| x.0).to_string()).collect();
+        let tokens = std::fs::read_to_string(dir.join("tokens.txt"))
+            .context("tokens.txt")?
+            .lines()
+            .map(|l| l.rsplit_once(' ').map_or(l, |x| x.0).to_string())
+            .collect();
         let mut s = Self {
             enc: open("encoder.int8.onnx", dev, threads)?,
             dec: open("decoder.int8.onnx", zse_ipc::Device::Cpu, 1)?,
@@ -48,7 +55,8 @@ impl Asr {
             Tensor::from_array(Array2::from_elem((1, 1), token))?,
             Tensor::from_array(Array1::from_elem(1, 1i32))?,
             Tensor::from_array(h.clone())?,
-            Tensor::from_array(c.clone())?])?;
+            Tensor::from_array(c.clone())?
+        ])?;
         let g = |i: usize| -> Result<Array3<f32>> { Ok(o[i].try_extract_array::<f32>()?.to_owned().into_dimensionality()?) };
         Ok((g(0)?, g(2)?, g(3)?))
     }
@@ -61,7 +69,8 @@ impl Asr {
         let enc: Array3<f32> = {
             let o = self.enc.run(inputs![
                 Tensor::from_array(ndarray::Array::from_shape_vec((1, N_MEL, n), f)?)?,
-                Tensor::from_array(Array1::from_elem(1, n as i64))?])?;
+                Tensor::from_array(Array1::from_elem(1, n as i64))?
+            ])?;
             o[0].try_extract_array::<f32>()?.to_owned().into_dimensionality()?
         };
         let blank = self.tokens.len() - 1;
@@ -102,8 +111,11 @@ pub struct Vad {
 
 impl Vad {
     pub fn load(a: &Args) -> Result<Self> {
-        Ok(Self { s: session(Src::File(&a.path("model")?.join("silero_vad.onnx")), zse_ipc::Device::Cpu, 0, 1)?,
-                  h: Array3::zeros((2, 1, 64)), c: Array3::zeros((2, 1, 64)) })
+        Ok(Self {
+            s: session(Src::File(&a.path("model")?.join("silero_vad.onnx")), zse_ipc::Device::Cpu, 0, 1)?,
+            h: Array3::zeros((2, 1, 64)),
+            c: Array3::zeros((2, 1, 64)),
+        })
     }
     pub fn reset(&mut self) {
         self.h.fill(0.0);
@@ -112,10 +124,12 @@ impl Vad {
     /// One speech probability per 512 samples.
     pub fn feed(&mut self, pcm: &[f32]) -> Result<Vec<f32>> {
         let mut out = vec![];
-        for b in pcm.chunks_exact(512) {
+        for b in pcm.as_chunks::<512>().0 {
             let o = self.s.run(inputs![
                 Tensor::from_array(Array2::from_shape_vec((1, 512), b.to_vec())?)?,
-                Tensor::from_array(self.h.clone())?, Tensor::from_array(self.c.clone())?])?;
+                Tensor::from_array(self.h.clone())?,
+                Tensor::from_array(self.c.clone())?
+            ])?;
             out.push(o[0].try_extract_tensor::<f32>()?.1[0]);
             let (h, c) = (o[1].try_extract_array::<f32>()?.to_owned(), o[2].try_extract_array::<f32>()?.to_owned());
             drop(o);

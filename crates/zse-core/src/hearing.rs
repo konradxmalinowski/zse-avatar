@@ -1,6 +1,9 @@
 //! From microphone samples to utterances, and from recognised text to words worth answering.
 
-use crate::{regex, text::{fold, has, sub, words}};
+use crate::{
+    regex,
+    text::{fold, has, sub, words},
+};
 use std::collections::{HashSet, VecDeque};
 
 pub const RATE: usize = 16000;
@@ -17,7 +20,11 @@ const MAX_SPEECH: usize = RATE * 20;
 const PREROLL: usize = RATE * 3 / 10;
 
 pub fn rms(a: &[f32]) -> f32 {
-    if a.is_empty() { 0.0 } else { (a.iter().map(|x| x * x).sum::<f32>() / a.len() as f32).sqrt() }
+    if a.is_empty() {
+        0.0
+    } else {
+        (a.iter().map(|x| x * x).sum::<f32>() / a.len() as f32).sqrt()
+    }
 }
 
 #[derive(Debug, PartialEq)]

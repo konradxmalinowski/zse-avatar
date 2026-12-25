@@ -19,9 +19,11 @@ fn stop() -> &'static HashSet<&'static str> {
 
 /// Light Polish stemmer on folded text: cuts one inflectional ending and keeps at least four letters.
 pub fn stem(w: &str) -> String {
-    const END: &[&str] = &["owaniem", "owania", "owanie", "owaniu", "ajacy", "ajaca", "osciach", "osciami", "osci", "iami", "iach",
-        "ami", "ach", "ego", "emu", "ymi", "imi", "iem", "owi", "owie", "ych", "ich", "ym", "im", "om", "ow", "em", "ie", "ej",
-        "ia", "iu", "io", "ac", "ic", "yc", "ec", "uje", "la", "li", "ly", "a", "e", "i", "o", "u", "y", "l"];
+    const END: &[&str] = &[
+        "owaniem", "owania", "owanie", "owaniu", "ajacy", "ajaca", "osciach", "osciami", "osci", "iami", "iach", "ami", "ach", "ego", "emu", "ymi",
+        "imi", "iem", "owi", "owie", "ych", "ich", "ym", "im", "om", "ow", "em", "ie", "ej", "ia", "iu", "io", "ac", "ic", "yc", "ec", "uje", "la",
+        "li", "ly", "a", "e", "i", "o", "u", "y", "l",
+    ];
     let n = w.len();
     let mut best = 0;
     for e in END {
@@ -34,8 +36,11 @@ pub fn stem(w: &str) -> String {
 
 /// Stems of the meaningful words, in order.
 pub fn stems(text: &str) -> Vec<String> {
-    words(&fold(text)).into_iter().filter(|w| (w.len() > 2 || w.chars().any(|c| c.is_ascii_digit())) && w.is_ascii() && !stop().contains(w.as_str()))
-        .map(|w| stem(&w)).collect()
+    words(&fold(text))
+        .into_iter()
+        .filter(|w| (w.len() > 2 || w.chars().any(|c| c.is_ascii_digit())) && w.is_ascii() && !stop().contains(w.as_str()))
+        .map(|w| stem(&w))
+        .collect()
 }
 
 fn trigrams(w: &str) -> HashSet<[u8; 3]> {
@@ -59,7 +64,11 @@ fn likeness(a: &str, b: &str) -> f32 {
     }
     let (p, q) = (trigrams(a), trigrams(b));
     let d = 2.0 * p.intersection(&q).count() as f32 / (p.len() + q.len()) as f32;
-    if d >= 0.55 { d * 0.9 } else { 0.0 }
+    if d >= 0.55 {
+        d * 0.9
+    } else {
+        0.0
+    }
 }
 
 pub struct Idf {
@@ -104,7 +113,11 @@ pub fn similarity(idf: &Idf, a: &[String], b: &[String]) -> f32 {
         (hit, all)
     };
     let ((h1, a1), (h2, a2)) = (one(a, b), one(b, a));
-    if a1 + a2 == 0.0 { 0.0 } else { (h1 + h2) / (a1 + a2) }
+    if a1 + a2 == 0.0 {
+        0.0
+    } else {
+        (h1 + h2) / (a1 + a2)
+    }
 }
 
 /// BM25 index of passages.
@@ -150,31 +163,48 @@ impl Passages {
         // Words of the question with their known spellings.
         let q: Vec<(f32, Vec<(String, f32)>)> = {
             let mut seen = HashSet::new();
-            stems(query).into_iter().filter(|s| seen.insert(s.clone())).map(|s| {
-                let mut v: Vec<(String, f32)> = self.vocabulary.iter().filter_map(|w| {
-                    let l = likeness(&s, w);
-                    (l >= 0.6).then(|| (w.clone(), l))
-                }).collect();
-                v.sort_by(|a, b| b.1.total_cmp(&a.1));
-                v.truncate(12);
-                (weight(&self.idf, &s), v)
-            }).collect()
+            stems(query)
+                .into_iter()
+                .filter(|s| seen.insert(s.clone()))
+                .map(|s| {
+                    let mut v: Vec<(String, f32)> = self
+                        .vocabulary
+                        .iter()
+                        .filter_map(|w| {
+                            let l = likeness(&s, w);
+                            (l >= 0.6).then(|| (w.clone(), l))
+                        })
+                        .collect();
+                    v.sort_by(|a, b| b.1.total_cmp(&a.1));
+                    v.truncate(12);
+                    (weight(&self.idf, &s), v)
+                })
+                .collect()
         };
         let total: f32 = q.iter().map(|x| x.0).sum();
         if total == 0.0 {
             return vec![0.0; self.docs.len()];
         }
-        self.docs.iter().zip(&self.len).map(|(d, len)| {
-            let mut s = 0.0;
-            for (w, forms) in &q {
-                let best = forms.iter().filter_map(|(f, l)| d.get(f).map(|tf| {
-                    let sat = tf * 2.2 / (tf + 1.2 * (0.35 + 0.65 * len / self.avg));
-                    l * (0.72 + 0.28 * (sat / 2.2))
-                })).fold(0.0, f32::max);
-                s += w * best;
-            }
-            s / total
-        }).collect()
+        self.docs
+            .iter()
+            .zip(&self.len)
+            .map(|(d, len)| {
+                let mut s = 0.0;
+                for (w, forms) in &q {
+                    let best = forms
+                        .iter()
+                        .filter_map(|(f, l)| {
+                            d.get(f).map(|tf| {
+                                let sat = tf * 2.2 / (tf + 1.2 * (0.35 + 0.65 * len / self.avg));
+                                l * (0.72 + 0.28 * (sat / 2.2))
+                            })
+                        })
+                        .fold(0.0, f32::max);
+                    s += w * best;
+                }
+                s / total
+            })
+            .collect()
     }
 }
 

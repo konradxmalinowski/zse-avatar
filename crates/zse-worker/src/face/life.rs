@@ -114,8 +114,7 @@ fn blink_curve(dt: f32) -> f32 {
 
 impl Life {
     pub fn new(seed: u64) -> Self {
-        Self { rng: Rng::new(seed), t: 0.0, blink_at: 1.6, look_at: 0.8, gaze: [0.0; 2], goal: [0.0; 2], smile: 0.12,
-               brow: 0.0, nod_at: 2.0 }
+        Self { rng: Rng::new(seed), t: 0.0, blink_at: 1.6, look_at: 0.8, gaze: [0.0; 2], goal: [0.0; 2], smile: 0.12, brow: 0.0, nod_at: 2.0 }
     }
 
     pub fn step(&mut self, dt: f32, mood: Mood, accent: f32, l: &mut Look) {
@@ -192,15 +191,19 @@ pub struct Head {
 
 impl Head {
     pub fn new(m: Motion, seed: u64) -> Self {
-        let mut h = Self { m, rng: Rng::new(seed ^ 0x9e37_79b9), talk: false, seq: 0, pos: 0.0, until: 0.0, offset: [0.0; 3],
-                           last: [0.0; 3], mirror: 1.0 };
+        let mut h =
+            Self { m, rng: Rng::new(seed ^ 0x9e37_79b9), talk: false, seq: 0, pos: 0.0, until: 0.0, offset: [0.0; 3], last: [0.0; 3], mirror: 1.0 };
         h.jump(false);
         h.offset = [0.0; 3];
         h
     }
 
     fn pool(&self) -> &Vec<Vec<[f32; 3]>> {
-        if self.talk { &self.m.talk } else { &self.m.idle }
+        if self.talk {
+            &self.m.talk
+        } else {
+            &self.m.idle
+        }
     }
 
     fn sample(&self) -> [f32; 3] {

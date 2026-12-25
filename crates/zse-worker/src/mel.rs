@@ -16,11 +16,19 @@ pub struct Mel {
 }
 
 fn hz_to_mel(f: f32) -> f32 {
-    if f < 1000.0 { f * 3.0 / 200.0 } else { 15.0 + (f / 1000.0).ln() * 27.0 / 6.4f32.ln() }
+    if f < 1000.0 {
+        f * 3.0 / 200.0
+    } else {
+        15.0 + (f / 1000.0).ln() * 27.0 / 6.4f32.ln()
+    }
 }
 
 fn mel_to_hz(m: f32) -> f32 {
-    if m < 15.0 { m * 200.0 / 3.0 } else { 1000.0 * ((m - 15.0) * 6.4f32.ln() / 27.0).exp() }
+    if m < 15.0 {
+        m * 200.0 / 3.0
+    } else {
+        1000.0 * ((m - 15.0) * 6.4f32.ln() / 27.0).exp()
+    }
 }
 
 impl Mel {
@@ -37,8 +45,7 @@ impl Mel {
             .map(|m| {
                 let (a, b, c) = (edges[m], edges[m + 1], edges[m + 2]);
                 let norm = 2.0 / (c - a);
-                let w: Vec<f32> = (0..=N_FFT / 2)
-                    .map(|k| ((hz(k) - a) / (b - a)).min((c - hz(k)) / (c - b)).max(0.0) * norm).collect();
+                let w: Vec<f32> = (0..=N_FFT / 2).map(|k| ((hz(k) - a) / (b - a)).min((c - hz(k)) / (c - b)).max(0.0) * norm).collect();
                 let first = w.iter().position(|x| *x > 0.0).unwrap_or(0);
                 let last = w.iter().rposition(|x| *x > 0.0).unwrap_or(0);
                 (first, w[first..=last].to_vec())

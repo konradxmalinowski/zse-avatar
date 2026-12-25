@@ -42,8 +42,8 @@ pub struct Character {
 }
 
 pub fn load_character(dir: &Path) -> Result<(Character, RgbImage)> {
-    let c: Character = serde_json::from_slice(&std::fs::read(dir.join("character.json"))
-        .with_context(|| format!("brak postaci w {}", dir.display()))?)?;
+    let c: Character =
+        serde_json::from_slice(&std::fs::read(dir.join("character.json")).with_context(|| format!("brak postaci w {}", dir.display()))?)?;
     Ok((c, image::open(dir.join("portrait.jpg"))?.to_rgb8()))
 }
 
@@ -76,8 +76,10 @@ fn rotation(p: f32, y: f32, r: f32) -> [[f32; 3]; 3] {
     let mul = |a: [[f32; 3]; 3], b: [[f32; 3]; 3]| -> [[f32; 3]; 3] {
         std::array::from_fn(|i| std::array::from_fn(|j| (0..3).map(|k| a[i][k] * b[k][j]).sum()))
     };
-    let m = mul(mul([[cr, -sr, 0.0], [sr, cr, 0.0], [0.0, 0.0, 1.0]], [[cy, 0.0, sy], [0.0, 1.0, 0.0], [-sy, 0.0, cy]]),
-                [[1.0, 0.0, 0.0], [0.0, cp, -sp], [0.0, sp, cp]]);
+    let m = mul(
+        mul([[cr, -sr, 0.0], [sr, cr, 0.0], [0.0, 0.0, 1.0]], [[cy, 0.0, sy], [0.0, 1.0, 0.0], [-sy, 0.0, cy]]),
+        [[1.0, 0.0, 0.0], [0.0, cp, -sp], [0.0, sp, cp]],
+    );
     std::array::from_fn(|i| std::array::from_fn(|j| m[j][i]))
 }
 
@@ -135,8 +137,9 @@ impl LivePortrait {
         let crop = imageops::crop_imm(photo, x, y, side, side).to_image();
         let small = imageops::resize(&crop, 256, 256, imageops::FilterType::Triangle);
         let t = Array4::from_shape_fn((1, 3, 256, 256), |(_, c, y, x)| small.get_pixel(x as u32, y as u32)[c] as f32 / 255.0);
-        let feature = open("live_portrait_feature_extractor.onnx", Device::Cpu)?
-            .run(inputs![Tensor::from_array(t.clone())?])?[0].try_extract_array::<f32>()?.to_owned();
+        let feature = open("live_portrait_feature_extractor.onnx", Device::Cpu)?.run(inputs![Tensor::from_array(t.clone())?])?[0]
+            .try_extract_array::<f32>()?
+            .to_owned();
         let mut m = open("live_portrait_motion_extractor.onnx", Device::Cpu)?;
         let o = m.run(inputs![Tensor::from_array(t)?])?;
         let one = |n: &str| -> Result<f32> { Ok(o[n].try_extract_tensor::<f32>()?.1[0]) };
@@ -159,10 +162,12 @@ impl LivePortrait {
     fn points(&self, l: &Look) -> Kp {
         let r = rotation(self.pose[0] + l.pitch, self.pose[1] + l.yaw, self.pose[2] + l.roll);
         let d = expression(l);
-        std::array::from_fn(|i| std::array::from_fn(|j| {
-            let turned: f32 = (0..3).map(|k| self.kp[i][k] * r[k][j]).sum();
-            self.scale * (turned + self.exp[i][j] + d[i][j]) + if j < 2 { self.shift[j] } else { 0.0 }
-        }))
+        std::array::from_fn(|i| {
+            std::array::from_fn(|j| {
+                let turned: f32 = (0..3).map(|k| self.kp[i][k] * r[k][j]).sum();
+                self.scale * (turned + self.exp[i][j] + d[i][j]) + if j < 2 { self.shift[j] } else { 0.0 }
+            })
+        })
     }
 
     /// Key points of a look after stitching, which keeps neck and shoulders where they are in the photo.
@@ -190,7 +195,6 @@ impl LivePortrait {
         Ok(out)
     }
 }
-
 
 #[cfg(test)]
 mod tests {

@@ -1,12 +1,11 @@
-"""Build the school knowledge base.
+"""Refresh the school's knowledge that ships with the application (maintainer tool).
 
-  python -m zse.kb_build crawl     # download zse-zdwola.pl pages + linked PDFs, then everything the WordPress API
-                                   # lists (all posts, pages, events; PDF/DOCX/ODT from the media library)
-  python -m zse.kb_build api       # only the WordPress API part
-  python -m zse.kb_build index     # chunk raw + knowledge/docs/* and build the embedding index
-  python -m zse.kb_build all
+  python tools/knowledge/build.py crawl     pages and documents of zse-zdwola.pl into tools/knowledge/raw (30 min)
+  python tools/knowledge/build.py index     raw + tools/knowledge/docs -> assets/knowledge/chunks.jsonl
+  python tools/knowledge/build.py all
 
-Own documents (PDF, DOCX, TXT, MD) go to knowledge/docs/ (in the repo), then run `index`.
+pip install -r tools/knowledge/requirements.txt; OCR of poster pages also needs tesseract with Polish data.
+Ready answers are written by hand in assets/knowledge/faq.md. Users add their own files in the application instead.
 """
 import hashlib
 import json
@@ -17,16 +16,15 @@ import urllib.robotparser
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
-import numpy as np
 import requests
 
-from . import config as C
+HERE = Path(__file__).resolve().parent
+OUT = HERE.parents[1] / "assets" / "knowledge"
 
 SITE = "https://zse-zdwola.pl"
 UA = "Mozilla/5.0 (compatible; school-kb-builder/1.0)"
-RAW = C.KB_DIR / "raw"
-DOCS = C.KB_DIR / "docs"
-INDEX = C.KB_DIR / "index"
+RAW = HERE / "raw"
+DOCS = HERE / "docs"
 DELAY = 0.7
 MAX_PAGES = 600
 SKIP = re.compile(r"/(wp-admin|wp-json|feed|comments|xmlrpc|tag|author|page/\d+)|\?|\.(jpg|jpeg|png|gif|webp|svg|zip|mp4|ics)$", re.I)
@@ -342,18 +340,6 @@ def load_documents():
             docs.append({"url": url, "title": Path(urlparse(url).path).stem.replace("_", " "), "date": "", "text": t})
         else:
             print(f"  skip (scan/no text): {url}")
-    # FAQ answers are indexed as pinned chunks so the LLM sees them for paraphrased questions
-    faq_file = C.KB_DIR / "faq.md"
-    if faq_file.exists():
-        for block in re.split(r"\n(?=## )", faq_file.read_text(encoding="utf-8")):
-            lines = block.strip().splitlines()
-            if not block.startswith("## ") or len(lines) < 2:
-                continue
-            qs = [l[2:].strip() for l in lines[1:] if l.startswith("? ")]
-            ans = " ".join(l.strip() for l in lines[1:] if l.strip() and not l.startswith(("? ", "#")))
-            if qs and ans:
-                docs.append({"url": "dokument: faq.md", "title": qs[0], "date": "",
-                             "text": " ".join(qs) + "\n" + ans, "pinned": True})
     DOCS.mkdir(parents=True, exist_ok=True)
     for f in sorted(DOCS.rglob("*")):
         t = ""
@@ -399,7 +385,6 @@ def chunk(text, size=900, overlap=150):
 
 
 def build_index():
-    from sentence_transformers import SentenceTransformer
     docs = load_documents()
     seen_hash, chunks = set(), []
     dropped = people_dropped = 0
@@ -422,20 +407,11 @@ def build_index():
                            "pinned": bool(d.get("pinned"))})
     print(f"documents: {len(docs)}, chunks: {len(chunks)}, removed person-list lines: {dropped}, "
           f"chunks dropped for naming {PEOPLE_MAX}+ persons: {people_dropped}")
-    import torch
-    model = SentenceTransformer(C.RAG_EMBED_MODEL, device="cpu", model_kwargs={"dtype": torch.float32})
-    t = time.perf_counter()
-    passages = [f"{c['title']}\n{c['text']}" for c in chunks]
-    emb = model.encode(passages, batch_size=16, normalize_embeddings=True, show_progress_bar=True)
-    print(f"embedded in {time.perf_counter()-t:.0f}s, dim={emb.shape[1]}")
-    INDEX.mkdir(parents=True, exist_ok=True)
-    np.save(INDEX / "emb.npy", emb.astype(np.float32))
-    with open(INDEX / "chunks.jsonl", "w", encoding="utf-8") as f:
+    OUT.mkdir(parents=True, exist_ok=True)
+    with open(OUT / "chunks.jsonl", "w", encoding="utf-8") as f:
         for c in chunks:
             f.write(json.dumps(c, ensure_ascii=False) + "\n")
-    (INDEX / "meta.json").write_text(json.dumps({"model": C.RAG_EMBED_MODEL, "built": time.strftime("%Y-%m-%d %H:%M"),
-                                                 "chunks": len(chunks), "documents": len(docs)}), encoding="utf-8")
-    print(f"index saved to {INDEX}")
+    print(f"saved {OUT / 'chunks.jsonl'}; run `cargo test -p zse-core` before committing")
 
 
 if __name__ == "__main__":

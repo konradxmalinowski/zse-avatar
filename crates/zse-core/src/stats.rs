@@ -2,7 +2,12 @@
 
 use crate::store::write_atomic;
 use serde::Serialize;
-use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, sync::Mutex};
+use std::{
+    collections::BTreeMap,
+    fs,
+    path::{Path, PathBuf},
+    sync::Mutex,
+};
 
 type Day = BTreeMap<String, u64>;
 

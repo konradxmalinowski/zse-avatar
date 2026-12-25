@@ -4,7 +4,16 @@ use crate::logs;
 use anyhow::{bail, Context, Result};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
-use std::{fs, io::{Read, Seek, Write}, path::Path, sync::{atomic::{AtomicBool, AtomicU64, Ordering}, OnceLock}, time::{Duration, Instant}};
+use std::{
+    fs,
+    io::{Read, Seek, Write},
+    path::Path,
+    sync::{
+        atomic::{AtomicBool, AtomicU64, Ordering},
+        OnceLock,
+    },
+    time::{Duration, Instant},
+};
 
 #[derive(Clone, Copy, Debug, Serialize)]
 pub struct Progress {
@@ -28,8 +37,13 @@ pub fn agent(url: &str) -> &'static ureq::Agent {
     static LOCAL: OnceLock<ureq::Agent> = OnceLock::new();
     let local = url.starts_with("http://127.0.0.1:");
     (if local { &LOCAL } else { &OUT }).get_or_init(|| {
-        ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(20)).timeout_read(Duration::from_secs(45)).redirects(8)
-            .try_proxy_from_env(!local).user_agent(concat!("zse-avatar/", env!("CARGO_PKG_VERSION"))).build()
+        ureq::AgentBuilder::new()
+            .timeout_connect(Duration::from_secs(20))
+            .timeout_read(Duration::from_secs(45))
+            .redirects(8)
+            .try_proxy_from_env(!local)
+            .user_agent(concat!("zse-avatar/", env!("CARGO_PKG_VERSION")))
+            .build()
     })
 }
 

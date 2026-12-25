@@ -87,8 +87,10 @@ fn run() -> Result<()> {
     let rx = requests();
     let t = Instant::now();
     let ready = |device: Device, model: String| {
-        rt::send(&Event::Ready { protocol: PROTOCOL, device: format!("{device:?}").to_lowercase(), model,
-                                 load_ms: t.elapsed().as_millis() as u64 }, &[])
+        rt::send(
+            &Event::Ready { protocol: PROTOCOL, device: format!("{device:?}").to_lowercase(), model, load_ms: t.elapsed().as_millis() as u64 },
+            &[],
+        )
     };
     match role.as_str() {
         "asr" => {
@@ -131,9 +133,9 @@ fn run() -> Result<()> {
                     Request::Synth { id, text, speed } => {
                         let t = Instant::now();
                         match m.synth(&text, speed) {
-                            Ok((pcm, phones)) => rt::send(
-                                &Event::Audio { id, rate: m.rate, phones, ms: t.elapsed().as_millis() as u64 },
-                                &f32_to_bytes(&pcm)),
+                            Ok((pcm, phones)) => {
+                                rt::send(&Event::Audio { id, rate: m.rate, phones, ms: t.elapsed().as_millis() as u64 }, &f32_to_bytes(&pcm))
+                            }
                             Err(e) => fail(Some(id), e),
                         }
                     }

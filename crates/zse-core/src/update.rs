@@ -4,11 +4,19 @@
 //! then started. Before that the installer of the current version is stored as well, so the previous version can be
 //! put back without the internet. Settings, knowledge and models live outside the program folder and are not touched.
 
-use crate::{download::{self, agent, Progress}, logs, store::write_atomic};
+use crate::{
+    download::{self, agent, Progress},
+    logs,
+    store::write_atomic,
+};
 use anyhow::{bail, ensure, Context, Result};
 use semver::Version;
 use serde::{Deserialize, Serialize};
-use std::{fs, path::{Path, PathBuf}, sync::atomic::AtomicBool};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    sync::atomic::AtomicBool,
+};
 
 pub const REPO: &str = "konradxmalinowski/zse-avatar";
 
@@ -72,9 +80,15 @@ struct Attempt {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case", tag = "result")]
 pub enum Outcome {
-    Updated { from: String, to: String },
+    Updated {
+        from: String,
+        to: String,
+    },
     /// The installer ran but this is still the old version.
-    Failed { from: String, to: String },
+    Failed {
+        from: String,
+        to: String,
+    },
 }
 
 pub struct Updater {
@@ -95,8 +109,12 @@ fn get(url: &str) -> Result<String> {
 
 impl Updater {
     pub fn new(dir: &Path) -> Self {
-        Self { dir: dir.into(), current: Version::parse(env!("CARGO_PKG_VERSION")).expect("version"), package: Package::current(),
-               api: format!("https://api.github.com/repos/{REPO}/releases?per_page=30") }
+        Self {
+            dir: dir.into(),
+            current: Version::parse(env!("CARGO_PKG_VERSION")).expect("version"),
+            package: Package::current(),
+            api: format!("https://api.github.com/repos/{REPO}/releases?per_page=30"),
+        }
     }
 
     #[doc(hidden)]
@@ -122,32 +140,46 @@ impl Updater {
             assets: Vec<Asset>,
         }
         let raw: Vec<Raw> = serde_json::from_str(&get(&self.api)?).context("nieczytelna odpowiedź GitHuba")?;
-        let mut out: Vec<(Version, Release)> = raw.into_iter().filter(|r| !r.draft && !r.prerelease).filter_map(|r| {
-            let v = Version::parse(r.tag_name.strip_prefix('v')?).ok()?;
-            let file = self.package.suffix().and_then(|s| r.assets.iter().find(|a| a.name.ends_with(s)));
-            let sums = r.assets.iter().find(|a| a.name == "SHA256SUMS").map(|a| a.browser_download_url.clone());
-            Some((v.clone(), Release {
-                newer: v > self.current, version: v.to_string(), notes: r.body.unwrap_or_default(),
-                date: r.published_at.unwrap_or_default().chars().take(10).collect(),
-                installable: file.is_some() && sums.is_some(), bytes: file.map_or(0, |a| a.size),
-                file: file.map(|a| (a.name.clone(), a.browser_download_url.clone())), sums,
-            }))
-        }).collect();
+        let mut out: Vec<(Version, Release)> = raw
+            .into_iter()
+            .filter(|r| !r.draft && !r.prerelease)
+            .filter_map(|r| {
+                let v = Version::parse(r.tag_name.strip_prefix('v')?).ok()?;
+                let file = self.package.suffix().and_then(|s| r.assets.iter().find(|a| a.name.ends_with(s)));
+                let sums = r.assets.iter().find(|a| a.name == "SHA256SUMS").map(|a| a.browser_download_url.clone());
+                Some((
+                    v.clone(),
+                    Release {
+                        newer: v > self.current,
+                        version: v.to_string(),
+                        notes: r.body.unwrap_or_default(),
+                        date: r.published_at.unwrap_or_default().chars().take(10).collect(),
+                        installable: file.is_some() && sums.is_some(),
+                        bytes: file.map_or(0, |a| a.size),
+                        file: file.map(|a| (a.name.clone(), a.browser_download_url.clone())),
+                        sums,
+                    },
+                ))
+            })
+            .collect();
         out.sort_by(|a, b| b.0.cmp(&a.0));
         Ok(out.into_iter().map(|x| x.1).collect())
     }
 
     fn stored(&self, version: &str) -> Option<PathBuf> {
         let s = self.package.suffix()?;
-        fs::read_dir(self.dir.join(version)).ok()?.filter_map(|e| e.ok()).map(|e| e.path())
-            .find(|p| p.to_string_lossy().ends_with(s))
+        fs::read_dir(self.dir.join(version)).ok()?.filter_map(|e| e.ok()).map(|e| e.path()).find(|p| p.to_string_lossy().ends_with(s))
     }
 
     /// Versions that can be installed without the internet.
     pub fn local_versions(&self) -> Vec<String> {
-        let mut v: Vec<Version> = fs::read_dir(&self.dir).into_iter().flatten().filter_map(|e| e.ok())
+        let mut v: Vec<Version> = fs::read_dir(&self.dir)
+            .into_iter()
+            .flatten()
+            .filter_map(|e| e.ok())
             .filter_map(|e| Version::parse(&e.file_name().to_string_lossy()).ok())
-            .filter(|v| *v != self.current && self.stored(&v.to_string()).is_some()).collect();
+            .filter(|v| *v != self.current && self.stored(&v.to_string()).is_some())
+            .collect();
         v.sort();
         v.reverse();
         v.iter().map(|v| v.to_string()).collect()
@@ -157,10 +189,14 @@ impl Updater {
     pub fn download(&self, r: &Release, cancel: &AtomicBool, progress: &mut dyn FnMut(Progress)) -> Result<PathBuf> {
         let (name, url) = r.file.as_ref().context("To wydanie nie ma pliku dla tego systemu.")?;
         let sums = get(r.sums.as_ref().context("To wydanie nie ma sum kontrolnych.")?)?;
-        let sha = sums.lines().find_map(|l| {
-            let (h, n) = l.split_once(char::is_whitespace)?;
-            (n.trim().trim_start_matches('*') == name).then(|| h.to_lowercase())
-        }).filter(|h| h.len() == 64).context("Brak sumy kontrolnej instalatora.")?;
+        let sha = sums
+            .lines()
+            .find_map(|l| {
+                let (h, n) = l.split_once(char::is_whitespace)?;
+                (n.trim().trim_start_matches('*') == name).then(|| h.to_lowercase())
+            })
+            .filter(|h| h.len() == 64)
+            .context("Brak sumy kontrolnej instalatora.")?;
         ensure!(!name.contains(['/', '\\']), "niepoprawna nazwa pliku");
         let dir = self.dir.join(&r.version);
         fs::create_dir_all(&dir)?;
@@ -169,7 +205,7 @@ impl Updater {
             return Ok(target);
         }
         let part = dir.join(format!("{name}.part"));
-        download::fetch(&[url.clone()], &sha, &part, cancel, progress)?;
+        download::fetch(std::slice::from_ref(url), &sha, &part, cancel, progress)?;
         fs::rename(&part, &target)?;
         #[cfg(unix)]
         {
@@ -186,14 +222,19 @@ impl Updater {
         let cur = self.current.to_string();
         if self.stored(&cur).is_none() {
             match all.iter().find(|r| r.version == cur && r.installable) {
-                Some(old) => { self.download(old, cancel, &mut |_| {}).context("Nie udało się zachować obecnej wersji")?; }
+                Some(old) => {
+                    self.download(old, cancel, &mut |_| {}).context("Nie udało się zachować obecnej wersji")?;
+                }
                 None => logs::warn("update", "brak instalatora obecnej wersji, powrót nie będzie możliwy"),
             }
         }
         self.download(r, cancel, progress)?;
         // Keep the current, the new and one older version.
-        let mut old: Vec<Version> = fs::read_dir(&self.dir)?.filter_map(|e| e.ok()).filter_map(|e| Version::parse(&e.file_name().to_string_lossy()).ok())
-            .filter(|v| *v != self.current && v.to_string() != version).collect();
+        let mut old: Vec<Version> = fs::read_dir(&self.dir)?
+            .filter_map(|e| e.ok())
+            .filter_map(|e| Version::parse(&e.file_name().to_string_lossy()).ok())
+            .filter(|v| *v != self.current && v.to_string() != version)
+            .collect();
         old.sort();
         old.pop();
         for v in old {
@@ -220,8 +261,12 @@ impl Updater {
             }
             Package::Deb => {
                 // The system asks for the administrator's password in its own window.
-                let ok = std::process::Command::new("pkexec").args(["apt-get", "install", "-y", "--allow-downgrades"]).arg(&f)
-                    .status().context("Nie można uruchomić instalatora pakietów")?.success();
+                let ok = std::process::Command::new("pkexec")
+                    .args(["apt-get", "install", "-y", "--allow-downgrades"])
+                    .arg(&f)
+                    .status()
+                    .context("Nie można uruchomić instalatora pakietów")?
+                    .success();
                 ensure!(ok, "Instalacja pakietu nie powiodła się albo została anulowana.");
                 std::process::Command::new("/usr/bin/zse-avatar").spawn()?;
                 Ok(true)

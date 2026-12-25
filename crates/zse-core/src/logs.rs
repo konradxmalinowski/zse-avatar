@@ -1,7 +1,13 @@
 //! Log file with rotation, plus the latest lines in memory for the diagnostics view.
 
 use serde::Serialize;
-use std::{collections::VecDeque, fs, io::Write, path::{Path, PathBuf}, sync::{Mutex, OnceLock}};
+use std::{
+    collections::VecDeque,
+    fs,
+    io::Write,
+    path::{Path, PathBuf},
+    sync::{Mutex, OnceLock},
+};
 use time::{format_description::BorrowedFormatItem, macros::format_description, OffsetDateTime, UtcOffset};
 
 const KEEP: usize = 2000;

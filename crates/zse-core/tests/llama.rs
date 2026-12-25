@@ -2,7 +2,13 @@
 //! tiny one is enough); skipped without them.
 
 use std::{path::PathBuf, time::Instant};
-use zse_core::{config::Settings, hw::Hardware, llm::{Finish, LlamaServer, Llm, LlmError}, plan::{self, Measured}, proc::State};
+use zse_core::{
+    config::Settings,
+    hw::Hardware,
+    llm::{Finish, LlamaServer, Llm, LlmError},
+    plan::{self, Measured},
+    proc::State,
+};
 
 #[test]
 fn real_server_starts_streams_stops_and_leaves_nothing() {
@@ -21,10 +27,22 @@ fn real_server_starts_streams_stops_and_leaves_nothing() {
     let pid = s.status().pid.unwrap();
 
     let mut n = 0;
-    let f = s.chat("Jesteś pomocny.", "Cześć", 24, &mut |_| { n += 1; true }).unwrap();
+    let f = s
+        .chat("Jesteś pomocny.", "Cześć", 24, &mut |_| {
+            n += 1;
+            true
+        })
+        .unwrap();
     assert!(n > 0 && matches!(f, Finish::Length | Finish::Stop), "{n} {f:?}");
     let mut n = 0;
-    assert_eq!(s.chat("a", "b", 200, &mut |_| { n += 1; n < 3 }).unwrap(), Finish::Cancelled);
+    assert_eq!(
+        s.chat("a", "b", 200, &mut |_| {
+            n += 1;
+            n < 3
+        })
+        .unwrap(),
+        Finish::Cancelled
+    );
     assert!(matches!(s.chat("a", &"bardzo długi tekst ".repeat(3000), 5, &mut |_| true), Err(LlmError::TooLong)));
 
     s.stop();

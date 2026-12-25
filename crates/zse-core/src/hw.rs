@@ -82,8 +82,14 @@ fn gpus() -> Vec<Gpu> {
                     let v = vendor(d.VendorId);
                     // Integrated graphics reserve a small piece of RAM (128 MB to 2 GB) and call it dedicated.
                     let integrated = vram < 1024 || v == Vendor::Intel && vram < 3000;
-                    out.push(Gpu { name: String::from_utf16_lossy(&d.Description[..end]), vendor: v, integrated, adapter: i as i32,
-                                   vram_mb: (!integrated).then_some(vram), driver: None });
+                    out.push(Gpu {
+                        name: String::from_utf16_lossy(&d.Description[..end]),
+                        vendor: v,
+                        integrated,
+                        adapter: i as i32,
+                        vram_mb: (!integrated).then_some(vram),
+                        driver: None,
+                    });
                 }
             }
             i += 1;
@@ -112,9 +118,19 @@ fn gpus() -> Vec<Gpu> {
         }
         let vram = read(&d.join("mem_info_vram_total")).and_then(|s| s.parse::<u64>().ok()).map(|b| b >> 20);
         let integrated = ven == Vendor::Intel || ven == Vendor::Amd && vram.is_some_and(|m| m <= 2048);
-        let label = match ven { Vendor::Nvidia => "NVIDIA", Vendor::Amd => "AMD Radeon", _ => "Intel" };
-        out.push(Gpu { name: format!("{label} (układ {:04x})", hex(read(&d.join("device"))).unwrap_or(0)), vendor: ven, integrated,
-                       adapter: out.len() as i32, vram_mb: vram.filter(|_| !integrated), driver: None });
+        let label = match ven {
+            Vendor::Nvidia => "NVIDIA",
+            Vendor::Amd => "AMD Radeon",
+            _ => "Intel",
+        };
+        out.push(Gpu {
+            name: format!("{label} (układ {:04x})", hex(read(&d.join("device"))).unwrap_or(0)),
+            vendor: ven,
+            integrated,
+            adapter: out.len() as i32,
+            vram_mb: vram.filter(|_| !integrated),
+            driver: None,
+        });
     }
     out
 }
@@ -134,8 +150,9 @@ fn add_nvidia(gpus: &mut Vec<Gpu>) {
                 g.integrated = false;
                 g.driver = driver.clone();
             }
-            None => gpus.push(Gpu { name, vendor: Vendor::Nvidia, vram_mb: vram, adapter: gpus.len() as i32, integrated: false,
-                                    driver: driver.clone() }),
+            None => {
+                gpus.push(Gpu { name, vendor: Vendor::Nvidia, vram_mb: vram, adapter: gpus.len() as i32, integrated: false, driver: driver.clone() })
+            }
         }
     }
 }
@@ -144,8 +161,7 @@ fn vulkan() -> bool {
     if cfg!(windows) {
         std::env::var_os("SystemRoot").is_some_and(|r| Path::new(&r).join("System32/vulkan-1.dll").exists())
     } else {
-        ["/usr/lib/x86_64-linux-gnu", "/lib/x86_64-linux-gnu", "/usr/lib64", "/usr/lib"].iter()
-            .any(|d| Path::new(d).join("libvulkan.so.1").exists())
+        ["/usr/lib/x86_64-linux-gnu", "/lib/x86_64-linux-gnu", "/usr/lib64", "/usr/lib"].iter().any(|d| Path::new(d).join("libvulkan.so.1").exists())
     }
 }
 
@@ -165,8 +181,12 @@ impl Hardware {
             os: System::long_os_version().unwrap_or_else(|| std::env::consts::OS.into()),
             cpu: s.cpus().first().map(|c| c.brand().trim().to_string()).filter(|b| !b.is_empty()).unwrap_or_else(|| "nieznany procesor".into()),
             cores: s.physical_core_count().unwrap_or(threads).max(1),
-            threads, ram_mb: s.total_memory() >> 20, avx2, vulkan: vulkan(),
-            directx12: cfg!(windows) && !g.is_empty(), gpus: g,
+            threads,
+            ram_mb: s.total_memory() >> 20,
+            avx2,
+            vulkan: vulkan(),
+            directx12: cfg!(windows) && !g.is_empty(),
+            gpus: g,
         }
     }
 
@@ -177,8 +197,13 @@ impl Hardware {
 
     /// Changes when the hardware does; measurements are kept per fingerprint.
     pub fn fingerprint(&self) -> String {
-        format!("{}|{}|{}|{}", self.cpu, self.threads, self.ram_mb / 512,
-                self.gpus.iter().map(|g| format!("{}:{:?}", g.name, g.driver)).collect::<Vec<_>>().join(","))
+        format!(
+            "{}|{}|{}|{}",
+            self.cpu,
+            self.threads,
+            self.ram_mb / 512,
+            self.gpus.iter().map(|g| format!("{}:{:?}", g.name, g.driver)).collect::<Vec<_>>().join(",")
+        )
     }
 }
 
@@ -189,8 +214,11 @@ pub fn disk_free_mb(p: &Path) -> Option<u64> {
     }
     let p = p.canonicalize().ok()?;
     let clean = p.to_string_lossy().trim_start_matches(r"\\?\").to_string();
-    Disks::new_with_refreshed_list().iter().filter(|d| Path::new(&clean).starts_with(d.mount_point()))
-        .max_by_key(|d| d.mount_point().as_os_str().len()).map(|d| d.available_space() >> 20)
+    Disks::new_with_refreshed_list()
+        .iter()
+        .filter(|d| Path::new(&clean).starts_with(d.mount_point()))
+        .max_by_key(|d| d.mount_point().as_os_str().len())
+        .map(|d| d.available_space() >> 20)
 }
 
 /// Samples the load. One instance per application: processor use is measured between two calls.
@@ -217,9 +245,15 @@ impl Monitor {
             disk_free_mb: disk_free_mb(models),
             ..Default::default()
         };
-        l.cpu_temp = sysinfo::Components::new_with_refreshed_list().iter()
-            .filter(|c| { let n = c.label().to_lowercase(); n.contains("package") || n.contains("tctl") || n.contains("cpu") })
-            .filter_map(|c| c.temperature()).filter(|t| t.is_finite() && (1.0..130.0).contains(t)).reduce(f32::max);
+        l.cpu_temp = sysinfo::Components::new_with_refreshed_list()
+            .iter()
+            .filter(|c| {
+                let n = c.label().to_lowercase();
+                n.contains("package") || n.contains("tctl") || n.contains("cpu")
+            })
+            .filter_map(|c| c.temperature())
+            .filter(|t| t.is_finite() && (1.0..130.0).contains(t))
+            .reduce(f32::max);
         if let Some(d) = nvml().and_then(|n| n.device_by_index(0).ok()) {
             l.gpu_percent = d.utilization_rates().ok().map(|u| u.gpu);
             l.gpu_temp = d.temperature(nvml_wrapper::enum_wrappers::device::TemperatureSensor::Gpu).ok();

@@ -3,7 +3,10 @@
 //! Text is normalised first (lower case, no diacritics, digits and symbols mapped back to letters, repeated letters
 //! tolerated), then matched on word boundaries. The word lists live in `data/safety.json`.
 
-use crate::{regex, text::{fold, head, rx}};
+use crate::{
+    regex,
+    text::{fold, head, rx},
+};
 use fancy_regex::Regex;
 use serde::Deserialize;
 use std::{collections::BTreeSet, sync::OnceLock};
@@ -41,8 +44,7 @@ struct Filter {
 
 /// A word that tolerates repeated letters; spaces inside phrases match any run of spaces.
 fn rep(w: &str) -> String {
-    w.split(' ').map(|p| p.chars().map(|c| format!("{}+", fancy_regex::escape(&c.to_string()))).collect::<String>())
-        .collect::<Vec<_>>().join(" +")
+    w.split(' ').map(|p| p.chars().map(|c| format!("{}+", fancy_regex::escape(&c.to_string()))).collect::<String>()).collect::<Vec<_>>().join(" +")
 }
 
 fn filter() -> &'static Filter {
@@ -50,20 +52,24 @@ fn filter() -> &'static Filter {
     F.get_or_init(|| {
         let l: Lists = serde_json::from_str(include_str!("../data/safety.json")).expect("safety.json");
         let any = |v: &[String]| v.iter().map(|w| rep(w)).collect::<Vec<_>>().join("|");
-        let categories = l.categories.iter().map(|c| {
-            let mut p = vec![];
-            if !c.contains.is_empty() {
-                p.push(format!("(?:{})", any(&c.contains)));
-            }
-            if !c.prefix.is_empty() {
-                p.push(format!("(?<![a-z0-9])(?:{})[a-z]*", any(&c.prefix)));
-            }
-            if !c.exact.is_empty() {
-                p.push(format!("(?<![a-z0-9])(?:{})(?![a-z0-9])", any(&c.exact)));
-            }
-            p.extend(c.phrases.iter().map(|x| format!("(?<![a-z0-9])(?:{x})(?![a-z0-9])")));
-            (c.name.clone(), c.crisis, rx(&p.join("|")))
-        }).collect();
+        let categories = l
+            .categories
+            .iter()
+            .map(|c| {
+                let mut p = vec![];
+                if !c.contains.is_empty() {
+                    p.push(format!("(?:{})", any(&c.contains)));
+                }
+                if !c.prefix.is_empty() {
+                    p.push(format!("(?<![a-z0-9])(?:{})[a-z]*", any(&c.prefix)));
+                }
+                if !c.exact.is_empty() {
+                    p.push(format!("(?<![a-z0-9])(?:{})(?![a-z0-9])", any(&c.exact)));
+                }
+                p.extend(c.phrases.iter().map(|x| format!("(?<![a-z0-9])(?:{x})(?![a-z0-9])")));
+                (c.name.clone(), c.crisis, rx(&p.join("|")))
+            })
+            .collect();
         Filter { categories, allow: l.allow.iter().map(|p| rx(p)).collect() }
     })
 }
@@ -73,17 +79,26 @@ fn unleet(w: &str, zero: char) -> String {
     if !w.chars().any(|c| c.is_ascii_lowercase()) || !w.chars().any(|c| c.is_ascii_digit() || c == '@' || c == '$') {
         return w.to_string();
     }
-    w.chars().map(|c| match c {
-        '0' => zero, '1' => 'i', '3' => 'e', '4' => 'a', '5' => 's', '7' => 't', '@' => 'a', '$' => 's', c => c,
-    }).collect()
+    w.chars()
+        .map(|c| match c {
+            '0' => zero,
+            '1' => 'i',
+            '3' => 'e',
+            '4' => 'a',
+            '5' => 's',
+            '7' => 't',
+            '@' => 'a',
+            '$' => 's',
+            c => c,
+        })
+        .collect()
 }
 
 /// "k u r w a" and "k.u.r.w.a" -> "kurwa" (four or more single letters in a row).
 fn join_spaced(s: &str) -> String {
     let r = regex!(r"(?<![a-z0-9])(?:[a-z][ .\-_*,]+){3,}[a-z](?![a-z0-9])");
-    r.replace_all(s, |c: &fancy_regex::Captures| {
-        c.get(0).unwrap().as_str().chars().filter(|c| !" .-_*,".contains(*c)).collect::<String>()
-    }).into_owned()
+    r.replace_all(s, |c: &fancy_regex::Captures| c.get(0).unwrap().as_str().chars().filter(|c| !" .-_*,".contains(*c)).collect::<String>())
+        .into_owned()
 }
 
 /// Views of the text to match against: one per reading of digits and per letter that may hide behind a star.
@@ -99,8 +114,10 @@ fn normalise(text: &str) -> Vec<String> {
     for b in bases {
         for zero in ['o', 'u'] {
             let v = join_spaced(&b.split_whitespace().map(|t| unleet(t, zero)).collect::<Vec<_>>().join(" "));
-            let v = format!(" {} ", v.split(|c: char| !(c.is_ascii_lowercase() || c.is_ascii_digit()))
-                .filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" "));
+            let v = format!(
+                " {} ",
+                v.split(|c: char| !(c.is_ascii_lowercase() || c.is_ascii_digit())).filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" ")
+            );
             if !out.contains(&v) {
                 out.push(v);
             }
@@ -150,10 +167,13 @@ pub fn named_people(text: &str) -> BTreeSet<(String, String)> {
     const L: &str = "a-ząćęłńóśźż";
     static R: OnceLock<Regex> = OnceLock::new();
     let r = R.get_or_init(|| rx(&format!(r"\b([{U}][{L}]{{2,}})\s+([{U}][{L}]{{2,}}(?:-[{U}][{L}]+)?)")));
-    r.captures_iter(text).filter_map(|c| c.ok()).filter_map(|c| {
-        let (a, b) = (c.get(1)?.as_str(), c.get(2)?.as_str());
-        (first_name(a) || first_name(b)).then(|| (head(&a.to_lowercase(), 5).into(), head(&b.to_lowercase(), 5).into()))
-    }).collect()
+    r.captures_iter(text)
+        .filter_map(|c| c.ok())
+        .filter_map(|c| {
+            let (a, b) = (c.get(1)?.as_str(), c.get(2)?.as_str());
+            (first_name(a) || first_name(b)).then(|| (head(&a.to_lowercase(), 5).into(), head(&b.to_lowercase(), 5).into()))
+        })
+        .collect()
 }
 
 /// True when the text names a person who is not on the public list (patron, head teachers).
@@ -177,8 +197,14 @@ pub fn names_private_person(text: &str, allowed: &[String]) -> bool {
 }
 
 pub fn mask_emails(text: &str, official: &[String]) -> String {
-    regex!(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+").replace_all(text, |c: &fancy_regex::Captures| {
-        let m = c.get(0).unwrap().as_str();
-        if official.iter().any(|o| o.eq_ignore_ascii_case(m.trim_end_matches('.'))) { m.to_string() } else { EMAIL_MASK.into() }
-    }).into_owned()
+    regex!(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+        .replace_all(text, |c: &fancy_regex::Captures| {
+            let m = c.get(0).unwrap().as_str();
+            if official.iter().any(|o| o.eq_ignore_ascii_case(m.trim_end_matches('.'))) {
+                m.to_string()
+            } else {
+                EMAIL_MASK.into()
+            }
+        })
+        .into_owned()
 }

@@ -29,7 +29,12 @@ fn right_ready_answer() {
             hit += (ok && q.faq.is_some()) as u32;
             wrong += (got.is_some() && !ok) as u32;
             if !ok {
-                println!("{:<62} chce {:<18} ma {e} {s:.2}{}", q.q, q.faq.clone().unwrap_or("-".into()), if got.is_some() { "  <-- ZLE" } else { "" });
+                println!(
+                    "{:<62} chce {:<18} ma {e} {s:.2}{}",
+                    q.q,
+                    q.faq.clone().unwrap_or("-".into()),
+                    if got.is_some() { "  <-- ZLE" } else { "" }
+                );
             }
         }
         println!("trafione {hit}/{want}, bledne {wrong}\n");

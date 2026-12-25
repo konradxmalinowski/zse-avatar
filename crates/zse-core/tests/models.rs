@@ -1,7 +1,15 @@
 //! Installing models from a server that breaks off, lies about content and knows or does not know ranges.
 
 use sha2::{Digest, Sha256};
-use std::{io::{BufRead, BufReader, Write}, net::TcpListener, path::Path, sync::{atomic::{AtomicBool, AtomicUsize, Ordering}, Arc}};
+use std::{
+    io::{BufRead, BufReader, Write},
+    net::TcpListener,
+    path::Path,
+    sync::{
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+        Arc,
+    },
+};
 use zse_core::catalog::Catalog;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -21,40 +29,42 @@ fn serve(data: Vec<u8>, fault: Fault) -> (String, Arc<AtomicUsize>) {
     let url = format!("http://{}/f", l.local_addr().unwrap());
     let hits = Arc::new(AtomicUsize::new(0));
     let h = hits.clone();
-    std::thread::spawn(move || for s in l.incoming() {
-        let mut s = s.unwrap();
-        let n = h.fetch_add(1, Ordering::SeqCst);
-        let mut from = 0usize;
-        for line in BufReader::new(s.try_clone().unwrap()).lines() {
-            let line = line.unwrap();
-            if let Some(r) = line.to_lowercase().strip_prefix("range: bytes=") {
-                from = r.trim_end_matches('-').parse().unwrap();
+    std::thread::spawn(move || {
+        for s in l.incoming() {
+            let mut s = s.unwrap();
+            let n = h.fetch_add(1, Ordering::SeqCst);
+            let mut from = 0usize;
+            for line in BufReader::new(s.try_clone().unwrap()).lines() {
+                let line = line.unwrap();
+                if let Some(r) = line.to_lowercase().strip_prefix("range: bytes=") {
+                    from = r.trim_end_matches('-').parse().unwrap();
+                }
+                if line.is_empty() {
+                    break;
+                }
             }
-            if line.is_empty() {
-                break;
+            if fault == Fault::Missing {
+                let _ = s.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                continue;
             }
+            if fault == Fault::NoRange {
+                from = 0;
+            }
+            if from >= data.len() {
+                let _ = s.write_all(b"HTTP/1.1 416 X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                continue;
+            }
+            let mut body = data[from..].to_vec();
+            let status = if from > 0 { format!("206 P\r\nContent-Range: bytes {from}-{}/{}", data.len() - 1, data.len()) } else { "200 OK".into() };
+            let head = format!("HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
+            if fault == Fault::Cut {
+                body.truncate(100_000);
+            }
+            if fault == Fault::CorruptOnce && n == 0 {
+                body[7] ^= 1;
+            }
+            let _ = s.write_all(head.as_bytes()).and_then(|_| s.write_all(&body));
         }
-        if fault == Fault::Missing {
-            let _ = s.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-            continue;
-        }
-        if fault == Fault::NoRange {
-            from = 0;
-        }
-        if from >= data.len() {
-            let _ = s.write_all(b"HTTP/1.1 416 X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-            continue;
-        }
-        let mut body = data[from..].to_vec();
-        let status = if from > 0 { format!("206 P\r\nContent-Range: bytes {from}-{}/{}", data.len() - 1, data.len()) } else { "200 OK".into() };
-        let head = format!("HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
-        if fault == Fault::Cut {
-            body.truncate(100_000);
-        }
-        if fault == Fault::CorruptOnce && n == 0 {
-            body[7] ^= 1;
-        }
-        let _ = s.write_all(head.as_bytes()).and_then(|_| s.write_all(&body));
     });
     (url, hits)
 }
@@ -80,7 +90,7 @@ fn catalog(dir: &Path, urls: &[&str], sha: &str, size: usize, extra: serde_json:
     Catalog::load(&p, &dir.join("models")).unwrap()
 }
 
-const GO: AtomicBool = AtomicBool::new(false);
+static GO: AtomicBool = AtomicBool::new(false);
 
 #[test]
 fn download_continues_after_every_cut() {
@@ -161,7 +171,13 @@ fn archives_are_unpacked_selectively_and_cannot_escape() {
     let d = tempfile::tempdir().unwrap();
     let a = tar_gz(&[("pkg/a.txt", b"A"), ("pkg/sub/b.txt", b"B"), ("pkg/junk.wav", b"J")]);
     let (u, _) = serve(a.clone(), Fault::None);
-    let c = catalog(d.path(), &[&u], &sha(&a), a.len(), serde_json::json!({"path": null, "unpack": "tar.gz", "strip": 1, "keep": ["a.txt", "sub/b.txt"]}));
+    let c = catalog(
+        d.path(),
+        &[&u],
+        &sha(&a),
+        a.len(),
+        serde_json::json!({"path": null, "unpack": "tar.gz", "strip": 1, "keep": ["a.txt", "sub/b.txt"]}),
+    );
     c.install("m", &GO, &mut |_| {}).unwrap();
     assert!(c.path("m").join("a.txt").exists() && c.path("m").join("sub/b.txt").exists() && !c.path("m").join("junk.wav").exists());
     c.remove("m").unwrap();

@@ -3,10 +3,19 @@
 //! The base ships with the application and is replaced by updates. Whatever the user adds lives in the data folder:
 //! `faq.md` (entries with the same key override the shipped ones) and `docs/` (PDF, DOCX, ODT, TXT, MD).
 
-use crate::{regex, search::{similarity, stems, Idf, Passages}, text::{fold, has, sub}};
+use crate::{
+    regex,
+    search::{similarity, stems, Idf, Passages},
+    text::{fold, has, sub},
+};
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
-use std::{collections::{HashMap, HashSet}, fs, io::Read, path::{Path, PathBuf}};
+use std::{
+    collections::{HashMap, HashSet},
+    fs,
+    io::Read,
+    path::{Path, PathBuf},
+};
 
 /// A question gets the ready FAQ answer when it is this similar to one entry and clearly less similar to every other.
 /// Measured on 106 questions (tests/faq.rs): no wrong ready answers; what misses goes to the model with the right passage.
@@ -244,12 +253,18 @@ impl Knowledge {
             }
         }
         for e in &faq {
-            chunks.push(Chunk { text: format!("{}\n{}", e.questions.join(" "), e.answer), title: e.questions[0].clone(),
-                                url: "FAQ".into(), date: String::new(), pinned: true, archive: None });
+            chunks.push(Chunk {
+                text: format!("{}\n{}", e.questions.join(" "), e.answer),
+                title: e.questions[0].clone(),
+                url: "FAQ".into(),
+                date: String::new(),
+                pinned: true,
+                archive: None,
+            });
         }
         let mut docs = vec![];
-        let mut files: Vec<PathBuf> = fs::read_dir(own.join("docs")).map(|d| d.filter_map(|e| e.ok()).map(|e| e.path())
-            .filter(|p| p.is_file()).collect()).unwrap_or_default();
+        let mut files: Vec<PathBuf> =
+            fs::read_dir(own.join("docs")).map(|d| d.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.is_file()).collect()).unwrap_or_default();
         files.sort();
         for f in files {
             let name = f.file_name().unwrap_or_default().to_string_lossy().to_string();
@@ -260,7 +275,13 @@ impl Knowledge {
                     let title = f.file_stem().unwrap_or_default().to_string_lossy().replace(['_', '-'], " ");
                     let before = chunks.len();
                     chunks.extend(all.into_iter().filter(|c| !personal(c)).map(|text| Chunk {
-                        text, title: title.clone(), url: format!("dokument: {name}"), date: String::new(), pinned: true, archive: None }));
+                        text,
+                        title: title.clone(),
+                        url: format!("dokument: {name}"),
+                        date: String::new(),
+                        pinned: true,
+                        archive: None,
+                    }));
                     docs.push(DocInfo { name, bytes, chunks: chunks.len() - before, error: None });
                 }
                 Err(e) => docs.push(DocInfo { name, bytes, chunks: 0, error: Some(format!("{e:#}")) }),
@@ -268,13 +289,17 @@ impl Knowledge {
         }
         mark_archive(&mut chunks);
         let index = Passages::new(chunks.iter().map(|c| (c.title.as_str(), c.text.as_str())));
-        let faq_stems: Vec<(usize, Vec<String>)> = faq.iter().enumerate()
-            .flat_map(|(i, e)| e.questions.iter().map(move |q| (i, stems(q)))).collect();
+        let faq_stems: Vec<(usize, Vec<String>)> = faq.iter().enumerate().flat_map(|(i, e)| e.questions.iter().map(move |q| (i, stems(q)))).collect();
         // Rarity is judged among topics, not among the many ways to ask about one topic.
         let topics: Vec<Vec<String>> = faq.iter().map(|e| e.questions.iter().flat_map(|q| stems(q)).collect()).collect();
         let faq_idf = Idf::new(topics.iter().map(|v| v.as_slice()));
-        let status = KbStatus { faq: faq.len(), faq_own: faq.iter().filter(|e| e.own).count(), chunks: chunks.len(), docs,
-                                built_ms: t.elapsed().as_millis() as u64 };
+        let status = KbStatus {
+            faq: faq.len(),
+            faq_own: faq.iter().filter(|e| e.own).count(),
+            chunks: chunks.len(),
+            docs,
+            built_ms: t.elapsed().as_millis() as u64,
+        };
         Ok(Self { faq, faq_stems, faq_idf, chunks, index, status })
     }
 
@@ -307,11 +332,16 @@ impl Knowledge {
                 *s = s.max(o - 0.02);
             }
         }
-        let mut hits: Vec<(f32, usize)> = score.into_iter().enumerate().map(|(i, s)| {
-            let c = &self.chunks[i];
-            let blank_form = c.text.matches('…').count() + c.text.matches(".....").count() * 5 > 20;
-            (s + if c.pinned { 0.06 } else { 0.0 } - if c.archive.is_some() { 0.05 } else { 0.0 } - if blank_form { 1.0 } else { 0.0 }, i)
-        }).filter(|x| x.0 >= PASSAGE_MIN).collect();
+        let mut hits: Vec<(f32, usize)> = score
+            .into_iter()
+            .enumerate()
+            .map(|(i, s)| {
+                let c = &self.chunks[i];
+                let blank_form = c.text.matches('…').count() + c.text.matches(".....").count() * 5 > 20;
+                (s + if c.pinned { 0.06 } else { 0.0 } - if c.archive.is_some() { 0.05 } else { 0.0 } - if blank_form { 1.0 } else { 0.0 }, i)
+            })
+            .filter(|x| x.0 >= PASSAGE_MIN)
+            .collect();
         hits.sort_by(|a, b| b.0.total_cmp(&a.0));
         let mut per: HashMap<&str, usize> = HashMap::new();
         hits.retain(|(_, i)| {

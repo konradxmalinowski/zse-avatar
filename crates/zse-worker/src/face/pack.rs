@@ -59,18 +59,26 @@ fn script(m: &Motion) -> Vec<(Mood, Vec<Look>)> {
         (Mood::Talk, &m.talk[0], 230, 41),
         (Mood::Talk, &m.talk[1], 170, 53),
     ];
-    plan.into_iter().map(|(mood, path, n, seed)| {
-        let mut life = Life::new(seed);
-        // Let smile, gaze and brows settle before the first frame.
-        for _ in 0..40 {
-            life.step(0.04, mood, 0.0, &mut Look::default());
-        }
-        (mood, path.iter().take(n).map(|p| {
-            let mut l = Look { pitch: p[0], yaw: p[1], roll: p[2], ..Default::default() };
-            life.step(0.04, mood, 0.0, &mut l);
-            l
-        }).collect())
-    }).collect()
+    plan.into_iter()
+        .map(|(mood, path, n, seed)| {
+            let mut life = Life::new(seed);
+            // Let smile, gaze and brows settle before the first frame.
+            for _ in 0..40 {
+                life.step(0.04, mood, 0.0, &mut Look::default());
+            }
+            (
+                mood,
+                path.iter()
+                    .take(n)
+                    .map(|p| {
+                        let mut l = Look { pitch: p[0], yaw: p[1], roll: p[2], ..Default::default() };
+                        life.step(0.04, mood, 0.0, &mut l);
+                        l
+                    })
+                    .collect(),
+            )
+        })
+        .collect()
 }
 
 enum Job {
@@ -159,8 +167,13 @@ pub fn build(a: &Args) -> Result<()> {
         data.extend(b);
         Ok(r)
     };
-    let mut idx = Index { character: ch.name.clone(), mouth: ch.mouth, open: OPEN.to_vec(), wide: WIDE.to_vec(),
-                          clips: clips.iter().map(|(m, _)| Clip { mood: *m, frames: vec![], keys: vec![] }).collect() };
+    let mut idx = Index {
+        character: ch.name.clone(),
+        mouth: ch.mouth,
+        open: OPEN.to_vec(),
+        wide: WIDE.to_vec(),
+        clips: clips.iter().map(|(m, _)| Clip { mood: *m, frames: vec![], keys: vec![] }).collect(),
+    };
     for (j, (c, f, job)) in jobs.iter().enumerate() {
         match job {
             Job::Frame => {

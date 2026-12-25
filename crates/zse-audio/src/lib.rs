@@ -4,10 +4,20 @@
 mod resample;
 
 use anyhow::{anyhow, Context, Result};
-use cpal::{traits::{DeviceTrait, HostTrait, StreamTrait}, FromSample, Sample, SampleFormat, SizedSample};
+use cpal::{
+    traits::{DeviceTrait, HostTrait, StreamTrait},
+    FromSample, Sample, SampleFormat, SizedSample,
+};
 pub use resample::Resampler;
 use serde::Serialize;
-use std::{collections::VecDeque, sync::{atomic::{AtomicBool, AtomicU32, Ordering}, mpsc, Arc, Mutex}, time::{Duration, Instant}};
+use std::{
+    collections::VecDeque,
+    sync::{
+        atomic::{AtomicBool, AtomicU32, Ordering},
+        mpsc, Arc, Mutex,
+    },
+    time::{Duration, Instant},
+};
 use zse_core::{engine::Speaker, hearing::RATE, logs};
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -26,8 +36,10 @@ pub fn devices() -> Devices {
         v
     };
     Devices {
-        inputs: names(h.input_devices().map(|d| d.collect())), outputs: names(h.output_devices().map(|d| d.collect())),
-        default_input: h.default_input_device().and_then(|d| d.name().ok()), default_output: h.default_output_device().and_then(|d| d.name().ok()),
+        inputs: names(h.input_devices().map(|d| d.collect())),
+        outputs: names(h.output_devices().map(|d| d.collect())),
+        default_input: h.default_input_device().and_then(|d| d.name().ok()),
+        default_output: h.default_output_device().and_then(|d| d.name().ok()),
     }
 }
 
@@ -35,13 +47,21 @@ pub fn devices() -> Devices {
 fn pick(input: bool, name: Option<&str>) -> Result<cpal::Device> {
     let h = cpal::default_host();
     if let Some(n) = name {
-        let found = if input { h.input_devices()?.find(|d| d.name().is_ok_and(|x| x == n)) } else { h.output_devices()?.find(|d| d.name().is_ok_and(|x| x == n)) };
+        let found = if input {
+            h.input_devices()?.find(|d| d.name().is_ok_and(|x| x == n))
+        } else {
+            h.output_devices()?.find(|d| d.name().is_ok_and(|x| x == n))
+        };
         match found {
             Some(d) => return Ok(d),
             None => logs::warn("audio", format!("urządzenie „{n}” nie jest podłączone, używam domyślnego")),
         }
     }
-    if input { h.default_input_device().context("Nie znaleziono mikrofonu.") } else { h.default_output_device().context("Nie znaleziono głośników.") }
+    if input {
+        h.default_input_device().context("Nie znaleziono mikrofonu.")
+    } else {
+        h.default_output_device().context("Nie znaleziono głośników.")
+    }
 }
 
 struct Item {
@@ -109,15 +129,24 @@ fn open_out(s: &Arc<OutShared>, name: Option<&str>) -> Result<cpal::Stream> {
     fn go<T: SizedSample + FromSample<f32>>(d: &cpal::Device, c: &cpal::StreamConfig, s: Arc<OutShared>) -> Result<cpal::Stream> {
         let ch = c.channels as usize;
         let e = s.clone();
-        Ok(d.build_output_stream(c, move |out: &mut [T], info: &cpal::OutputCallbackInfo| {
-            let t = info.timestamp();
-            let delay = t.playback.duration_since(&t.callback).unwrap_or_default().min(Duration::from_millis(400));
-            let mut it = out.chunks_mut(ch);
-            render(&s, it.len(), delay, |v| if let Some(f) = it.next() { f.fill(T::from_sample(v)) });
-        }, move |err| {
-            logs::warn("audio", format!("głośniki: {err}"));
-            e.broken.store(true, Ordering::SeqCst);
-        }, None)?)
+        Ok(d.build_output_stream(
+            c,
+            move |out: &mut [T], info: &cpal::OutputCallbackInfo| {
+                let t = info.timestamp();
+                let delay = t.playback.duration_since(&t.callback).unwrap_or_default().min(Duration::from_millis(400));
+                let mut it = out.chunks_mut(ch);
+                render(&s, it.len(), delay, |v| {
+                    if let Some(f) = it.next() {
+                        f.fill(T::from_sample(v))
+                    }
+                });
+            },
+            move |err| {
+                logs::warn("audio", format!("głośniki: {err}"));
+                e.broken.store(true, Ordering::SeqCst);
+            },
+            None,
+        )?)
     }
     let cfg = c.config();
     let st = match c.sample_format() {
@@ -127,7 +156,8 @@ fn open_out(s: &Arc<OutShared>, name: Option<&str>) -> Result<cpal::Stream> {
         SampleFormat::U16 => go::<u16>(&d, &cfg, s.clone()),
         SampleFormat::U8 => go::<u8>(&d, &cfg, s.clone()),
         f => Err(anyhow!("nieobsługiwany format dźwięku {f}")),
-    }.context("Nie można otworzyć głośników")?;
+    }
+    .context("Nie można otworzyć głośników")?;
     st.play()?;
     s.broken.store(false, Ordering::SeqCst);
     logs::info("audio", format!("głośniki: {} {} Hz", d.name().unwrap_or_default(), c.sample_rate().0));
@@ -135,8 +165,14 @@ fn open_out(s: &Arc<OutShared>, name: Option<&str>) -> Result<cpal::Stream> {
 }
 
 /// Keep a stream open: on request with another device, and again after a failure.
-fn keep(what: &'static str, rx: mpsc::Receiver<Option<String>>, mut name: Option<String>, error: Arc<Mutex<Option<String>>>,
-        broken: impl Fn() -> bool, mut open: impl FnMut(Option<&str>) -> Result<cpal::Stream>) {
+fn keep(
+    what: &'static str,
+    rx: mpsc::Receiver<Option<String>>,
+    mut name: Option<String>,
+    error: Arc<Mutex<Option<String>>>,
+    broken: impl Fn() -> bool,
+    mut open: impl FnMut(Option<&str>) -> Result<cpal::Stream>,
+) {
     let mut stream = None;
     let mut told = false;
     loop {
@@ -172,12 +208,18 @@ fn keep(what: &'static str, rx: mpsc::Receiver<Option<String>>, mut name: Option
 
 impl Output {
     pub fn new(name: Option<String>, volume: f32) -> Self {
-        let s = Arc::new(OutShared { q: Mutex::new(Queue { gain: volume, ..Default::default() }), rate: AtomicU32::new(0), volume: Mutex::new(volume),
-                                     broken: AtomicBool::new(false) });
+        let s = Arc::new(OutShared {
+            q: Mutex::new(Queue { gain: volume, ..Default::default() }),
+            rate: AtomicU32::new(0),
+            volume: Mutex::new(volume),
+            broken: AtomicBool::new(false),
+        });
         let (ctl, rx) = mpsc::channel();
         let error = Arc::new(Mutex::new(None));
         let (a, b, e) = (s.clone(), s.clone(), error.clone());
-        std::thread::Builder::new().name("audio-out".into()).spawn(move || keep("głośniki", rx, name, e, move || b.broken.load(Ordering::SeqCst), |n| open_out(&a, n)))
+        std::thread::Builder::new()
+            .name("audio-out".into())
+            .spawn(move || keep("głośniki", rx, name, e, move || b.broken.load(Ordering::SeqCst), |n| open_out(&a, n)))
             .expect("thread");
         Self { s, ctl, error }
     }
@@ -191,7 +233,10 @@ impl Output {
 
 impl Speaker for Output {
     fn enqueue(&self, utt: u64, pcm: Vec<f32>, rate: u32) {
-        let to = match self.s.rate.load(Ordering::SeqCst) { 0 => 48000, r => r };
+        let to = match self.s.rate.load(Ordering::SeqCst) {
+            0 => 48000,
+            r => r,
+        };
         let mut r = Resampler::new(rate, to);
         let mut out = r.push(&pcm);
         out.extend(r.finish());
@@ -229,16 +274,24 @@ pub struct Input {
 fn open_in(name: Option<&str>, sink: &OnPcm, broken: &Arc<AtomicBool>) -> Result<cpal::Stream> {
     let d = pick(true, name)?;
     let c = d.default_input_config().context("Nie można odczytać ustawień mikrofonu")?;
-    fn go<T: SizedSample>(d: &cpal::Device, c: &cpal::StreamConfig, sink: OnPcm, broken: Arc<AtomicBool>) -> Result<cpal::Stream> where f32: FromSample<T> {
+    fn go<T: SizedSample>(d: &cpal::Device, c: &cpal::StreamConfig, sink: OnPcm, broken: Arc<AtomicBool>) -> Result<cpal::Stream>
+    where
+        f32: FromSample<T>,
+    {
         let ch = c.channels as usize;
         let mut r = Resampler::new(c.sample_rate.0, RATE as u32);
-        Ok(d.build_input_stream(c, move |x: &[T], _: &_| {
-            let mono: Vec<f32> = x.chunks(ch).map(|f| f.iter().map(|s| f32::from_sample(*s)).sum::<f32>() / ch as f32).collect();
-            sink(&r.push(&mono));
-        }, move |err| {
-            logs::warn("audio", format!("mikrofon: {err}"));
-            broken.store(true, Ordering::SeqCst);
-        }, None)?)
+        Ok(d.build_input_stream(
+            c,
+            move |x: &[T], _: &_| {
+                let mono: Vec<f32> = x.chunks(ch).map(|f| f.iter().map(|s| f32::from_sample(*s)).sum::<f32>() / ch as f32).collect();
+                sink(&r.push(&mono));
+            },
+            move |err| {
+                logs::warn("audio", format!("mikrofon: {err}"));
+                broken.store(true, Ordering::SeqCst);
+            },
+            None,
+        )?)
     }
     let cfg = c.config();
     let (s, b) = (sink.clone(), broken.clone());
@@ -249,7 +302,8 @@ fn open_in(name: Option<&str>, sink: &OnPcm, broken: &Arc<AtomicBool>) -> Result
         SampleFormat::U16 => go::<u16>(&d, &cfg, s, b),
         SampleFormat::U8 => go::<u8>(&d, &cfg, s, b),
         f => Err(anyhow!("nieobsługiwany format dźwięku {f}")),
-    }.context("Nie można otworzyć mikrofonu. Sprawdź, czy system pozwala programom z niego korzystać")?;
+    }
+    .context("Nie można otworzyć mikrofonu. Sprawdź, czy system pozwala programom z niego korzystać")?;
     st.play()?;
     broken.store(false, Ordering::SeqCst);
     logs::info("audio", format!("mikrofon: {} {} Hz", d.name().unwrap_or_default(), c.sample_rate().0));
@@ -262,7 +316,9 @@ impl Input {
         let error = Arc::new(Mutex::new(None));
         let (e, sink, broken): (_, OnPcm, _) = (error.clone(), Arc::new(sink), Arc::new(AtomicBool::new(false)));
         let b = broken.clone();
-        std::thread::Builder::new().name("audio-in".into()).spawn(move || keep("mikrofon", rx, name, e, move || b.load(Ordering::SeqCst), |n| open_in(n, &sink, &broken)))
+        std::thread::Builder::new()
+            .name("audio-in".into())
+            .spawn(move || keep("mikrofon", rx, name, e, move || b.load(Ordering::SeqCst), |n| open_in(n, &sink, &broken)))
             .expect("thread");
         Self { ctl, error }
     }

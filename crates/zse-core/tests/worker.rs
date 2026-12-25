@@ -1,14 +1,22 @@
 //! The supervisor against the real worker program: crash, restart, giving up, and no orphans.
 //! Needs `ZSE_WORKER`, `ZSE_ORT_LIB` and `ZSE_MODELS` (folder with `voice-mc-speech`); skipped without them.
 
-use std::{path::PathBuf, time::{Duration, Instant}};
+use std::{
+    path::PathBuf,
+    time::{Duration, Instant},
+};
 use zse_core::proc::{Limits, Spec, State, Worker};
 use zse_ipc::{Event, Request};
 
 fn spec(model: &str) -> Option<Spec> {
     let (w, m) = (std::env::var_os("ZSE_WORKER")?, PathBuf::from(std::env::var_os("ZSE_MODELS")?));
-    Some(Spec { name: "tts".into(), program: w.into(), args: vec!["tts".into(), "--model".into(), m.join(model).to_string_lossy().into()], envs: vec![],
-                limits: Limits { cpu_percent: 100, ..Default::default() } })
+    Some(Spec {
+        name: "tts".into(),
+        program: w.into(),
+        args: vec!["tts".into(), "--model".into(), m.join(model).to_string_lossy().into()],
+        envs: vec![],
+        limits: Limits { cpu_percent: 100, ..Default::default() },
+    })
 }
 
 fn until(what: &str, s: u64, f: impl Fn() -> bool) {

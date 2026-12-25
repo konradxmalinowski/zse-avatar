@@ -4,12 +4,30 @@
 //! Every question gets a number. Whatever belongs to an older number (a sentence still being written, sound still
 //! being made) is thrown away, so two answers never overlap.
 
-use crate::{catalog::Catalog, config::{Dirs, FaceMode, LowMemory, Settings, TalkMode}, dialog::{Dialog, Llm_, Source, GREETING, INVITATIONS},
-            hearing::{self, Heard, Segmenter, BLOCK, RATE}, hw::{Hardware, Load, Monitor}, kb::Knowledge, llm::LlamaServer, logs,
-            plan::{self, Measured, Plan}, polish::{for_speech, sentences}, proc::{self, Limits, Spec, State, Status, Worker}, stats::Stats};
+use crate::{
+    catalog::Catalog,
+    config::{Dirs, FaceMode, LowMemory, Settings, TalkMode},
+    dialog::{Dialog, Llm_, Source, GREETING, INVITATIONS},
+    hearing::{self, Heard, Segmenter, BLOCK, RATE},
+    hw::{Hardware, Load, Monitor},
+    kb::Knowledge,
+    llm::LlamaServer,
+    logs,
+    plan::{self, Measured, Plan},
+    polish::{for_speech, sentences},
+    proc::{self, Limits, Spec, State, Status, Worker},
+    stats::Stats,
+};
 use anyhow::{bail, Context, Result};
 use serde::Serialize;
-use std::{path::PathBuf, sync::{atomic::{AtomicBool, AtomicU64, Ordering}, mpsc, Arc, Mutex, RwLock}, time::{Duration, Instant}};
+use std::{
+    path::PathBuf,
+    sync::{
+        atomic::{AtomicBool, AtomicU64, Ordering},
+        mpsc, Arc, Mutex, RwLock,
+    },
+    time::{Duration, Instant},
+};
 use zse_ipc::{f32_to_bytes, Event, Mood, Request};
 
 /// Where speech goes. Implemented by the sound card and, in tests, by a clock.
@@ -47,19 +65,37 @@ pub struct Latency {
 #[derive(Clone, Debug, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum UiEvent {
-    Phase { phase: Phase },
+    Phase {
+        phase: Phase,
+    },
     /// The visitor's words.
-    User { id: u64, text: String },
+    User {
+        id: u64,
+        text: String,
+    },
     /// One more sentence of answer `id`.
-    Say { id: u64, text: String },
+    Say {
+        id: u64,
+        text: String,
+    },
     /// Answer `id` is complete.
-    Answer { id: u64, text: String, source: Source, passages: Vec<String> },
+    Answer {
+        id: u64,
+        text: String,
+        source: Source,
+        passages: Vec<String>,
+    },
     Interrupted,
     NotHeard,
     /// The conversation on the screen can be cleared.
     Reset,
-    Notice { level: &'static str, text: String },
-    Latency { latency: Latency },
+    Notice {
+        level: &'static str,
+        text: String,
+    },
+    Latency {
+        latency: Latency,
+    },
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -149,20 +185,55 @@ impl Engine {
         let hw = Hardware::detect();
         let catalog = Catalog::load(&dirs.resources.join("catalog.json"), &dirs.models)?;
         catalog.clean();
-        let measured: Measured = std::fs::read(dirs.data.join("measured.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        let measured: Measured =
+            std::fs::read(dirs.data.join("measured.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         let kb = Arc::new(Knowledge::load(&dirs.resources.join("knowledge"), &dirs.knowledge())?);
-        logs::info("app", format!("{} | {} ({} rdzeni) | {} MB RAM | {}", hw.os, hw.cpu, hw.cores, hw.ram_mb,
-                                  hw.gpus.iter().map(|g| format!("{} {:?} MB", g.name, g.vram_mb)).collect::<Vec<_>>().join(", ")));
+        logs::info(
+            "app",
+            format!(
+                "{} | {} ({} rdzeni) | {} MB RAM | {}",
+                hw.os,
+                hw.cpu,
+                hw.cores,
+                hw.ram_mb,
+                hw.gpus.iter().map(|g| format!("{} {:?} MB", g.name, g.vram_mb)).collect::<Vec<_>>().join(", ")
+            ),
+        );
         let p = plan::make(&hw, &settings, &measured);
         let e = Arc::new(Self {
-            stats: Stats::new(&dirs.data), worker_exe: worker_exe(), dialog: Dialog::new(kb, "Konrad"), plan: RwLock::new(p),
-            settings: RwLock::new(settings), measured: Mutex::new(measured), llm: LlamaServer::default(), catalog, hw, dirs,
-            procs: RwLock::new(Procs { asr: None, vad: None, tts: None, face: None }), speaker, emit, frames, turn: AtomicU64::new(0),
-            utt: AtomicU64::new(0), phase: Mutex::new(Phase::Loading), running: AtomicBool::new(false), thinking: AtomicU64::new(0),
-            transcribing: AtomicBool::new(false), hearing: AtomicBool::new(false), voicing: AtomicU64::new(0), recent: Mutex::default(),
-            latency: Mutex::default(), asked_at: Mutex::new(None), last_active: Mutex::new(Instant::now()), fresh: AtomicBool::new(true),
-            mic_tx: Mutex::new(None), face_info: Mutex::new(None), level: Mutex::new(0.0), last_load: Mutex::default(),
-            memory_strikes: Mutex::new(0), llm_paused: AtomicBool::new(false),
+            stats: Stats::new(&dirs.data),
+            worker_exe: worker_exe(),
+            dialog: Dialog::new(kb, "Konrad"),
+            plan: RwLock::new(p),
+            settings: RwLock::new(settings),
+            measured: Mutex::new(measured),
+            llm: LlamaServer::default(),
+            catalog,
+            hw,
+            dirs,
+            procs: RwLock::new(Procs { asr: None, vad: None, tts: None, face: None }),
+            speaker,
+            emit,
+            frames,
+            turn: AtomicU64::new(0),
+            utt: AtomicU64::new(0),
+            phase: Mutex::new(Phase::Loading),
+            running: AtomicBool::new(false),
+            thinking: AtomicU64::new(0),
+            transcribing: AtomicBool::new(false),
+            hearing: AtomicBool::new(false),
+            voicing: AtomicU64::new(0),
+            recent: Mutex::default(),
+            latency: Mutex::default(),
+            asked_at: Mutex::new(None),
+            last_active: Mutex::new(Instant::now()),
+            fresh: AtomicBool::new(true),
+            mic_tx: Mutex::new(None),
+            face_info: Mutex::new(None),
+            level: Mutex::new(0.0),
+            last_load: Mutex::default(),
+            memory_strikes: Mutex::new(0),
+            llm_paused: AtomicBool::new(false),
         });
         Ok(e)
     }
@@ -196,7 +267,11 @@ impl Engine {
     }
 
     fn shown(&self, t: &str) -> String {
-        if self.settings.read().unwrap().log_text { format!("{t:?}") } else { format!("<{} zn.>", t.chars().count()) }
+        if self.settings.read().unwrap().log_text {
+            format!("{t:?}")
+        } else {
+            format!("<{} zn.>", t.chars().count())
+        }
     }
 
     /// Items that must be installed before a conversation is possible with the current plan.
@@ -235,9 +310,14 @@ impl Engine {
         let mut a = vec![("character", ch.to_string_lossy().to_string()), ("fps", p.fps.to_string())];
         let live = p.face_live && self.catalog.installed("face-live");
         if live {
-            a.extend([("mode", "live".into()), ("device", "directml".into()), ("gpu", p.face_adapter.to_string()), ("threads", "2".into()),
-                      ("model", self.catalog.path("face-live").to_string_lossy().into()),
-                      ("motion", self.dirs.resources.join("motion.json").to_string_lossy().into())]);
+            a.extend([
+                ("mode", "live".into()),
+                ("device", "directml".into()),
+                ("gpu", p.face_adapter.to_string()),
+                ("threads", "2".into()),
+                ("model", self.catalog.path("face-live").to_string_lossy().into()),
+                ("motion", self.dirs.resources.join("motion.json").to_string_lossy().into()),
+            ]);
         } else {
             a.push(("pack", ch.join("motion.zsepack").to_string_lossy().into()));
         }
@@ -250,7 +330,12 @@ impl Engine {
                 Event::FaceStats { fps, ms, mode } => {
                     if live {
                         // Three slow seconds in a row: this card cannot draw the face in time.
-                        let n = if fps < 20.0 { slow.fetch_add(1, Ordering::SeqCst) + 1 } else { slow.store(0, Ordering::SeqCst); 0 };
+                        let n = if fps < 20.0 {
+                            slow.fetch_add(1, Ordering::SeqCst) + 1
+                        } else {
+                            slow.store(0, Ordering::SeqCst);
+                            0
+                        };
                         if n == 4 {
                             let m = me.clone();
                             std::thread::spawn(move || m.live_face_failed(fps));
@@ -320,7 +405,8 @@ impl Engine {
         if !self.worker_exe.exists() {
             bail!("Brak pliku {}. Zainstaluj program ponownie.", self.worker_exe.display());
         }
-        let need: Vec<String> = self.missing().into_iter().filter(|m| m.starts_with("asr") || m.starts_with("vad") || m.starts_with("voice")).collect();
+        let need: Vec<String> =
+            self.missing().into_iter().filter(|m| m.starts_with("asr") || m.starts_with("vad") || m.starts_with("voice")).collect();
         if !need.is_empty() {
             bail!("Brakuje modeli: {}. Pobierz je w widoku Modele.", need.join(", "));
         }
@@ -329,7 +415,11 @@ impl Engine {
         *self.last_active.lock().unwrap() = Instant::now();
         self.start_face();
         let path = |id: &str| self.catalog.path(id).to_string_lossy().to_string();
-        let asr = self.worker("asr", &[("model", path("asr-parakeet")), ("threads", p.asr_threads.to_string()), ("lean", (p.asr_lean as u8).to_string())], |_, _| {});
+        let asr = self.worker(
+            "asr",
+            &[("model", path("asr-parakeet")), ("threads", p.asr_threads.to_string()), ("lean", (p.asr_lean as u8).to_string())],
+            |_, _| {},
+        );
         let vad = self.worker("vad", &[("model", path("vad-silero"))], |_, _| {});
         let tts = self.worker("tts", &[("model", path(&s.voice)), ("threads", p.asr_threads.min(4).to_string())], |_, _| {});
         {
@@ -370,8 +460,11 @@ impl Engine {
     pub fn ensure_llm(self: &Arc<Self>) {
         let p = self.plan();
         let Some(id) = p.llm.clone() else { return };
-        if self.llm_paused.load(Ordering::SeqCst) || !self.catalog.installed(&id) || !self.catalog.installed("runtime-llm")
-            || matches!(self.llm.status().state, State::Ready | State::Starting) {
+        if self.llm_paused.load(Ordering::SeqCst)
+            || !self.catalog.installed(&id)
+            || !self.catalog.installed("runtime-llm")
+            || matches!(self.llm.status().state, State::Ready | State::Starting)
+        {
             return;
         }
         let me = self.clone();
@@ -401,9 +494,18 @@ impl Engine {
             return Ok(());
         }
         self.llm_paused.store(false, Ordering::SeqCst);
-        let speech = old.voice != s.voice || before.asr_threads != now.asr_threads || before.asr_lean != now.asr_lean || old.priority != s.priority || before.cpu_percent != now.cpu_percent;
-        let llm = before.llm != now.llm || before.llm_gpu != now.llm_gpu || before.ctx != now.ctx || before.llm_threads != now.llm_threads
-            || before.llm_vram_mb != now.llm_vram_mb || old.priority != s.priority || before.cpu_percent != now.cpu_percent;
+        let speech = old.voice != s.voice
+            || before.asr_threads != now.asr_threads
+            || before.asr_lean != now.asr_lean
+            || old.priority != s.priority
+            || before.cpu_percent != now.cpu_percent;
+        let llm = before.llm != now.llm
+            || before.llm_gpu != now.llm_gpu
+            || before.ctx != now.ctx
+            || before.llm_threads != now.llm_threads
+            || before.llm_vram_mb != now.llm_vram_mb
+            || old.priority != s.priority
+            || before.cpu_percent != now.cpu_percent;
         let face = before.face_live != now.face_live || old.character != s.character;
         if speech {
             self.stop();
@@ -460,47 +562,54 @@ impl Engine {
     /// Every 25 ms: tell the face where the voice is, and derive the phase from what is really happening.
     fn start_clock(self: &Arc<Self>) {
         let me = self.clone();
-        std::thread::Builder::new().name("clock".into()).spawn(move || {
-            let mut first_sound = 0;
-            while me.is_running() {
-                std::thread::sleep(Duration::from_millis(25));
-                let pos = me.speaker.position();
-                if let Some((utt, t)) = pos {
-                    if let Some(f) = &me.procs.read().unwrap().face {
-                        let _ = f.send(&Request::Clock { utt, pos: t + FACE_LEAD }, &[]);
-                    }
-                    let mut a = me.asked_at.lock().unwrap();
-                    if let Some((turn, at)) = *a {
-                        if first_sound != turn && turn == me.turn.load(Ordering::SeqCst) {
-                            first_sound = turn;
-                            let mut l = me.latency.lock().unwrap();
-                            l.total_ms = Some(at.elapsed().as_millis() as u64);
-                            (me.emit)(UiEvent::Latency { latency: *l });
+        std::thread::Builder::new()
+            .name("clock".into())
+            .spawn(move || {
+                let mut first_sound = 0;
+                while me.is_running() {
+                    std::thread::sleep(Duration::from_millis(25));
+                    let pos = me.speaker.position();
+                    if let Some((utt, t)) = pos {
+                        if let Some(f) = &me.procs.read().unwrap().face {
+                            let _ = f.send(&Request::Clock { utt, pos: t + FACE_LEAD }, &[]);
                         }
-                        *a = None;
+                        let mut a = me.asked_at.lock().unwrap();
+                        if let Some((turn, at)) = *a {
+                            if first_sound != turn && turn == me.turn.load(Ordering::SeqCst) {
+                                first_sound = turn;
+                                let mut l = me.latency.lock().unwrap();
+                                l.total_ms = Some(at.elapsed().as_millis() as u64);
+                                (me.emit)(UiEvent::Latency { latency: *l });
+                            }
+                            *a = None;
+                        }
                     }
+                    if me.phase() == Phase::Loading {
+                        continue;
+                    }
+                    let p = if me.hearing.load(Ordering::SeqCst) {
+                        Phase::Hearing
+                    } else if pos.is_some() {
+                        Phase::Speaking
+                    } else if me.transcribing.load(Ordering::SeqCst) {
+                        Phase::Transcribing
+                    } else if me.thinking.load(Ordering::SeqCst) > 0 || me.voicing.load(Ordering::SeqCst) > 0 {
+                        // Between two sentences the face stays in the talking state.
+                        if me.phase() == Phase::Speaking {
+                            Phase::Speaking
+                        } else {
+                            Phase::Thinking
+                        }
+                    } else {
+                        Phase::Idle
+                    };
+                    if p != Phase::Idle {
+                        *me.last_active.lock().unwrap() = Instant::now();
+                    }
+                    me.set_phase(p);
                 }
-                if me.phase() == Phase::Loading {
-                    continue;
-                }
-                let p = if me.hearing.load(Ordering::SeqCst) {
-                    Phase::Hearing
-                } else if pos.is_some() {
-                    Phase::Speaking
-                } else if me.transcribing.load(Ordering::SeqCst) {
-                    Phase::Transcribing
-                } else if me.thinking.load(Ordering::SeqCst) > 0 || me.voicing.load(Ordering::SeqCst) > 0 {
-                    // Between two sentences the face stays in the talking state.
-                    if me.phase() == Phase::Speaking { Phase::Speaking } else { Phase::Thinking }
-                } else {
-                    Phase::Idle
-                };
-                if p != Phase::Idle {
-                    *me.last_active.lock().unwrap() = Instant::now();
-                }
-                me.set_phase(p);
-            }
-        }).expect("thread");
+            })
+            .expect("thread");
     }
 
     // ---------------------------------------------------------------- microphone
@@ -532,32 +641,35 @@ impl Engine {
         let (tx, rx) = mpsc::channel();
         *self.mic_tx.lock().unwrap() = Some(tx);
         let me = self.clone();
-        std::thread::Builder::new().name("mic".into()).spawn(move || {
-            let mut m = Mic { held: false, clip: vec![], pre: vec![], seg: Segmenter::default(), block: vec![] };
-            for msg in rx {
-                match msg {
-                    MicMsg::Down if me.settings.read().unwrap().talk_mode == TalkMode::Ptt && !m.held => {
-                        me.interrupt();
-                        me.wake();
-                        m.held = true;
-                        m.clip = std::mem::take(&mut m.pre);
-                        me.hearing.store(true, Ordering::SeqCst);
+        std::thread::Builder::new()
+            .name("mic".into())
+            .spawn(move || {
+                let mut m = Mic { held: false, clip: vec![], pre: vec![], seg: Segmenter::default(), block: vec![] };
+                for msg in rx {
+                    match msg {
+                        MicMsg::Down if me.settings.read().unwrap().talk_mode == TalkMode::Ptt && !m.held => {
+                            me.interrupt();
+                            me.wake();
+                            m.held = true;
+                            m.clip = std::mem::take(&mut m.pre);
+                            me.hearing.store(true, Ordering::SeqCst);
+                        }
+                        MicMsg::Up if m.held => {
+                            m.held = false;
+                            me.hearing.store(false, Ordering::SeqCst);
+                            let clip = std::mem::take(&mut m.clip);
+                            me.utterance(clip, true);
+                        }
+                        MicMsg::Reset => {
+                            m = Mic { held: false, clip: vec![], pre: vec![], seg: Segmenter::default(), block: vec![] };
+                            me.hearing.store(false, Ordering::SeqCst);
+                        }
+                        MicMsg::Pcm(p) => me.samples(&mut m, &p),
+                        _ => {}
                     }
-                    MicMsg::Up if m.held => {
-                        m.held = false;
-                        me.hearing.store(false, Ordering::SeqCst);
-                        let clip = std::mem::take(&mut m.clip);
-                        me.utterance(clip, true);
-                    }
-                    MicMsg::Reset => {
-                        m = Mic { held: false, clip: vec![], pre: vec![], seg: Segmenter::default(), block: vec![] };
-                        me.hearing.store(false, Ordering::SeqCst);
-                    }
-                    MicMsg::Pcm(p) => me.samples(&mut m, &p),
-                    _ => {}
                 }
-            }
-        }).expect("thread");
+            })
+            .expect("thread");
     }
 
     fn samples(self: &Arc<Self>, m: &mut Mic, p: &[f32]) {
@@ -585,7 +697,7 @@ impl Engine {
             Ok((Event::Probs { probs, .. }, _)) => probs,
             _ => return,
         };
-        for (b, p) in audio.chunks_exact(BLOCK).zip(probs) {
+        for (b, p) in audio.as_chunks::<BLOCK>().0.iter().zip(probs) {
             for h in m.seg.feed(b, p) {
                 match h {
                     Heard::Start => {
@@ -813,7 +925,9 @@ impl Engine {
     #[doc(hidden)]
     pub fn synth_for_test(&self, text: &str) -> Result<Vec<f32>> {
         let tts = self.procs.read().unwrap().tts.clone().context("tts")?;
-        let (Event::Audio { rate, .. }, bin) = tts.ask(|id| Request::Synth { id, text: for_speech(text), speed: 1.0 }, &[], Duration::from_secs(20))? else {
+        let (Event::Audio { rate, .. }, bin) =
+            tts.ask(|id| Request::Synth { id, text: for_speech(text), speed: 1.0 }, &[], Duration::from_secs(20))?
+        else {
             bail!("tts")
         };
         let x = zse_ipc::bytes_to_f32(&bin);
@@ -844,10 +958,21 @@ impl Engine {
 
     pub fn statuses(&self) -> Vec<Status> {
         let g = self.procs.read().unwrap();
-        let off = |n: &str| Status { name: n.into(), state: State::Stopped, pid: None, model: String::new(), device: String::new(), load_ms: None,
-                                     restarts: 0, error: None, ram_mb: None };
-        let mut v: Vec<Status> = [("asr", &g.asr), ("vad", &g.vad), ("tts", &g.tts), ("face", &g.face)].iter()
-            .map(|(n, w)| w.as_ref().map_or_else(|| off(n), |w| w.status())).collect();
+        let off = |n: &str| Status {
+            name: n.into(),
+            state: State::Stopped,
+            pid: None,
+            model: String::new(),
+            device: String::new(),
+            load_ms: None,
+            restarts: 0,
+            error: None,
+            ram_mb: None,
+        };
+        let mut v: Vec<Status> = [("asr", &g.asr), ("vad", &g.vad), ("tts", &g.tts), ("face", &g.face)]
+            .iter()
+            .map(|(n, w)| w.as_ref().map_or_else(|| off(n), |w| w.status()))
+            .collect();
         v.push(self.llm.status());
         v
     }
@@ -882,7 +1007,11 @@ impl Engine {
                     self.dialog.reset();
                     (self.emit)(UiEvent::Reset);
                 }
-                if s.unload_after_min > 0 && s.invite_every_s == 0 && quiet > Duration::from_secs(s.unload_after_min as u64 * 60) && self.llm.running() {
+                if s.unload_after_min > 0
+                    && s.invite_every_s == 0
+                    && quiet > Duration::from_secs(s.unload_after_min as u64 * 60)
+                    && self.llm.running()
+                {
                     logs::info("llm", "nikt nie rozmawia, zwalniam pamięć modelu językowego");
                     self.llm.stop();
                 }
