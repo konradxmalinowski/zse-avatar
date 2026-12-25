@@ -1,5 +1,8 @@
 ; Extra steps of the Windows installer.
 
+!include LogicLib.nsh
+!include WinVer.nsh
+
 !macro NSIS_HOOK_PREINSTALL
   ; A worker that is still running would lock its file and leave a half-updated program.
   nsExec::Exec 'taskkill /F /IM zse-worker.exe'
