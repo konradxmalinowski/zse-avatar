@@ -3,174 +3,134 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f3f2ec">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Konrad: a school's talking avatar on one graphics card</title>
-  <meta name="description" content="A Polish-speaking avatar for a technical school in Zduńska Wola, Poland. It listens, looks up the answer and speaks locally, on one 8 GB NVIDIA card.">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+  <title>Konrad: a school's talking avatar, open source</title>
+  <meta name="description" content="An avatar that listens, looks up answers in the school's documents and speaks Polish. It runs entirely on an ordinary Windows or Linux computer. Open source.">
   <link rel="canonical" href="https://konradxmalinowski.github.io/zse-avatar/en/">
   <link rel="alternate" hreflang="pl" href="https://konradxmalinowski.github.io/zse-avatar/">
   <link rel="alternate" hreflang="en" href="https://konradxmalinowski.github.io/zse-avatar/en/">
-  <meta property="og:title" content="Konrad: a school's talking avatar on one graphics card">
-  <meta property="og:description" content="It listens, looks up the answer in the school's documents and speaks Polish. Everything runs locally, with no paid API.">
+  <meta property="og:title" content="Konrad: a school's talking avatar, open source">
+  <meta property="og:description" content="An avatar that listens, looks up answers in the school's documents and speaks Polish. It runs entirely on an ordinary Windows or Linux computer. Open source.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en_GB">
   <meta property="og:url" content="https://konradxmalinowski.github.io/zse-avatar/en/">
   <meta property="og:image" content="https://konradxmalinowski.github.io/zse-avatar/rozmowa.jpg">
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../site.css">
   <script src="../talk.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="top"><div class="wrap">
-    <a class="name" href="./"><img src="../icon.svg" width="28" height="28" alt="">Konrad, the ZSE avatar</a>
+  <header class="top wrap">
+    <a class="name" href="./">Konrad, the ZSE avatar</a>
     <nav aria-label="Main">
-      <a href="#screens">Screens</a>
-      <a href="#measurements">Measurements</a>
-      <a href="#install">Install</a>
+      <a href="#dzialanie">How it works</a>
+      <a href="#instalacja">Install</a>
+      <a href="#kod">Open source</a>
       <a href="../" hreflang="pl" lang="pl">Polski</a>
     </nav>
-  </div></header>
+  </header>
 
-  <main id="main" class="wrap">
-    <section class="hero">
-      <div class="intro">
-        <h1>An android that answers questions about a school.</h1>
-        <p class="lead">Konrad is the virtual ambassador of a technical secondary school in Zduńska Wola, Poland. I built him for the school stand on its patron’s day. You hold a button and ask, and he answers aloud in Polish with moving lips.</p>
-        <p class="actions">
-          <a class="button" href="#install">Run it yourself</a>
-          <a href="https://github.com/konradxmalinowski/zse-avatar">Code on GitHub</a>
-        </p>
-        <p class="muted">One 8&nbsp;GB NVIDIA card. Once installed, no internet and no paid APIs.</p>
+  <main id="main">
+    <section class="intro wrap">
+      <h1>Ask him about the school. He answers aloud.</h1>
+      <div>
+        <p>Konrad is the virtual ambassador of a technical secondary school in Zduńska Wola, Poland. He listens, looks up the answer in the school’s documents and speaks Polish. All of it happens on one ordinary computer, with no internet and no paid API.</p>
+        <p class="actions"><a class="button" href="#instalacja">Install</a><a class="button plain" href="https://github.com/konradxmalinowski/zse-avatar">Code on GitHub</a></p>
       </div>
-      <figure class="talk">
-        <div class="kiosk" id="talk">
-          <div class="face">
-            <video src="../konrad.mp4" poster="../android.jpg" width="720" height="942" muted loop playsinline preload="none" aria-label="Konrad: a generated portrait of an android with a human face, in white armour with a visible mechanism at the neck"></video>
-            <p>Konrad</p>
-            <button type="button" class="motion" data-stop="Stop the motion" data-play="Start the motion" hidden>Start the motion</button>
-          </div>
-          <div class="answers" aria-live="polite">
-            <article>
-              <h2>Are you real?</h2>
-              <p>I am a computer program, an artificial intelligence, and not a real person. The way I look on screen is generated.</p>
-            </article>
-            <article>
-              <h2>Which courses can I choose?</h2>
-              <p>Our technical school trains six professions: IT technician, programmer, electronics technician, automation technician, electrician and robotics technician.</p>
-            </article>
-            <article>
-              <h2>Do I have to wear a uniform?</h2>
-              <p>Yes, our school has a uniform: a dark, plain jacket in grey, navy or black, with white stripes on the cuffs. As many stripes as the year you are in.</p>
-            </article>
-            <article>
-              <h2>Tell me a joke.</h2>
-              <p>Why is an electronics technician not afraid of tests? Because the connections are always good!</p>
-            </article>
-          </div>
-          <div class="ask" role="group" aria-label="Ask a question" hidden></div>
+    </section>
+
+    <figure class="wrap show">
+      <div class="scene" id="scene" role="group" aria-label="A conversation with Konrad" data-film="../film/" data-wait="Ready for a question" data-talk="Answering">
+        <div class="picture">
+          <video class="idle" src="../film/czeka.mp4" poster="../film/czeka.jpg" width="1704" height="800" muted loop playsinline preload="none" aria-label="Konrad: a generated android with a human face and white armour"></video>
+          <video class="answer" width="1704" height="800" playsinline preload="none" aria-hidden="true"></video>
+          <button type="button" class="motion" data-stop="Stop the motion" data-play="Start the motion" hidden>Start the motion</button>
         </div>
-        <figcaption class="muted">Konrad’s answers, shortened, translated and without the voice. The face is AI generated, and no such person exists.</figcaption>
-      </figure>
+        <div class="foot">
+          <div class="said" aria-live="polite">
+            <article data-answer="prawdziwy"><h2>Are you real?</h2><p>I am a computer program, an artificial intelligence, and not a real person. The way I look on screen is generated.</p></article>
+            <article data-answer="kierunki"><h2>Which courses can I choose?</h2><p>Our technical school trains six professions: IT technician, programmer, electronics technician, automation technician, electrician and robotics technician.</p></article>
+            <article data-answer="mundurek"><h2>Do I have to wear a uniform?</h2><p>Yes, our school has a uniform: a dark, plain jacket in grey, navy or black, with white stripes on the cuffs. As many stripes as the year you are in.</p></article>
+            <article data-answer="dowcip"><h2>Tell me a joke.</h2><p>Why is an electronics technician not afraid of tests? Because the connections are always good!</p></article>
+          </div>
+          <p class="state" hidden><span class="phase">Ready for a question</span><button type="button" class="stop" hidden>Stop</button></p>
+          <div class="dock" role="group" aria-label="Choose a question" hidden></div>
+        </div>
+      </div>
+      <figcaption>Click a question to hear the answer in Polish. These are recordings of the engine that runs in the application, with shortened answers. No such person exists.</figcaption>
+    </figure>
+
+    <section id="dzialanie" class="wrap two" aria-labelledby="how">
+      <div><h2 id="how">What happens after a question</h2><p>A prepared answer starts after 0.2-0.9&nbsp;s.</p></div>
+      <ol class="steps">
+        <li><h3>He recognises speech</h3><p>Parakeet turns the voice into text in under 0.3&nbsp;s, on the processor alone.</p></li>
+        <li><h3>He looks for a prepared answer</h3><p>The school wrote and checked 45 answers in advance. Difficult subjects get a fixed text with the 116 111 helpline.</p></li>
+        <li><h3>He asks the language model</h3><p>For the rest, Qwen3.5 builds an answer from passages of the school’s documents.</p></li>
+        <li><h3>He checks every sentence</h3><p>A number that is not in the sources, or a name that is not on the public list, is not spoken. With no reliable information, Konrad gives the school office number.</p></li>
+        <li><h3>He speaks and looks at you</h3><p>Piper makes the voice, and LivePortrait moves the lips, eyes, brows and head at 25 frames a second, also without a graphics card.</p></li>
+      </ol>
     </section>
 
-    <section id="screens" aria-labelledby="screens-title">
-      <h2 id="screens-title">By voice at the stand, in writing on a phone</h2>
-      <p class="muted">These are screenshots of the real interface, in Polish, with a sample conversation.</p>
-      <div class="screens">
-        <figure>
-          <figcaption><h3>Conversation</h3><p>Konrad on the left, the questions and answers on the right. You talk while holding the button or the space bar.</p></figcaption>
-          <img src="../rozmowa.jpg" width="1500" height="938" loading="lazy" alt="The conversation screen: the android on the left, a question about courses, the answer and a blue microphone button on the right">
-        </figure>
-        <figure class="phone">
-          <figcaption><h3>Chat</h3><p>The same knowledge without the voice, also for other devices on the network.</p></figcaption>
-          <img src="../czat.jpg" width="600" height="1298" loading="lazy" alt="The chat on a phone: a question about the uniform, Konrad’s answer and a text field">
-        </figure>
+    <section class="wrap" aria-labelledby="app">
+      <h2 id="app">The application</h2>
+      <div class="shots">
+        <figure><img src="../konfiguracja.jpg" width="1280" height="800" loading="lazy" alt="Choosing a language model, with a description, size and the recommended variant marked"><figcaption>The first start checks the computer and says which model it can run.</figcaption></figure>
+        <figure><img src="../zapis.jpg" width="1280" height="800" loading="lazy" alt="The conversation window: Konrad on the left, the question and the answer on the right"><figcaption>The whole conversation can be opened next to the avatar.</figcaption></figure>
+        <figure><img src="../wydajnosc.jpg" width="1280" height="800" loading="lazy" alt="The performance page in the dark theme: processor and memory charts, response times, profiles"><figcaption>Set the memory and processor limits yourself, or leave them to the application. There is a dark theme too.</figcaption></figure>
       </div>
     </section>
 
-    <section aria-labelledby="more-title">
-      <h2 id="more-title">What happens when you let go of the button</h2>
-      <dl class="more">
-        <div><dt>Listens</dt><dd>Whisper turns speech into text in about half a second.</dd></div>
-        <div><dt>Checks the FAQ</dt><dd>A known question gets an answer that was written and checked in advance.</dd></div>
-        <div><dt>Asks the model</dt><dd>For the rest, qwen3.5 builds an answer from 357 school documents.</dd></div>
-        <div><dt>Checks numbers</dt><dd>Every number has to be in the documents, or the answer is dropped.</dd></div>
-        <div><dt>Speaks</dt><dd>The first word comes after 1-1.6&nbsp;s. Piper makes the voice.</dd></div>
-        <div><dt>Moves his lips</dt><dd>Wav2lip matches the lips to the voice at 25 frames a second.</dd></div>
-        <div><dt>Admits it</dt><dd>With no reliable information, he gives the school office number.</dd></div>
-        <div><dt>Handles a crisis</dt><dd>Questions about suicide or violence get a fixed text with the 116 111 helpline.</dd></div>
-      </dl>
-    </section>
-
-    <section id="measurements" class="split" aria-labelledby="noise-title">
+    <section class="wrap two" aria-labelledby="noise">
+      <div><h2 id="noise">How much he understands in noise</h2><p>A stand is loud, so I tested 50 questions read by two synthetic voices. What counts is whether Konrad picks the same answer as for the typed question.</p></div>
       <div>
-        <h2 id="noise-title">How much he understands in noise</h2>
-        <p>A stand is loud, so I tested 50 questions read by three synthetic voices. What counts is whether Konrad picks the same answer as for the typed question.</p>
-      </div>
-      <div>
-        <table class="noise">
-          <thead><tr><th scope="col">Computer</th><th scope="col">Quiet</th><th scope="col">Noise 10&nbsp;dB</th><th scope="col">Noise 5&nbsp;dB</th></tr></thead>
+        <table>
+          <thead><tr><th scope="col">Conditions</th><th scope="col">Right answers</th></tr></thead>
           <tbody>
-            <tr><th scope="row">8&nbsp;GB card</th><td>99%</td><td>95%</td><td>92%</td></tr>
-            <tr><th scope="row">6&nbsp;GB card, smaller Whisper</th><td>99%</td><td>91%</td><td>86%</td></tr>
+            <tr><th scope="row">Quiet</th><td>99%</td></tr>
+            <tr><th scope="row">Crowd, 10&nbsp;dB</th><td>97%</td></tr>
+            <tr><th scope="row">Crowd, 5&nbsp;dB</th><td>90%</td></tr>
           </tbody>
         </table>
-        <p>Noise alone, with no question, produced some text in 40 recordings out of 40. That is why Konrad only listens while the button is held. <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/eval/asr_intent.md">Full report</a></p>
+        <p>Crowd noise alone, with no question, produced some text in 27 recordings out of 30. That is why by default Konrad only listens while the button is held. <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/docs/POMIARY.md">All measurements, and what has not been tested (in Polish)</a>.</p>
       </div>
     </section>
 
-    <section aria-labelledby="broke-title">
-      <h2 id="broke-title">What broke</h2>
-      <ul class="broke">
-        <li>
-          <h3>The picture froze twice a minute</h3>
-          <p class="rem">Two time services in WSL fought each other. Every 32&nbsp;s or so the clock jumped back by 2.3&nbsp;s, and picture and sound stopped.</p>
-          <p class="add">One time source is left, and the frame rate follows a clock that never goes back.</p>
-        </li>
-        <li>
-          <h3>The lips barely moved</h3>
-          <p class="rem">Wav2lip copies the mouth from a reference frame, and in the recording it was closed.</p>
-          <p class="add">The reference is now the same frames with the lips parted. When Konrad is silent, his mouth stays closed.</p>
-        </li>
-        <li>
-          <h3>Windows was running out of memory</h3>
-          <p class="rem">WSL held about 9&nbsp;GB of files read at start and never gave them back.</p>
-          <p class="add">Clearing them every 5 minutes raised free memory in Windows from 3.0 to 10.7&nbsp;GB.</p>
-        </li>
-      </ul>
+    <section id="instalacja" class="wrap two" aria-labelledby="install">
+      <div><h2 id="install">Install</h2><p>Windows 10 or 11, Ubuntu 22.04 and newer, or Debian 12. With 4&nbsp;GB of memory Konrad gives the prepared answers, from 8&nbsp;GB the language model answers too. No graphics card is needed. The models take 0.7 to 7&nbsp;GB and the application downloads them itself. The interface is in Polish.</p><h3>What stays after a conversation</h3><p>Only counters of questions and topics. The words of a question are not stored, unless someone turns that on in the settings while looking for a fault. The application opens nothing to the network.</p></div>
+      <div>
+        <p id="release" data-none="The first release with an installer is being prepared. Until then the application can be built from source." data-get="Download for Windows" data-more="Linux packages and checksums">Installers are on the <a href="https://github.com/konradxmalinowski/zse-avatar/releases">releases page</a>. If there are none yet, the application can be built from source.</p>
+        <div id="windows">
+        <h3>Windows, one command in PowerShell</h3>
+        <div class="command"><pre translate="no"><code id="one">powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/konradxmalinowski/zse-avatar/main/windows/zainstaluj.ps1 | iex"</code></pre><button type="button" data-copy="one" data-done="Copied" data-failed="Selected, press Ctrl+C" aria-live="polite" hidden>Copy</button></div>
+        <p>The command downloads the newest installer, verifies its checksum and starts it, without administrator rights. <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/windows/zainstaluj.ps1">You can read it first</a>.</p>
+        </div>
+        <h3>From source</h3>
+        <div class="command"><pre translate="no"><code id="two">git clone https://github.com/konradxmalinowski/zse-avatar
+cd zse-avatar
+node tools/build/package.mjs</code></pre><button type="button" data-copy="two" data-done="Copied" data-failed="Selected, press Ctrl+C" aria-live="polite" hidden>Copy</button></div>
+        <p>You need Rust, Node 22, clang and CMake. <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/docs/BUDOWANIE.md">Full instructions (in Polish)</a>.</p>
+      </div>
     </section>
 
-    <section id="install" class="install" aria-labelledby="install-title">
+    <section id="kod" class="wrap two" aria-labelledby="open">
+      <div><h2 id="open">Open source</h2><p>The code is under the MIT licence. Use it, change it, and make an avatar for another school, a museum or an office.</p></div>
       <div>
-        <h2 id="install-title">Run it yourself</h2>
-        <p>You need Windows 11 or Linux, an NVIDIA card with 8&nbsp;GB of memory, a current driver and about 30&nbsp;GB of disk space. A 6&nbsp;GB card switches on a lighter profile, tested so far only in a simulation. The installer and the interface are in Polish.</p>
-        <ol>
-          <li>On Windows open PowerShell and paste this command:
-            <div class="command">
-              <pre translate="no"><code id="command">powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/konradxmalinowski/zse-avatar/main/windows/zainstaluj.ps1 | iex"</code></pre>
-              <button type="button" data-copy="command" data-done="Copied" data-failed="Selected, press Ctrl+C" aria-live="polite" hidden>Copy</button>
-            </div>
-          </li>
-          <li>The script installs the rest: WSL, Ollama, the models and the avatar. The first time takes 20-40&nbsp;minutes.</li>
-          <li>On a brand-new Windows, restart the computer afterwards and paste the command again.</li>
-        </ol>
-        <p>You can read <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/windows/zainstaluj.ps1">the whole script</a> before you paste it. Linux and Docker are covered <a href="https://github.com/konradxmalinowski/zse-avatar#wariant-b-docker-linux-z-nvidia-container-toolkit-windows-z-docker-desktop">in the README</a> (in Polish).</p>
-      </div>
-      <div>
-        <h3>What stays after a conversation</h3>
-        <p>Only counters: how many questions there were, how many answers came from the FAQ or the model, and which topics kept coming back. The words of a question go neither to the statistics nor to the log, unless someone turns on diagnostic mode.</p>
-        <h3>Who can connect</h3>
-        <p>The avatar answers only on the computer it runs on. Other devices on the network can use the text chat.</p>
-        <h3>What the knowledge base leaves out</h3>
-        <p>Lists of students and other personal data are skipped automatically when the base is built from the school's website.</p>
+        <dl class="ways">
+          <div><dt>Make your own</dt><dd>The guide lists what to replace: knowledge, name, greeting, contact, logo and character. In Polish. <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/docs/WLASNY_AWATAR.md">Your own avatar</a></dd></div>
+          <div><dt>Help with this one</dt><dd>Tests on different graphics cards, trials with real people in noise and corrections of answers are all useful. English is fine. <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/CONTRIBUTING.md">How to help</a></dd></div>
+          <div><dt>Report a bug</dt><dd>Diagnostics in the application saves a report without your user name. Attach it. <a href="https://github.com/konradxmalinowski/zse-avatar/issues/new/choose">New issue</a></dd></div>
+        </dl>
+        <p class="soft">Separate terms apply to the helper process <code>zse-worker</code> (GPL-3.0), the downloaded models, and the texts and logo of the school, which belong to ZSE and may not be used elsewhere. <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/NOTICE.md">Full scope of the licences</a>.</p>
       </div>
     </section>
   </main>
 
-  <footer><div class="wrap muted">
-    <span>Made by <a href="https://konrad.malinowski.ct8.pl/">Konrad Malinowski</a></span>
-    <span>A non-commercial school project. Code: <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/LICENSE">MIT</a>, school texts and models: <a href="https://github.com/konradxmalinowski/zse-avatar#licencje">separate licences</a></span>
-  </div></footer>
+  <footer class="wrap">
+    <span>Author: <a href="https://konrad.malinowski.ct8.pl/pl/">Konrad Malinowski</a></span>
+    <span>A non-commercial school project.</span>
+  </footer>
 </body>
 </html>

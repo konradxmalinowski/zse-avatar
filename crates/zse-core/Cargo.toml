@@ -1,0 +1,39 @@
+[package]
+name = "zse-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Everything ZSE Avatar does that is not a window: conversation, knowledge, models, processes, updates"
+
+[dependencies]
+zse-ipc = { path = "../zse-ipc" }
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+fancy-regex = "0.14"
+unicode-normalization = "0.1"
+sha2 = "0.10"
+ureq = { version = "2", features = ["json", "native-certs"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
+tar = "0.4"
+flate2 = "1"
+bzip2 = "0.5"
+sysinfo = { version = "0.33", default-features = false, features = ["system", "disk", "component"] }
+nvml-wrapper = "0.10"
+time = { version = "0.3", features = ["local-offset", "formatting", "macros"] }
+quick-xml = "0.43"
+pdf-extract = "0.12"
+semver = "1"
+getrandom = "0.2"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_Security",
+    "Win32_Storage_FileSystem"] }
+windows = { version = "0.58", features = ["Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common"] }
+
+[dev-dependencies]
+tempfile = "3"

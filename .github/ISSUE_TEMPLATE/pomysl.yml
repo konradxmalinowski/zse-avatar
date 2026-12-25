@@ -1,0 +1,11 @@
+name: Pomysł / Idea
+description: Czego brakuje
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes: { label: "Jaki problem to rozwiąże?" }
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes: { label: "Jak mogłoby działać?" }

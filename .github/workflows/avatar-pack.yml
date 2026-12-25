@@ -1,0 +1,89 @@
+# Renders the motion pack of a character (thousands of pictures, hours of CPU time) in 20 parallel jobs.
+# The result is committed to the branch the workflow was started on (never to main): look at it in the app, then merge.
+name: Paczka ruchu awatara
+
+on:
+  workflow_dispatch:
+    inputs:
+      character: { description: "Folder w assets/characters", default: android }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avatar-pack-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SHARDS: 20
+  ORT: 1.31.1
+  CHARACTER: ${{ inputs.character }}
+  LP: https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0
+
+jobs:
+  worker:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y libclang-dev
+      - run: cargo build --release --locked -p zse-worker
+      - uses: actions/upload-artifact@v4
+        with: { name: worker, path: target/release/zse-worker, retention-days: 1 }
+
+  render:
+    needs: worker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: worker }
+      - name: Modele i ONNX Runtime
+        run: |
+          mkdir lp && for m in feature_extractor motion_extractor stitcher generator; do
+            curl -fsSL --retry 5 -o lp/live_portrait_$m.onnx $LP/live_portrait_$m.onnx; done
+          curl -fsSL --retry 5 https://github.com/microsoft/onnxruntime/releases/download/v$ORT/onnxruntime-linux-x64-$ORT.tgz | tar xz
+      - name: Render
+        run: |
+          chmod +x zse-worker
+          ZSE_ORT_LIB=$PWD/onnxruntime-linux-x64-$ORT/lib/libonnxruntime.so ./zse-worker face-pack --model lp \
+            --character assets/characters/$CHARACTER --motion assets/motion.json --parts parts \
+            --threads $(nproc) --shard ${{ matrix.shard }}/$SHARDS
+      - uses: actions/upload-artifact@v4
+        with: { name: "parts-${{ matrix.shard }}", path: parts, retention-days: 2 }
+
+  merge:
+    needs: render
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: worker }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "parts-*", path: parts, merge-multiple: true }
+      - name: Scalenie
+        run: |
+          mkdir lp && for m in feature_extractor motion_extractor stitcher generator; do
+            curl -fsSL --retry 5 -o lp/live_portrait_$m.onnx $LP/live_portrait_$m.onnx; done
+          curl -fsSL --retry 5 https://github.com/microsoft/onnxruntime/releases/download/v$ORT/onnxruntime-linux-x64-$ORT.tgz | tar xz
+          chmod +x zse-worker
+          ZSE_ORT_LIB=$PWD/onnxruntime-linux-x64-$ORT/lib/libonnxruntime.so ./zse-worker face-pack --model lp \
+            --character assets/characters/$CHARACTER --motion assets/motion.json --parts parts --merge 1 --out $CHARACTER.zsepack
+          sha256sum $CHARACTER.zsepack | tee $CHARACTER.zsepack.sha256
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ env.CHARACTER }}-zsepack", path: "${{ env.CHARACTER }}.zsepack*", retention-days: 30 }
+      - name: Zapis na gałęzi roboczej
+        if: github.ref_name != 'main'
+        run: |
+          mv "$CHARACTER.zsepack" "assets/characters/$CHARACTER/motion.zsepack"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "assets/characters/$CHARACTER/motion.zsepack"
+          git commit -m "Motion pack: $CHARACTER"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"

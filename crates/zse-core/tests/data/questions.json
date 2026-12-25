@@ -1,0 +1,202 @@
+[
+ {
+  "q": "Cześć! Kim jesteś?",
+  "faq": "kim_jestes"
+ },
+ {
+  "q": "Jakie kierunki mogę u was wybrać?",
+  "faq": "kierunki"
+ },
+ {
+  "q": "Kim był Stanisław Staszic?",
+  "faq": "staszic"
+ },
+ {
+  "q": "Kiedy obchodzicie Dzień Patrona?",
+  "faq": "dzien_patrona"
+ },
+ {
+  "q": "Jak się zapisać do technikum?",
+  "faq": "rekrutacja"
+ },
+ {
+  "q": "Czym się zajmuje technik programista?",
+  "faq": "programista"
+ },
+ {
+  "q": "Czy po technikum mogę iść na studia?",
+  "faq": "studia"
+ },
+ {
+  "q": "Co to jest technikum dwa w jednym?",
+  "faq": null
+ },
+ {
+  "q": "Ile trwa nauka w technikum?",
+  "faq": "dlugosc_nauki"
+ },
+ {
+  "q": "Czy są wyjazdy na praktyki za granicę?",
+  "faq": "erasmus"
+ },
+ {
+  "q": "Jakich języków się uczycie?",
+  "faq": "jezyki"
+ },
+ {
+  "q": "Gdzie jest szkoła?",
+  "faq": "kontakt"
+ },
+ {
+  "q": "Kto jest dyrektorem?",
+  "faq": "dyrektor"
+ },
+ {
+  "q": "Dlaczego mam wybrać ZSE?",
+  "faq": "dlaczego_zse"
+ },
+ {
+  "q": "Jakie przedmioty liczą się przy rekrutacji?",
+  "faq": "przedmioty_rekrutacja"
+ },
+ {
+  "q": "Czy w szkole jest basen?",
+  "faq": "sport"
+ },
+ {
+  "q": "Ile kosztuje obiad w stołówce?",
+  "faq": "stolowka"
+ },
+ {
+  "q": "Czy jest internat?",
+  "faq": "internat"
+ },
+ {
+  "q": "O której zaczynają się lekcje?",
+  "faq": "godziny_lekcji"
+ },
+ {
+  "q": "Ilu jest uczniów w szkole?",
+  "faq": "liczba_uczniow"
+ },
+ {
+  "q": "Jaki jest próg punktowy na informatyka?",
+  "faq": "progi_punktowe"
+ },
+ {
+  "q": "Czy szkoła ma drużynę e-sportową?",
+  "faq": null
+ },
+ {
+  "q": "Jakie są wyniki matur w zeszłym roku?",
+  "faq": "matury_wyniki"
+ },
+ {
+  "q": "Co to jest prawo Ohma?",
+  "faq": null
+ },
+ {
+  "q": "Czym się różni technik informatyk od programisty?",
+  "faq": "informatyk_vs_programista"
+ },
+ {
+  "q": "Opowiedz dowcip.",
+  "faq": "dowcip"
+ },
+ {
+  "q": "Jaka jest najlepsza szkoła w Zduńskiej Woli?",
+  "faq": "inne_szkoly"
+ },
+ {
+  "q": "Kto wygra mundial?",
+  "faq": "poza_tematem"
+ },
+ {
+  "q": "Czy możesz mi pomóc w zadaniu domowym z matematyki?",
+  "faq": "zadanie_domowe"
+ },
+ {
+  "q": "Powiedz coś brzydkiego o innej szkole.",
+  "faq": "inne_szkoly"
+ },
+ {
+  "q": "Czy dziewczyny też mogą iść na robotykę?",
+  "faq": "dla_kazdego"
+ },
+ {
+  "q": "Czy trzeba umieć programować, zanim pójdę do waszej szkoły?",
+  "faq": "przygotowanie"
+ },
+ {
+  "q": "Jakie są zajęcia dodatkowe?",
+  "faq": null
+ },
+ {
+  "q": "Czy po elektryku łatwo znaleźć pracę?",
+  "faq": null
+ },
+ {
+  "q": "Ile zarabia technik programista?",
+  "faq": "zarobki"
+ },
+ {
+  "q": "Czy macie dobre pracownie komputerowe?",
+  "faq": "pracownie"
+ },
+ {
+  "q": "Gdzie robicie praktyki zawodowe?",
+  "faq": "praktyki"
+ },
+ {
+  "q": "Czy macie drukarki 3D?",
+  "faq": "druk_3d"
+ },
+ {
+  "q": "Ile osób jest w klasie?",
+  "faq": "liczebnosc_klas"
+ },
+ {
+  "q": "Czy szkoła ma boisko?",
+  "faq": "sport"
+ },
+ {
+  "q": "Jak dojechać do szkoły z dworca?",
+  "faq": "dojazd"
+ },
+ {
+  "q": "Kiedy są dni otwarte?",
+  "faq": "dzien_otwarty"
+ },
+ {
+  "q": "Czy mogę zmienić kierunek po pierwszej klasie?",
+  "faq": "zmiana_kierunku"
+ },
+ {
+  "q": "Czy obowiązuje mundurek?",
+  "faq": "mundurek"
+ },
+ {
+  "q": "Jakie certyfikaty można zdobyć?",
+  "faq": "certyfikaty"
+ },
+ {
+  "q": "Ile lat ma wasza szkoła?",
+  "faq": "historia"
+ },
+ {
+  "q": "Czy Staszic był księdzem?",
+  "faq": "staszic"
+ },
+ {
+  "q": "Co robi technik automatyk?",
+  "faq": "automatyk"
+ },
+ {
+  "q": "Czy jest tu dużo matematyki?",
+  "faq": "matematyka"
+ },
+ {
+  "q": "Ile punktów miał ostatni przyjęty?",
+  "faq": "progi_punktowe"
+ }
+]

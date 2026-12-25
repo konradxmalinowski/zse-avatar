@@ -1,35 +1,9 @@
-# upstream checkout (recreated by scripts/setup.sh at the pinned commit, plus patches/livetalking.patch)
-/LiveTalking/
-/LivePortrait/
-
-# environments
-.venv/
-tts-venv/
+/target
+node_modules
+/desktop/ui/dist
+/desktop/src-tauri/gen
+/desktop/src-tauri/binaries
+/tools/knowledge/raw
 __pycache__/
-*.pyc
-
-# large downloaded assets (models: HF/Ollama/Piper; avatar and wav2lip: GitHub Release "assets-v1")
-/models/
-/downloads/
-/avatar_src/
-/assets/
-/data/
-*.pth
-*.onnx
-*.tar.gz
-
-# generated or private data
-# raw crawl of the school website (contains pages excluded from the index for privacy)
-/knowledge/raw/
-/eval/fleurs_pl/
-/tests_out/
-*.mp4
-*.wav
 *.log
 .env
-# per-laptop settings read by start.sh (e.g. AVATAR_ID of a locally built avatar); never touched by update.sh
-/local.env
-/local.env.tmp
-.pytest_cache/
-.ruff_cache/
-/eval/stats/

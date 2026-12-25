@@ -1,0 +1,24 @@
+[package]
+name = "zse-avatar"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "ZSE Avatar: wirtualny ambasador szkoły"
+
+[lib]
+name = "zse_avatar"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+zse-core = { path = "../../crates/zse-core" }
+zse-audio = { path = "../../crates/zse-audio" }
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "2", features = [] }
+tokio = { version = "1", features = ["sync"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"

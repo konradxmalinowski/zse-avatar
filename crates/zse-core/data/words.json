@@ -1,0 +1,323 @@
+{
+ "cardinals": {
+  "0": [
+   "zero"
+  ],
+  "1": [
+   "jeden",
+   "jedna",
+   "jedno",
+   "jednego",
+   "jednej",
+   "jednemu",
+   "jednym"
+  ],
+  "2": [
+   "dwa",
+   "dwie",
+   "dwóch",
+   "dwu",
+   "dwoma",
+   "dwom"
+  ],
+  "3": [
+   "trzy",
+   "trzech",
+   "trzem",
+   "trzema"
+  ],
+  "4": [
+   "cztery",
+   "czterech",
+   "czterem",
+   "czterema"
+  ],
+  "5": [
+   "pięć",
+   "pięciu"
+  ],
+  "6": [
+   "sześć",
+   "sześciu"
+  ],
+  "7": [
+   "siedem",
+   "siedmiu"
+  ],
+  "8": [
+   "osiem",
+   "ośmiu"
+  ],
+  "9": [
+   "dziewięć",
+   "dziewięciu"
+  ],
+  "10": [
+   "dziesięć",
+   "dziesięciu"
+  ],
+  "11": [
+   "jedenaście",
+   "jedenastu"
+  ],
+  "12": [
+   "dwanaście",
+   "dwunastu"
+  ],
+  "13": [
+   "trzynaście",
+   "trzynastu"
+  ],
+  "14": [
+   "czternaście",
+   "czternastu"
+  ],
+  "15": [
+   "piętnaście",
+   "piętnastu"
+  ],
+  "16": [
+   "szesnaście",
+   "szesnastu"
+  ],
+  "17": [
+   "siedemnaście",
+   "siedemnastu"
+  ],
+  "18": [
+   "osiemnaście",
+   "osiemnastu"
+  ],
+  "19": [
+   "dziewiętnaście",
+   "dziewiętnastu"
+  ],
+  "20": [
+   "dwadzieścia",
+   "dwudziestu"
+  ],
+  "30": [
+   "trzydzieści",
+   "trzydziestu"
+  ],
+  "40": [
+   "czterdzieści",
+   "czterdziestu"
+  ],
+  "50": [
+   "pięćdziesiąt",
+   "pięćdziesięciu"
+  ],
+  "60": [
+   "sześćdziesiąt",
+   "sześćdziesięciu"
+  ],
+  "70": [
+   "siedemdziesiąt",
+   "siedemdziesięciu"
+  ],
+  "80": [
+   "osiemdziesiąt",
+   "osiemdziesięciu"
+  ],
+  "90": [
+   "dziewięćdziesiąt",
+   "dziewięćdziesięciu"
+  ],
+  "100": [
+   "sto",
+   "stu"
+  ],
+  "200": [
+   "dwieście",
+   "dwustu"
+  ],
+  "300": [
+   "trzysta",
+   "trzystu"
+  ],
+  "400": [
+   "czterysta",
+   "czterystu"
+  ],
+  "500": [
+   "pięćset",
+   "pięciuset"
+  ],
+  "600": [
+   "sześćset",
+   "sześciuset"
+  ],
+  "700": [
+   "siedemset",
+   "siedmiuset"
+  ],
+  "800": [
+   "osiemset",
+   "ośmiuset"
+  ],
+  "900": [
+   "dziewięćset",
+   "dziewięciuset"
+  ],
+  "1000": [
+   "tysiąc",
+   "tysiące",
+   "tysięcy",
+   "tysiąca",
+   "tysiącem"
+  ]
+ },
+ "ordinals": {
+  "4": "czwart",
+  "5": "piąt",
+  "6": "szóst",
+  "7": "siódm",
+  "8": "ósm",
+  "9": "dziewiąt",
+  "10": "dziesiąt",
+  "11": "jedenast",
+  "12": "dwunast",
+  "13": "trzynast",
+  "14": "czternast",
+  "15": "piętnast",
+  "16": "szesnast",
+  "17": "siedemnast",
+  "18": "osiemnast",
+  "19": "dziewiętnast",
+  "20": "dwudziest",
+  "30": "trzydziest",
+  "40": "czterdziest",
+  "50": "pięćdziesiąt",
+  "60": "sześćdziesiąt",
+  "100": "setn",
+  "1000": "tysięczn"
+ },
+ "first_names": [
+  "adam",
+  "adrian",
+  "agata",
+  "agnieszka",
+  "aleksander",
+  "aleksandra",
+  "alicja",
+  "andrzej",
+  "aneta",
+  "anna",
+  "antoni",
+  "arkadiusz",
+  "artur",
+  "barbara",
+  "bartosz",
+  "beata",
+  "bogdan",
+  "bogumiła",
+  "bożena",
+  "czesław",
+  "damian",
+  "daniel",
+  "dariusz",
+  "dawid",
+  "dominik",
+  "dorota",
+  "edmund",
+  "edward",
+  "elżbieta",
+  "emilia",
+  "emil",
+  "ewa",
+  "filip",
+  "franciszek",
+  "grażyna",
+  "grzegorz",
+  "halina",
+  "hanna",
+  "henryk",
+  "igor",
+  "irena",
+  "iwona",
+  "izabela",
+  "jacek",
+  "jadwiga",
+  "jakub",
+  "jan",
+  "janina",
+  "janusz",
+  "jarosław",
+  "jerzy",
+  "joanna",
+  "jolanta",
+  "józef",
+  "julia",
+  "julian",
+  "justyna",
+  "kacper",
+  "kamil",
+  "kamila",
+  "karol",
+  "karolina",
+  "katarzyna",
+  "kazimierz",
+  "klaudia",
+  "konrad",
+  "krystian",
+  "krystyna",
+  "krzysztof",
+  "leszek",
+  "lucyna",
+  "łukasz",
+  "maciej",
+  "magdalena",
+  "małgorzata",
+  "marcin",
+  "marek",
+  "maria",
+  "marian",
+  "mariusz",
+  "marta",
+  "marzena",
+  "mateusz",
+  "michał",
+  "mikołaj",
+  "milena",
+  "mirosław",
+  "monika",
+  "natalia",
+  "norbert",
+  "oliwia",
+  "oskar",
+  "patryk",
+  "paulina",
+  "paweł",
+  "piotr",
+  "przemysław",
+  "radosław",
+  "rafał",
+  "robert",
+  "roman",
+  "romuald",
+  "ryszard",
+  "sebastian",
+  "sławomir",
+  "stanisław",
+  "stefan",
+  "stefania",
+  "szymon",
+  "tadeusz",
+  "teresa",
+  "tomasz",
+  "urszula",
+  "wanda",
+  "weronika",
+  "wiesław",
+  "wiktor",
+  "wiktoria",
+  "witold",
+  "wojciech",
+  "wojtek",
+  "zbigniew",
+  "zdzisław",
+  "zofia",
+  "zuzanna"
+ ]
+}

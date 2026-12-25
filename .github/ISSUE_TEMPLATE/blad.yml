@@ -1,0 +1,23 @@
+name: Błąd / Bug
+description: Coś nie działa tak, jak powinno
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Co się stało?
+      description: Co robisz, co widzisz i czego się spodziewasz. English is fine.
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Wersja programu, description: "Ustawienia, O programie", placeholder: 2.0.0 }
+    validations: { required: true }
+  - type: input
+    id: system
+    attributes: { label: System i karta graficzna, placeholder: "Windows 11, RTX 5060 8 GB" }
+    validations: { required: true }
+  - type: textarea
+    id: report
+    attributes:
+      label: Raport
+      description: Ustawienia, Diagnostyka, „Zapisz raport”. Przejrzyj plik i przeciągnij go tutaj.

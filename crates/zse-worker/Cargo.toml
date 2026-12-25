@@ -1,0 +1,20 @@
+[package]
+name = "zse-worker"
+version.workspace = true
+edition.workspace = true
+# Links espeak-ng (GPL-3.0-or-later), so the worker program is distributed under the GPL.
+license = "GPL-3.0-or-later"
+description = "Speech and face rendering processes of ZSE Avatar"
+
+[dependencies]
+zse-ipc = { path = "../zse-ipc" }
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "ndarray", "load-dynamic", "api-23", "directml"] }
+ndarray = "0.17"
+espeak-rs-sys = "0.2.0"
+rustfft = "6"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+jpeg-encoder = { version = "0.6", features = ["simd"] }
+zune-jpeg = "0.4"

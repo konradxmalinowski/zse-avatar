@@ -1,0 +1,11 @@
+[package]
+name = "zse-ipc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Framed stdin/stdout protocol between the ZSE Avatar app and its worker processes"
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true

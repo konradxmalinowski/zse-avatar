@@ -1,0 +1,226 @@
+[
+ {
+  "q": "Jakie macie kierunki?",
+  "faq": "kierunki"
+ },
+ {
+  "q": "Na jaki profil mogę pójść?",
+  "faq": "kierunki"
+ },
+ {
+  "q": "Opowiedz mi coś o Staszicu",
+  "faq": "staszic"
+ },
+ {
+  "q": "Kto to jest patron waszej szkoły?",
+  "faq": "staszic"
+ },
+ {
+  "q": "Kiedy świętujecie dzień patrona szkoły?",
+  "faq": "dzien_patrona"
+ },
+ {
+  "q": "Chciałbym się zapisać do waszego technikum, jak to zrobić?",
+  "faq": "rekrutacja"
+ },
+ {
+  "q": "Do kiedy składa się podania?",
+  "faq": "rekrutacja"
+ },
+ {
+  "q": "Co robi robotyk po szkole?",
+  "faq": "robotyk"
+ },
+ {
+  "q": "Na czym polega zawód programisty?",
+  "faq": "programista"
+ },
+ {
+  "q": "Czego się uczy technik informatyk?",
+  "faq": "informatyk"
+ },
+ {
+  "q": "Co robi technik elektronik?",
+  "faq": "elektronik"
+ },
+ {
+  "q": "Czym zajmuje się elektryk?",
+  "faq": "elektryk"
+ },
+ {
+  "q": "Czy można wyjechać na Erasmusa?",
+  "faq": "erasmus"
+ },
+ {
+  "q": "Jaki jest numer telefonu do sekretariatu?",
+  "faq": "kontakt"
+ },
+ {
+  "q": "Jaki jest adres szkoły?",
+  "faq": "kontakt"
+ },
+ {
+  "q": "Kto jest dyrektorką szkoły?",
+  "faq": "dyrektor"
+ },
+ {
+  "q": "Od kiedy istnieje szkoła?",
+  "faq": "historia"
+ },
+ {
+  "q": "Czy jesteś prawdziwym człowiekiem?",
+  "faq": "kim_jestes"
+ },
+ {
+  "q": "Jak masz na imię?",
+  "faq": "kim_jestes"
+ },
+ {
+  "q": "Jakie języki obce są w szkole?",
+  "faq": "jezyki"
+ },
+ {
+  "q": "Ile lat trwa technikum?",
+  "faq": "dlugosc_nauki"
+ },
+ {
+  "q": "Czy po szkole mogę iść na politechnikę?",
+  "faq": "studia"
+ },
+ {
+  "q": "Czy macie bursę albo internat?",
+  "faq": "internat"
+ },
+ {
+  "q": "Powiedz jakiś żart",
+  "faq": "dowcip"
+ },
+ {
+  "q": "Czy macie siłownię?",
+  "faq": "sport"
+ },
+ {
+  "q": "Ilu uczniów się u was uczy?",
+  "faq": "liczba_uczniow"
+ },
+ {
+  "q": "O której kończą się lekcje?",
+  "faq": "godziny_lekcji"
+ },
+ {
+  "q": "Ile punktów trzeba mieć na programistę?",
+  "faq": "progi_punktowe"
+ },
+ {
+  "q": "Czy w szkole można zjeść obiad?",
+  "faq": "stolowka"
+ },
+ {
+  "q": "Jak wam poszły matury?",
+  "faq": "matury_wyniki"
+ },
+ {
+  "q": "Czy muszę nosić mundurek?",
+  "faq": "mundurek"
+ },
+ {
+  "q": "Kiedy jest dzień otwarty?",
+  "faq": "dzien_otwarty"
+ },
+ {
+  "q": "Ile się zarabia po elektroniku?",
+  "faq": "zarobki"
+ },
+ {
+  "q": "Ile osób liczy klasa?",
+  "faq": "liczebnosc_klas"
+ },
+ {
+  "q": "Jak dojechać autobusem?",
+  "faq": "dojazd"
+ },
+ {
+  "q": "Czy macie drukarkę trzy de?",
+  "faq": "druk_3d"
+ },
+ {
+  "q": "jakie kierunki moge wybrac",
+  "faq": "kierunki"
+ },
+ {
+  "q": "kim był stanisław staszyc",
+  "faq": "staszic"
+ },
+ {
+  "q": "czy jest internet w szkole dla uczniów z daleka",
+  "faq": "internat"
+ },
+ {
+  "q": "czym zajmuje sie technik robotyk",
+  "faq": "robotyk"
+ },
+ {
+  "q": "Co to jest kondensator?",
+  "faq": null
+ },
+ {
+  "q": "Jaka jest dzisiaj pogoda?",
+  "faq": null
+ },
+ {
+  "q": "Czy w szkole jest klub szachowy?",
+  "faq": null
+ },
+ {
+  "q": "Ile kosztuje kurs spawania?",
+  "faq": null
+ },
+ {
+  "q": "Jak działa tranzystor?",
+  "faq": null
+ },
+ {
+  "q": "Kto napisał Lalkę?",
+  "faq": null
+ },
+ {
+  "q": "Czy mogę przyjść z psem?",
+  "faq": null
+ },
+ {
+  "q": "Jaki procesor kupić do gier?",
+  "faq": null
+ },
+ {
+  "q": "Czy w szkole uczy się pan Nowak?",
+  "faq": null
+ },
+ {
+  "q": "Czy szkoła ma parking?",
+  "faq": null
+ },
+ {
+  "q": "Jakie książki są w bibliotece?",
+  "faq": null
+ },
+ {
+  "q": "Czy jest szatnia?",
+  "faq": null
+ },
+ {
+  "q": "Kiedy są ferie zimowe?",
+  "faq": null
+ },
+ {
+  "q": "Co to jest rezystor?",
+  "faq": null
+ },
+ {
+  "q": "Czy macie samorząd uczniowski?",
+  "faq": null
+ },
+ {
+  "q": "Jaki jest wzór na pole koła?",
+  "faq": null
+ }
+]

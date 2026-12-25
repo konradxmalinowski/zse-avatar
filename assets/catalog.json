@@ -1,0 +1,281 @@
+{
+ "format": 1,
+ "items": [
+  {
+   "id": "asr-parakeet",
+   "kind": "asr",
+   "name": "Parakeet TDT 0.6b v3",
+   "description": "Rozpoznawanie mowy, 25 języków europejskich, działa na procesorze.",
+   "license": "CC-BY-4.0",
+   "source": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3",
+   "version": "v3-int8",
+   "disk_mb": 660,
+   "required": true,
+   "files": [
+    {
+     "urls": [
+      "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2"
+     ],
+     "sha256": "45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d",
+     "size": 488140948,
+     "unpack": "tar.bz2",
+     "strip": 1,
+     "keep": [
+      "encoder.int8.onnx",
+      "encoder.int8.weights",
+      "decoder.int8.onnx",
+      "joiner.int8.onnx",
+      "tokens.txt",
+      "README.md"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "vad-silero",
+   "kind": "vad",
+   "name": "Silero VAD",
+   "description": "Wykrywa, kiedy ktoś mówi.",
+   "license": "MIT",
+   "source": "https://github.com/snakers4/silero-vad",
+   "version": "4",
+   "disk_mb": 1,
+   "required": true,
+   "files": [
+    {
+     "urls": [
+      "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx"
+     ],
+     "sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
+     "size": 643854,
+     "path": "silero_vad.onnx"
+    }
+   ]
+  },
+  {
+   "id": "voice-mc-speech",
+   "kind": "voice",
+   "name": "Głos mc_speech",
+   "description": "Głos męski Konrada.",
+   "license": "CC0-1.0",
+   "source": "https://huggingface.co/rhasspy/piper-voices",
+   "version": "1.0.0",
+   "disk_mb": 82,
+   "required": true,
+   "files": [
+    {
+     "urls": [
+      "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-pl_PL-mc_speech-medium.tar.bz2"
+     ],
+     "sha256": "6252744660fb9d2e4c93589b88d8d738df5003b0c651e52ed1202539aed77649",
+     "size": 67234285,
+     "unpack": "tar.bz2",
+     "strip": 1
+    }
+   ]
+  },
+  {
+   "id": "voice-darkman",
+   "kind": "voice",
+   "name": "Głos darkman",
+   "description": "Głos męski, niższy.",
+   "license": "CC0-1.0",
+   "source": "https://huggingface.co/rhasspy/piper-voices",
+   "version": "1.0.0",
+   "disk_mb": 82,
+   "required": false,
+   "files": [
+    {
+     "urls": [
+      "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-pl_PL-darkman-medium.tar.bz2"
+     ],
+     "sha256": "444727aa46eb6db645a2bc88fe73868e4bd7596b7f56ca39fad5ef53c41210d4",
+     "size": 67215635,
+     "unpack": "tar.bz2",
+     "strip": 1
+    }
+   ]
+  },
+  {
+   "id": "voice-gosia",
+   "kind": "voice",
+   "name": "Głos gosia",
+   "description": "Głos żeński.",
+   "license": "CC0-1.0",
+   "source": "https://huggingface.co/rhasspy/piper-voices",
+   "version": "1.0.0",
+   "disk_mb": 82,
+   "required": false,
+   "files": [
+    {
+     "urls": [
+      "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-pl_PL-gosia-medium.tar.bz2"
+     ],
+     "sha256": "75bd34dcbdc4dd98d763954756b4b34b4208100497c836381542e4d73dcefa9c",
+     "size": 67211182,
+     "unpack": "tar.bz2",
+     "strip": 1
+    }
+   ]
+  },
+  {
+   "id": "runtime-llm",
+   "kind": "runtime",
+   "name": "llama.cpp b13706",
+   "description": "Silnik modeli językowych (Vulkan i procesor).",
+   "license": "MIT",
+   "source": "https://github.com/ggml-org/llama.cpp",
+   "version": "b13706",
+   "disk_mb": 82,
+   "required": false,
+   "files": [
+    {
+     "urls": [
+      "https://github.com/ggml-org/llama.cpp/releases/download/b13706/llama-b13706-bin-win-vulkan-x64.zip"
+     ],
+     "sha256": "ffe4a2e0710648b2077df4f37afd434317ced4610ba9280b3a8970bb8460f6ac",
+     "size": 31191548,
+     "unpack": "zip",
+     "strip": 0
+    }
+   ],
+   "platform": "windows"
+  },
+  {
+   "id": "runtime-llm",
+   "kind": "runtime",
+   "name": "llama.cpp b13706",
+   "description": "Silnik modeli językowych (Vulkan i procesor).",
+   "license": "MIT",
+   "source": "https://github.com/ggml-org/llama.cpp",
+   "version": "b13706",
+   "disk_mb": 80,
+   "required": false,
+   "files": [
+    {
+     "urls": [
+      "https://github.com/ggml-org/llama.cpp/releases/download/b13706/llama-b13706-bin-ubuntu-vulkan-x64.tar.gz"
+     ],
+     "sha256": "039ade5856afd04b78fd2547ce91601de6a8d9d8951716fd5f7c834a5197d2ff",
+     "size": 29524027,
+     "unpack": "tar.gz",
+     "strip": 1
+    }
+   ],
+   "platform": "linux"
+  },
+  {
+   "id": "llm-qwen3.5-2b",
+   "kind": "llm",
+   "name": "Qwen3.5 2B",
+   "description": "Najlżejszy. Dla komputerów z 8 GB RAM.",
+   "license": "Apache-2.0",
+   "source": "https://huggingface.co/Qwen/Qwen3.5-2B",
+   "version": "Q4_K_M",
+   "disk_mb": 1222,
+   "required": false,
+   "files": [
+    {
+     "urls": [
+      "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf",
+      "https://huggingface.co/volantis-labs/qwen3.5-2b/resolve/main/Qwen3.5-2B-Q4_K_M.gguf",
+      "https://huggingface.co/Misakachain/Qwen3.5-2B/resolve/main/Qwen3.5-2B-Q4_K_M.gguf"
+     ],
+     "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+     "size": 1280835840,
+     "path": "model.gguf"
+    }
+   ]
+  },
+  {
+   "id": "llm-qwen3.5-4b",
+   "kind": "llm",
+   "name": "Qwen3.5 4B",
+   "description": "Zalecany. Karta od 6 GB albo procesor z 6 rdzeniami i 12 GB RAM.",
+   "license": "Apache-2.0",
+   "source": "https://huggingface.co/Qwen/Qwen3.5-4B",
+   "version": "Q4_K_M",
+   "disk_mb": 2871,
+   "required": false,
+   "files": [
+    {
+     "urls": [
+      "https://huggingface.co/bartowski/Qwen_Qwen3.5-4B-GGUF/resolve/ba06320255db2dbec194dad738d066be90dabf29/Qwen_Qwen3.5-4B-Q4_K_M.gguf",
+      "https://huggingface.co/bartowski/Qwen_Qwen3.5-4B-GGUF/resolve/main/Qwen_Qwen3.5-4B-Q4_K_M.gguf"
+     ],
+     "sha256": "13c16f426047e2de38cd075bdade4a7bcbc8c774384876f677740cda65f8a983",
+     "size": 3010000000,
+     "path": "model.gguf"
+    }
+   ]
+  },
+  {
+   "id": "llm-qwen3.5-9b",
+   "kind": "llm",
+   "name": "Qwen3.5 9B",
+   "description": "Najdokładniejszy. Karta od 10 GB pamięci.",
+   "license": "Apache-2.0",
+   "source": "https://huggingface.co/Qwen/Qwen3.5-9B",
+   "version": "Q4_K_M",
+   "disk_mb": 5418,
+   "required": false,
+   "files": [
+    {
+     "urls": [
+      "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q4_K_M.gguf",
+      "https://huggingface.co/tinnlab/Qwen3.5-9B-GGUF/resolve/main/Qwen3.5-9B-Q4_K_M.gguf"
+     ],
+     "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+     "size": 5680522464,
+     "path": "model.gguf"
+    }
+   ]
+  },
+  {
+   "id": "face-live",
+   "kind": "face",
+   "name": "LivePortrait",
+   "description": "Render twarzy na żywo. Windows z kartą graficzną od 4 GB pamięci.",
+   "license": "MIT",
+   "source": "https://github.com/KlingAIResearch/LivePortrait",
+   "version": "facefusion 3.0.0",
+   "disk_mb": 323,
+   "required": false,
+   "files": [
+    {
+     "urls": [
+      "https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0/live_portrait_feature_extractor.onnx"
+     ],
+     "sha256": "980d26afc9af6d1b6c946329df08b89a4a8582c9bb668d9475f5254e69434d15",
+     "size": 3354251,
+     "path": "live_portrait_feature_extractor.onnx"
+    },
+    {
+     "urls": [
+      "https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0/live_portrait_motion_extractor.onnx"
+     ],
+     "sha256": "ef4a00ff50d5d864994eeecb226dc3b298e62afacec8fa4fc8b912835ec4b0ab",
+     "size": 112636642,
+     "path": "live_portrait_motion_extractor.onnx"
+    },
+    {
+     "urls": [
+      "https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0/live_portrait_stitcher.onnx"
+     ],
+     "sha256": "c6683427edf3e0c3a86e61b1dea1e6dad56c557f5e711fec93966cfb34fd5f87",
+     "size": 193259,
+     "path": "live_portrait_stitcher.onnx"
+    },
+    {
+     "urls": [
+      "https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0/live_portrait_generator.onnx"
+     ],
+     "sha256": "db9274114fed504226c5921fc736b9558505e68682e7448631aea7b62cb3048a",
+     "size": 222263347,
+     "path": "live_portrait_generator.onnx"
+    }
+   ],
+   "platform": "windows"
+  }
+ ]
+}

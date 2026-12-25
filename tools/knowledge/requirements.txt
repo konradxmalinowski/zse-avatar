@@ -1,0 +1,7 @@
+requests
+trafilatura
+lxml
+pypdf
+python-docx
+pytesseract
+Pillow
