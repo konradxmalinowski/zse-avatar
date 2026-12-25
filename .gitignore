@@ -12,7 +12,7 @@ __pycache__/
 /models/
 /downloads/
 /avatar_src/
-/assets/
+# (the old local "assets" folder is gone; assets/ now holds the characters and head motion of the app)
 /data/
 *.pth
 *.onnx
@@ -33,3 +33,6 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 /eval/stats/
+/target
+node_modules
+/app/ui/dist

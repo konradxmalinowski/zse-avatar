@@ -1,0 +1,88 @@
+# Renders the motion pack of a character (thousands of pictures, hours of CPU time) in 20 parallel jobs.
+# The result is attached to a draft release; a maintainer looks at it and publishes the draft.
+name: Paczka ruchu awatara
+
+on:
+  push:
+    branches: [main, "rebuild/**"]
+    paths:
+      - assets/motion.json
+      - assets/characters/**
+      - crates/zse-worker/src/face/pack.rs
+      - crates/zse-worker/src/face/lp.rs
+      - .github/workflows/avatar-pack.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: avatar-pack-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SHARDS: 20
+  ORT: 1.31.1
+  CHARACTER: konrad
+  LP: https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0
+
+jobs:
+  worker:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y libclang-dev
+      - run: cargo build --release --locked -p zse-worker
+      - uses: actions/upload-artifact@v4
+        with: { name: worker, path: target/release/zse-worker, retention-days: 1 }
+
+  render:
+    needs: worker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: worker }
+      - name: Modele i ONNX Runtime
+        run: |
+          mkdir lp && for m in feature_extractor motion_extractor stitcher generator; do
+            curl -fsSL --retry 5 -o lp/live_portrait_$m.onnx $LP/live_portrait_$m.onnx; done
+          curl -fsSL --retry 5 https://github.com/microsoft/onnxruntime/releases/download/v$ORT/onnxruntime-linux-x64-$ORT.tgz | tar xz
+      - name: Render
+        run: |
+          chmod +x zse-worker
+          ZSE_ORT_LIB=$PWD/onnxruntime-linux-x64-$ORT/lib/libonnxruntime.so ./zse-worker face-pack --model lp \
+            --character assets/characters/$CHARACTER --motion assets/motion.json --parts parts \
+            --threads $(nproc) --shard ${{ matrix.shard }}/$SHARDS
+      - uses: actions/upload-artifact@v4
+        with: { name: "parts-${{ matrix.shard }}", path: parts, retention-days: 2 }
+
+  merge:
+    needs: render
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: worker }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "parts-*", path: parts, merge-multiple: true }
+      - name: Scalenie
+        run: |
+          mkdir lp && for m in feature_extractor motion_extractor stitcher generator; do
+            curl -fsSL --retry 5 -o lp/live_portrait_$m.onnx $LP/live_portrait_$m.onnx; done
+          curl -fsSL --retry 5 https://github.com/microsoft/onnxruntime/releases/download/v$ORT/onnxruntime-linux-x64-$ORT.tgz | tar xz
+          chmod +x zse-worker
+          ZSE_ORT_LIB=$PWD/onnxruntime-linux-x64-$ORT/lib/libonnxruntime.so ./zse-worker face-pack --model lp \
+            --character assets/characters/$CHARACTER --motion assets/motion.json --parts parts --merge 1 --out $CHARACTER.zsepack
+          sha256sum $CHARACTER.zsepack | tee $CHARACTER.zsepack.sha256
+      - name: Szkic wydania z paczką
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          TAG=character-$CHARACTER-${GITHUB_SHA::7}
+          gh release create $TAG --draft --prerelease --target $GITHUB_SHA --title "Postać: $CHARACTER (${GITHUB_SHA::7})" \
+            --notes "Paczka ruchu dla programu ZSE Avatar. To nie jest instalator." $CHARACTER.zsepack $CHARACTER.zsepack.sha256
