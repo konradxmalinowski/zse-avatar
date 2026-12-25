@@ -4,7 +4,7 @@ import { character } from "./characters";
 
 /** The head is a live picture laid over the photo it was made from; its soft edges make the seam invisible. */
 export function Face({ who }: { who: string }) {
-  const { photo, head } = character(who);
+  const { photo, frame, head } = character(who);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [live, setLive] = useState(false);
   useEffect(() => {
@@ -23,7 +23,7 @@ export function Face({ who }: { who: string }) {
     return () => { gone = true; };
   }, []);
   return (
-    <div className="person">
+    <div className="person" style={frame}>
       <img src={photo} alt="Konrad, wirtualny ambasador szkoły" draggable={false} />
       <canvas ref={canvas} width={512} height={512} className={live ? "on" : ""} style={head} aria-hidden />
     </div>
