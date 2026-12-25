@@ -5,6 +5,11 @@
 //! Requests come on stdin, results go to stdout (see `zse-ipc`). The process ends when stdin closes.
 //! `zse-worker face-pack ...` renders the motion pack used on computers without a fast GPU.
 
+// espeak-ng looks for its data in the registry, but its crate does not link the library that needs.
+#[cfg(windows)]
+#[link(name = "advapi32")]
+unsafe extern "system" {}
+
 mod asr;
 mod face;
 mod mel;

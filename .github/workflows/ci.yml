@@ -25,8 +25,8 @@ jobs:
     timeout-minutes: 60
     defaults: { run: { shell: bash } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm, cache-dependency-path: desktop/ui/package-lock.json }
       - uses: Swatinem/rust-cache@v2
       - name: Biblioteki systemowe
@@ -57,10 +57,8 @@ jobs:
   dependencies:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: rustsec/audit-check@v2
-        with: { token: "${{ github.token }}" }
-        continue-on-error: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}
+      - uses: actions/checkout@v5
+      - run: cargo install cargo-audit --locked && cargo audit
       - run: npm audit --omit=dev --audit-level=high
         working-directory: desktop/ui
 
@@ -68,6 +66,6 @@ jobs:
   old-computers:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
       - run: bash tools/build/test-old-computer.sh
