@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f2ec">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Konrad: a school's talking avatar on one graphics card</title>
   <meta name="description" content="A Polish-speaking avatar for a technical school in Zduńska Wola, Poland. It listens, looks up the answer and speaks locally, on one 8 GB NVIDIA card.">
   <link rel="canonical" href="https://konradxmalinowski.github.io/zse-avatar/en/">
@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en_GB">
   <meta property="og:url" content="https://konradxmalinowski.github.io/zse-avatar/en/">
-  <meta property="og:image" content="https://konradxmalinowski.github.io/zse-avatar/konrad.jpg">
+  <meta property="og:image" content="https://konradxmalinowski.github.io/zse-avatar/rozmowa.jpg">
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../site.css">
   <script src="../talk.js" defer></script>
@@ -25,8 +25,8 @@
   <header class="top"><div class="wrap">
     <a class="name" href="./"><img src="../icon.svg" width="28" height="28" alt="">Konrad, the ZSE avatar</a>
     <nav aria-label="Main">
-      <a href="#answers">Answers</a>
-      <a href="#measured">Measured</a>
+      <a href="#screens">Screens</a>
+      <a href="#measurements">Measurements</a>
       <a href="#install">Install</a>
       <a href="../" hreflang="pl" lang="pl">Polski</a>
     </nav>
@@ -35,109 +35,88 @@
   <main id="main" class="wrap">
     <section class="hero">
       <div class="intro">
-        <h1>Konrad knows one school and runs on one graphics card.</h1>
-        <div>
-          <p class="lead">He is the talking avatar of ZSE, a technical school in Zduńska Wola, Poland. I made him for the school's stand on its Patron's Day. You hold a button, ask a question, and he answers in Polish, with a voice and moving lips. Once installed he needs neither the internet nor a paid API.</p>
-          <p class="actions">
-            <a class="button" href="#install">Run it yourself</a>
-            <a href="https://github.com/konradxmalinowski/zse-avatar">Source on GitHub</a>
-          </p>
-        </div>
+        <h1>An android that answers questions about a school.</h1>
+        <p class="lead">Konrad is the virtual ambassador of a technical secondary school in Zduńska Wola, Poland. I built him for the school stand on its patron’s day. You hold a button and ask, and he answers aloud in Polish with moving lips.</p>
+        <p class="actions">
+          <a class="button" href="#install">Run it yourself</a>
+          <a href="https://github.com/konradxmalinowski/zse-avatar">Code on GitHub</a>
+        </p>
+        <p class="muted">One 8&nbsp;GB NVIDIA card. Once installed, no internet and no paid APIs.</p>
       </div>
-
       <figure class="talk">
-        <div class="window" id="talk">
-          <p class="address">localhost:8010</p>
+        <div class="kiosk" id="talk">
           <div class="face">
-            <img src="../konrad.jpg" width="640" height="718" fetchpriority="high" alt="Konrad: a generated portrait of an android with a human face, a white collar and a visible mechanism at the neck">
+            <video src="../konrad.mp4" poster="../android.jpg" width="720" height="942" muted loop playsinline preload="none" aria-label="Konrad: a generated portrait of an android with a human face, in white armour with a visible mechanism at the neck"></video>
             <p>Konrad</p>
+            <button type="button" class="motion" data-stop="Stop the motion" data-play="Start the motion" hidden>Start the motion</button>
           </div>
-          <div class="panel">
-            <div class="answers" aria-live="polite">
-              <article>
-                <h2>Are you real?</h2>
-                <p>I'm Konrad, the virtual ambassador of the School of Electronics. I'm a computer program, artificial intelligence, and not a real person. The way I look on the screen is generated. I recognise speech, look for answers in information about the school and talk with a speech synthesiser. Everything runs locally, on a computer in our school.</p>
-                <p class="source">Source: FAQ</p>
-              </article>
-              <article>
-                <h2>Which courses can I choose?</h2>
-                <p>Our technical secondary school teaches six trades: IT technician, programmer, electronics technician, automation technician, electrician and robotics technician. In our vocational school you can train as an electronics fitter or an electrician. The technical school is two in one: you finish with the matura exam and a trade.</p>
-                <p class="source">Source: FAQ</p>
-              </article>
-              <article>
-                <h2>Do I have to wear a uniform?</h2>
-                <p>Yes, our school has a uniform: a dark, plain jacket in a shade of grey, navy or black, with white stripes on the cuffs. As many stripes as the year you are in. An ID badge goes with it. On some days the head may lift the uniform rule.</p>
-                <p class="source">Source: FAQ</p>
-              </article>
-              <article>
-                <h2>Is it easy to find a job as an electrician?</h2>
-                <p>An electrical technician deals with installations and repairs of equipment, and today works with solar panels more and more often. At our technical school you can learn this trade under the eye of experienced teachers. If you want to know more about admissions or their dates, it is best to call the school office.</p>
-                <p class="source">Source: knowledge base and language model, recorded in a test</p>
-              </article>
-              <article>
-                <h2>Tell me a joke.</h2>
-                <p>Why isn't an electronics student afraid of tests? Because the connections are always good! And if you want to know what lessons in our workshops really look like, ask me about the courses.</p>
-                <p class="source">Source: FAQ</p>
-              </article>
-            </div>
-            <div class="ask" role="group" aria-label="Ask a question" hidden></div>
+          <div class="answers" aria-live="polite">
+            <article>
+              <h2>Are you real?</h2>
+              <p>I am a computer program, an artificial intelligence, and not a real person. The way I look on screen is generated.</p>
+            </article>
+            <article>
+              <h2>Which courses can I choose?</h2>
+              <p>Our technical school trains six professions: IT technician, programmer, electronics technician, automation technician, electrician and robotics technician.</p>
+            </article>
+            <article>
+              <h2>Do I have to wear a uniform?</h2>
+              <p>Yes, our school has a uniform: a dark, plain jacket in grey, navy or black, with white stripes on the cuffs. As many stripes as the year you are in.</p>
+            </article>
+            <article>
+              <h2>Tell me a joke.</h2>
+              <p>Why is an electronics technician not afraid of tests? Because the connections are always good!</p>
+            </article>
           </div>
+          <div class="ask" role="group" aria-label="Ask a question" hidden></div>
         </div>
-        <figcaption class="muted">Konrad's own answers to these questions, translated and without the voice: he speaks only Polish. The android's face is generated, and no such person exists.</figcaption>
+        <figcaption class="muted">Konrad’s answers, shortened, translated and without the voice. The face is AI generated, and no such person exists.</figcaption>
       </figure>
     </section>
 
-    <section id="answers" class="split" aria-labelledby="answers-title">
-      <div>
-        <h2 id="answers-title">Where the answers come from</h2>
-        <p>Konrad starts with the source that can be trusted most. He moves on to the next one when it is not enough.</p>
-      </div>
-      <div>
-        <ol class="order">
-          <li><h3>FAQ</h3><p>A question with the same meaning gets an answer that was written and checked in advance. The language model takes no part in it.</p></li>
-          <li><h3>Knowledge base and language model</h3><p>The model builds the answer from passages of 357 school documents. Every number has to appear in them, otherwise the answer is dropped.</p></li>
-          <li><h3>"I don't have reliable information"</h3><p>Konrad says he does not want to guess and gives the phone number of the school office.</p></li>
-        </ol>
-        <p>Questions and answers also pass a word filter. Questions about self-harm, suicide and violence against a child get a fixed text with 116 111, the Polish helpline for children and teenagers.</p>
+    <section id="screens" aria-labelledby="screens-title">
+      <h2 id="screens-title">By voice at the stand, in writing on a phone</h2>
+      <p class="muted">These are screenshots of the real interface, in Polish, with a sample conversation.</p>
+      <div class="screens">
+        <figure>
+          <figcaption><h3>Conversation</h3><p>Konrad on the left, the questions and answers on the right. You talk while holding the button or the space bar.</p></figcaption>
+          <img src="../rozmowa.jpg" width="1500" height="938" loading="lazy" alt="The conversation screen: the android on the left, a question about courses, the answer and a blue microphone button on the right">
+        </figure>
+        <figure class="phone">
+          <figcaption><h3>Chat</h3><p>The same knowledge without the voice, also for other devices on the network.</p></figcaption>
+          <img src="../czat.jpg" width="600" height="1298" loading="lazy" alt="The chat on a phone: a question about the uniform, Konrad’s answer and a text field">
+        </figure>
       </div>
     </section>
 
-    <section aria-labelledby="hardware-title">
-      <h2 id="hardware-title">What runs on the card and what on the processor</h2>
-      <table>
-        <thead><tr><th scope="col">What Konrad does</th><th scope="col">With</th><th scope="col">Where</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Recognises speech</th><td>Whisper large-v3 (int8)</td><td>card</td></tr>
-          <tr><th scope="row">Searches the FAQ and documents</th><td>mmlw-retrieval-roberta-base and NumPy</td><td>processor</td></tr>
-          <tr><th scope="row">Builds the answer</th><td>qwen3.5:4b in Ollama</td><td>card</td></tr>
-          <tr><th scope="row">Speaks</th><td>Piper, the mc_speech voice</td><td>processor</td></tr>
-          <tr><th scope="row">Moves his lips</th><td>wav2lip 256, 25 frames per second</td><td>card</td></tr>
-        </tbody>
-      </table>
-      <p>All of it takes 6.5-7.4&nbsp;GB of the 8.1&nbsp;GB on an RTX 5060, and about 1.5&nbsp;GB of that is the Windows desktop. Picture and voice reach the browser over WebRTC.</p>
+    <section aria-labelledby="more-title">
+      <h2 id="more-title">What happens when you let go of the button</h2>
+      <dl class="more">
+        <div><dt>Listens</dt><dd>Whisper turns speech into text in about half a second.</dd></div>
+        <div><dt>Checks the FAQ</dt><dd>A known question gets an answer that was written and checked in advance.</dd></div>
+        <div><dt>Asks the model</dt><dd>For the rest, qwen3.5 builds an answer from 357 school documents.</dd></div>
+        <div><dt>Checks numbers</dt><dd>Every number has to be in the documents, or the answer is dropped.</dd></div>
+        <div><dt>Speaks</dt><dd>The first word comes after 1-1.6&nbsp;s. Piper makes the voice.</dd></div>
+        <div><dt>Moves his lips</dt><dd>Wav2lip matches the lips to the voice at 25 frames a second.</dd></div>
+        <div><dt>Admits it</dt><dd>With no reliable information, he gives the school office number.</dd></div>
+        <div><dt>Handles a crisis</dt><dd>Questions about suicide or violence get a fixed text with the 116 111 helpline.</dd></div>
+      </dl>
     </section>
 
-    <section id="measured" class="split" aria-labelledby="measured-title">
+    <section id="measurements" class="split" aria-labelledby="noise-title">
       <div>
-        <h2 id="measured-title">How long you wait</h2>
-        <dl class="times">
-          <div><dt>Recognising a question of 3-4&nbsp;s</dt><dd>0.4-0.6&nbsp;s</dd></div>
-          <div><dt>First word of an answer from the FAQ</dt><dd>about 1.6&nbsp;s</dd></div>
-          <div><dt>First word of an answer from the model</dt><dd>1-1.5&nbsp;s</dd></div>
-          <div><dt>Interrupting Konrad with the button</dt><dd>under 0.05&nbsp;s</dd></div>
-        </dl>
+        <h2 id="noise-title">How much he understands in noise</h2>
+        <p>A stand is loud, so I tested 50 questions read by three synthetic voices. What counts is whether Konrad picks the same answer as for the typed question.</p>
       </div>
       <div>
-        <h2>How much he understands in noise</h2>
         <table class="noise">
-          <thead><tr><th scope="col">Computer</th><th scope="col">Quiet</th><th scope="col">Chatter 10&nbsp;dB</th><th scope="col">Chatter 5&nbsp;dB</th></tr></thead>
+          <thead><tr><th scope="col">Computer</th><th scope="col">Quiet</th><th scope="col">Noise 10&nbsp;dB</th><th scope="col">Noise 5&nbsp;dB</th></tr></thead>
           <tbody>
             <tr><th scope="row">8&nbsp;GB card</th><td>99%</td><td>95%</td><td>92%</td></tr>
-            <tr><th scope="row">Laptop with a 6&nbsp;GB card, smaller Whisper</th><td>99%</td><td>91%</td><td>86%</td></tr>
+            <tr><th scope="row">6&nbsp;GB card, smaller Whisper</th><td>99%</td><td>91%</td><td>86%</td></tr>
           </tbody>
         </table>
-        <p>These are 50 questions read by three synthetic voices. What counts is whether Konrad picks the same answer as for a typed question. 5&nbsp;dB is a loud hall.</p>
-        <p>Chatter alone, with no question, turned into some text in 40 recordings out of 40. That is why Konrad listens only while someone holds the button. <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/eval/asr_intent.md">Full report</a> (in Polish)</p>
+        <p>Noise alone, with no question, produced some text in 40 recordings out of 40. That is why Konrad only listens while the button is held. <a href="https://github.com/konradxmalinowski/zse-avatar/blob/main/eval/asr_intent.md">Full report</a></p>
       </div>
     </section>
 
