@@ -147,8 +147,8 @@ pub fn build(a: &Args) -> Result<()> {
             let k = lp.target(&l)?;
             let rgb = lp.render(&k)?;
             let jpg = match job {
-                Job::Frame => encode(&rgb, SIZE, SIZE, 90),
-                Job::Shape(..) => encode(&crop(&rgb, ch.mouth), ch.mouth[2] as usize, ch.mouth[3] as usize, 90),
+                Job::Frame => encode(&rgb, SIZE, SIZE, 88),
+                Job::Shape(..) => encode(&crop(&rgb, ch.mouth), ch.mouth[2] as usize, ch.mouth[3] as usize, 88),
             };
             // Write then rename: an interrupted run never leaves half a picture behind.
             let tmp = out.with_extension("tmp");
