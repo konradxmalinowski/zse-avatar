@@ -1,0 +1,75 @@
+# Installs ZSE Avatar on a clean Windows, talks to it, kills it, upgrades and removes it.
+$ErrorActionPreference = 'Stop'
+New-Item -ItemType Directory -Force result | Out-Null
+function Ok($t) { Write-Host "OK  $t" }
+function Need($c, $t) { if (-not $c) { throw $t } }
+$setup = (Get-ChildItem in\*-setup.exe)[0].FullName
+$app = "$env:LOCALAPPDATA\ZSE Avatar"
+
+Start-Process $setup -ArgumentList '/S' -Wait
+foreach ($f in 'zse-avatar.exe', 'zse-worker.exe', 'onnxruntime.dll', 'DirectML.dll', 'catalog.json', 'characters\konrad\motion.zsepack', 'uninstall.exe') {
+  Need (Test-Path "$app\$f") "brak $f"
+}
+Ok "zainstalowany bez uprawnien administratora: $app"
+$desk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'ZSE Avatar.lnk'
+Need (Test-Path $desk) 'brak skrotu na pulpicie'
+Ok 'skrot na pulpicie'
+
+$env:ZSE_DATA_DIR = "$PWD\data"
+$env:ZSE_WORKER = "$app\zse-worker.exe"; $env:ZSE_RESOURCES = $app; $env:ZSE_ORT_LIB = "$app\onnxruntime.dll"
+$tool = (Resolve-Path tool\zse-tool.exe).Path
+& $tool hw; Need ($LASTEXITCODE -eq 0) 'hw'
+& $tool install asr-parakeet vad-silero voice-mc-speech runtime-llm; Need ($LASTEXITCODE -eq 0) 'install'
+& $tool talk 'Jakie kierunki mogę wybrać?' 'Czy jest internat?' 'Kim był Stanisław Staszic?'; Need ($LASTEXITCODE -eq 0) 'talk'
+Ok 'rozmowa glosowa'
+Remove-Item Env:ZSE_WORKER, Env:ZSE_RESOURCES, Env:ZSE_ORT_LIB
+
+function Shot($name) {
+  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+  $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $i = New-Object Drawing.Bitmap $b.Width, $b.Height
+  [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
+  $i.Save("$PWD\result\$name.png")
+}
+$log = "$env:ZSE_DATA_DIR\logs\zse-avatar.log"
+Start-Process "$app\zse-avatar.exe"; Start-Sleep 12; Shot 'first-run'
+Need (Get-Process zse-avatar -ErrorAction SilentlyContinue) 'okno sie zamknelo'
+Ok 'okno dziala (pierwsze uruchomienie)'
+Stop-Process -Name zse-avatar -Force; Start-Sleep 2
+
+[IO.File]::WriteAllText("$env:ZSE_DATA_DIR\data\settings.json", '{"version":1,"setup_done":true,"llm":"none","check_updates":false,"volume":0.35}')
+Clear-Content $log
+Start-Process "$app\zse-avatar.exe"
+for ($n = 0; $n -lt 90; $n++) { $t = Get-Content $log -Raw -ErrorAction SilentlyContinue; if ($t -match 'asr: gotowy' -and $t -match 'face: gotowy') { break }; Start-Sleep 1 }
+Start-Sleep 5; Shot 'talk'
+Copy-Item $log result\app.log
+Need (@(Get-Process zse-worker -ErrorAction SilentlyContinue).Count -eq 4) 'nie dzialaja cztery procesy'
+Ok 'rozmowa uruchomiona, cztery procesy'
+Stop-Process -Name zse-avatar -Force; Start-Sleep 3
+Need (-not (Get-Process zse-worker -ErrorAction SilentlyContinue)) 'procesy zostaly po awarii'
+Ok 'po zabiciu programu nic nie zostaje'
+
+# The same way an update runs: silent, over the running version, then start again.
+Start-Process "$app\zse-avatar.exe"; Start-Sleep 6
+Start-Process $setup -ArgumentList '/S', '/R' -Wait; Start-Sleep 8
+Need (Get-Process zse-avatar -ErrorAction SilentlyContinue) 'po aktualizacji program nie wstal'
+Need ((Get-Content "$env:ZSE_DATA_DIR\data\settings.json" -Raw) -match '0\.35') 'ustawienia zginely'
+Need (Test-Path "$env:ZSE_DATA_DIR\models\asr-parakeet\installed.json") 'modele zginely'
+Ok 'aktualizacja na dzialajacym programie zachowuje dane i uruchamia go ponownie'
+Stop-Process -Name zse-avatar -Force; Start-Sleep 2
+
+# DirectML: hosted machines have no graphics card, so only the honest failure can be checked here.
+& $tool install face-live; Need ($LASTEXITCODE -eq 0) 'face-live'
+$env:ZSE_ORT_LIB = "$app\onnxruntime.dll"
+$p = Start-Process "$app\zse-worker.exe" -PassThru -NoNewWindow -RedirectStandardOutput result\live.bin -RedirectStandardError result\live.txt -ArgumentList `
+  'face', '--mode', 'live', '--device', 'directml', '--model', "`"$env:ZSE_DATA_DIR\models\face-live`"", '--character', "`"$app\characters\konrad`"", '--motion', "`"$app\motion.json`""
+if (-not $p.WaitForExit(90000)) { $p.Kill() }
+$out = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes("$PWD\result\live.bin"))
+Write-Host 'Render na zywo przez DirectML na tej maszynie:' ($out.Substring(0, [Math]::Min(400, $out.Length)) -replace '[^\x20-\x7e]', ' ')
+Remove-Item result\live.bin
+
+Start-Process "$app\uninstall.exe" -ArgumentList '/S' -Wait; Start-Sleep 6
+Need (-not (Test-Path "$app\zse-avatar.exe")) 'program nie zostal usuniety'
+Need (-not (Test-Path $desk)) 'skrot nie zostal usuniety'
+Need (Test-Path "$env:ZSE_DATA_DIR\data\settings.json") 'ciche odinstalowanie nie moze usuwac danych'
+Ok 'odinstalowany'

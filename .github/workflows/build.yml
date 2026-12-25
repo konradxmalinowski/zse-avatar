@@ -1,0 +1,85 @@
+# Builds the installers and tries them the way a user would: on machines without Rust, Node, Python or WSL set up for
+# this project. Called by release.yml, and runs on every change of the rebuild branch and main.
+name: Instalatory
+
+on:
+  push:
+    branches: [main, "rebuild/**"]
+    paths-ignore: ["docs/**", "site/**", "**.md"]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}-${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, name: windows }
+          # The oldest supported Ubuntu, so the packages run on newer ones too.
+          - { os: ubuntu-22.04, name: linux }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: desktop/ui/package-lock.json }
+      - uses: Swatinem/rust-cache@v2
+      - name: Biblioteki systemowe
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libasound2-dev librsvg2-dev libclang-dev patchelf xdg-utils
+      - run: node tools/build/package.mjs
+      - run: cargo build --release --locked -p zse-core --bin zse-tool
+      - name: Pliki
+        run: |
+          mkdir out tool
+          cp target/release/bundle/*/*-setup.exe target/release/bundle/*/*.deb target/release/bundle/*/*.AppImage out/ 2>/dev/null || true
+          cp target/release/zse-tool* tool/ && rm -f tool/*.d tool/*.pdb
+          cd out && for f in *; do [ "$f" = "${f// /-}" ] || mv "$f" "${f// /-}"; done; ls -l
+      - uses: actions/upload-artifact@v4
+        with: { name: "installers-${{ matrix.name }}", path: out, if-no-files-found: error, retention-days: 14 }
+      - uses: actions/upload-artifact@v4
+        with: { name: "tool-${{ matrix.name }}", path: tool, retention-days: 3 }
+
+  try-windows:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix: { os: [windows-2022, windows-2025] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/build }
+      - uses: actions/download-artifact@v4
+        with: { name: installers-windows, path: in }
+      - uses: actions/download-artifact@v4
+        with: { name: tool-windows, path: tool }
+      - run: powershell -ExecutionPolicy Bypass -File tools/build/try-windows.ps1
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "try-${{ matrix.os }}", path: result, retention-days: 7 }
+
+  try-linux:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix: { image: ["ubuntu:22.04", "ubuntu:24.04", "debian:12"] }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/build }
+      - uses: actions/download-artifact@v4
+        with: { name: installers-linux, path: in }
+      - uses: actions/download-artifact@v4
+        with: { name: tool-linux, path: tool }
+      - run: docker run --rm -v "$PWD:/w" -w /w ${{ matrix.image }} bash tools/build/try-linux.sh
