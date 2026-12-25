@@ -63,16 +63,30 @@ Need (Test-Path "$env:ZSE_DATA_DIR\models\asr-parakeet\installed.json") 'modele 
 Ok 'aktualizacja na dzialajacym programie zachowuje dane i uruchamia go ponownie'
 Stop-Process -Name zse-avatar -Force; Start-Sleep 2
 
-# DirectML: hosted machines have no graphics card, so only the honest failure can be checked here.
+# These machines have no graphics card. A user who asks for live rendering here must still get a moving face.
+[IO.File]::WriteAllText("$env:ZSE_DATA_DIR\data\settings.json", '{"version":1,"setup_done":true,"llm":"none","check_updates":false,"face_mode":"live"}')
+Clear-Content $log
+Start-Process "$app\zse-avatar.exe"
+for ($n = 0; $n -lt 60 -and (Get-Content $log -Raw -ErrorAction SilentlyContinue) -notmatch 'face: gotowy: motion-pack'; $n++) { Start-Sleep 1 }
+Need ((Get-Content $log -Raw) -match 'face: gotowy: motion-pack') 'brak twarzy bez karty graficznej'
+Ok 'bez karty graficznej twarz pochodzi z paczki ruchu'
+Stop-Process -Name zse-avatar -Force; Start-Sleep 2
+
+# The live renderer itself: is DirectML available, and what does it say? Only reported, a software adapter may be refused.
 $env:ZSE_RESOURCES = $app
 & $tool install face-live; Need ($LASTEXITCODE -eq 0) 'face-live'
-$env:ZSE_ORT_LIB = "$app\onnxruntime.dll"
-$p = Start-Process "$app\zse-worker.exe" -PassThru -NoNewWindow -RedirectStandardOutput result\live.bin -RedirectStandardError result\live.txt -ArgumentList `
-  'face', '--mode', 'live', '--device', 'directml', '--model', "`"$env:ZSE_DATA_DIR\models\face-live`"", '--character', "`"$app\characters\konrad`"", '--motion', "`"$app\motion.json`""
-if (-not $p.WaitForExit(90000)) { $p.Kill() }
-$out = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes("$PWD\result\live.bin"))
-Write-Host 'Render na zywo przez DirectML na tej maszynie:' ($out.Substring(0, [Math]::Min(400, $out.Length)) -replace '[^\x20-\x7e]', ' ')
-Remove-Item result\live.bin
+$i = New-Object Diagnostics.ProcessStartInfo "$app\zse-worker.exe"
+$i.Arguments = "face --mode live --device directml --model `"$env:ZSE_DATA_DIR\models\face-live`" --character `"$app\characters\konrad`" --motion `"$app\motion.json`""
+$i.UseShellExecute = $false; $i.RedirectStandardInput = $true; $i.RedirectStandardOutput = $true; $i.RedirectStandardError = $true
+$i.EnvironmentVariables['ZSE_ORT_LIB'] = "$app\onnxruntime.dll"
+$p = [Diagnostics.Process]::Start($i)
+$err = $p.StandardError.ReadToEndAsync()
+$buf = New-Object byte[] 600
+$read = $p.StandardOutput.BaseStream.ReadAsync($buf, 0, 600)
+$null = $read.Wait(120000)
+Start-Sleep 5; if (-not $p.HasExited) { $p.Kill() }
+Write-Host 'Render na zywo przez DirectML:' (([Text.Encoding]::UTF8.GetString($buf)) -replace '[^\x20-\x7e]', '')
+Write-Host ($err.Result -split "`n" | Select-Object -Last 5)
 
 Run "$app\uninstall.exe" '/S'; Start-Sleep 6
 Need (-not (Test-Path "$app\zse-avatar.exe")) 'program nie zostal usuniety'

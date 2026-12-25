@@ -1,16 +1,16 @@
 # Pomiary i stan sprawdzenia
 
-Stan na 25 grudnia 2026, wersja 2.0.0. Maszyna robocza: 2 rdzenie procesora serwerowego, bez karty graficznej, Linux.
+Stan na 25 grudnia 2026, wersja 2.0.0. Maszyny: Linux z 2 rdzeniami i maszyny GitHuba (Windows, Linux) z 4 wątkami, wszystkie bez karty graficznej.
 To mniej niż w typowym laptopie, więc czasy na zwykłym komputerze powinny być krótsze.
 
 ## Od końca pytania do dźwięku
 
 | | Stara wersja (RTX 5060, 8 GB VRAM) | Nowa (2 rdzenie, bez karty) |
 |---|---|---|
-| Rozpoznanie mowy | ok. 0,5 s | 0,10-0,28 s |
+| Rozpoznanie mowy | ok. 0,5 s | 0,05-0,28 s |
 | Odpowiedź z FAQ | ok. 0,1 s | poniżej 0,02 s |
-| Głos | ok. 0,3 s | 0,14-0,43 s |
-| **Razem, odpowiedź z FAQ** | **ok. 1,6 s** | **0,25-0,91 s** |
+| Głos | ok. 0,3 s | 0,1-0,4 s |
+| **Razem, odpowiedź z FAQ** | **ok. 1,6 s** | **0,2-0,9 s** |
 | Obraz | 25 kl./s, ok. 3 GB VRAM | 25 kl./s, 0 VRAM, ok. 5 ms procesora na klatkę |
 | Przerwanie wypowiedzi | do kilkuset ms | poniżej 1 ms do ciszy w odtwarzaczu |
 
@@ -27,7 +27,8 @@ Kolumna „stara” pochodzi z dokumentacji poprzedniej wersji, nie z ponownego 
 | Okno i rdzeń | ok. 0,4 GB |
 | Model językowy 2B / 4B / 9B | ok. 1,9 / 3,6 / 6,4 GB (z obliczeń na podstawie rozmiaru, nie z pomiaru) |
 
-@@SOAK@@
+Tryb stoiska, praca ciągła (Linux): rdzeń 185 MB bez zmian przez 24 minuty, okno rośnie do ok. 275 MB i tam zostaje.
+Z zaproszeniem co 20 sekund rdzeń zatrzymuje się na ok. 220 MB. Całego dnia pracy nie sprawdzono.
 
 ## Rozpoznawanie mowy w hałasie
 
