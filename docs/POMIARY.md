@@ -20,7 +20,7 @@ Kolumna „stara” pochodzi z dokumentacji poprzedniej wersji, nie z ponownego 
 
 | Proces | RAM |
 |---|---|
-| Rozpoznawanie mowy | 1,1 GB |
+| Rozpoznawanie mowy | ok. 0,75 GB |
 | Głos | 0,2-0,3 GB |
 | Twarz z paczki | 0,1 GB |
 | Wykrywanie mowy | 0,03 GB |
