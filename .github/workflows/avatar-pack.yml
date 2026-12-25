@@ -3,10 +3,9 @@
 name: Paczka ruchu awatara
 
 on:
-  push: { branches: ["rebuild/**"], paths: [.github/workflows/avatar-pack.yml] }  # TEMPORARY
   workflow_dispatch:
     inputs:
-      character: { description: "Folder w assets/characters", default: konrad }
+      character: { description: "Folder w assets/characters", default: android }
 
 permissions:
   contents: read
@@ -18,7 +17,7 @@ concurrency:
 env:
   SHARDS: 20
   ORT: 1.31.1
-  CHARACTER: ${{ inputs.character || 'android' }}
+  CHARACTER: ${{ inputs.character }}
   LP: https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0
 
 jobs:

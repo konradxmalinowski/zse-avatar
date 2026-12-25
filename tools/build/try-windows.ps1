@@ -67,8 +67,9 @@ Stop-Process -Name zse-avatar -Force; Start-Sleep 2
 [IO.File]::WriteAllText("$env:ZSE_DATA_DIR\data\settings.json", '{"version":1,"setup_done":true,"llm":"none","check_updates":false,"face_mode":"live"}')
 Clear-Content $log
 Start-Process "$app\zse-avatar.exe"
-for ($n = 0; $n -lt 60 -and (Get-Content $log -Raw -ErrorAction SilentlyContinue) -notmatch 'face: gotowy: motion-pack'; $n++) { Start-Sleep 1 }
-Need ((Get-Content $log -Raw) -match 'face: gotowy: motion-pack') 'brak twarzy bez karty graficznej'
+for ($n = 0; $n -lt 60 -and "$(Get-Content $log -Raw -ErrorAction SilentlyContinue)" -notmatch 'face: gotowy: motion-pack'; $n++) { Start-Sleep 1 }
+Copy-Item $log result\live.log
+Need ("$(Get-Content $log -Raw)" -match 'face: gotowy: motion-pack') 'brak twarzy bez karty graficznej'
 Ok 'bez karty graficznej twarz pochodzi z paczki ruchu'
 Stop-Process -Name zse-avatar -Force; Start-Sleep 2
 
