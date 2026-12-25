@@ -128,3 +128,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   .broke li { grid-template-columns: minmax(0, 1fr); }
   th, td { padding-right: .6rem; }
 }
+@media (min-width: 700px) and (max-width: 960px) {
+  .hero { grid-template-columns: minmax(0, 1fr) 20rem; gap: 2rem; padding-top: 2rem; }
+  .hero h1 { font-size: 2.1rem; }
+}
