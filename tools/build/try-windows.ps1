@@ -1,4 +1,4 @@
-# Installs ZSE Avatar on a clean Windows, talks to it, kills it, upgrades and removes it.
+﻿# Installs ZSE Avatar on a clean Windows, talks to it, kills it, upgrades and removes it.
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force result | Out-Null
 function Ok($t) { Write-Host "OK  $t" }
@@ -64,6 +64,7 @@ Ok 'aktualizacja na dzialajacym programie zachowuje dane i uruchamia go ponownie
 Stop-Process -Name zse-avatar -Force; Start-Sleep 2
 
 # DirectML: hosted machines have no graphics card, so only the honest failure can be checked here.
+$env:ZSE_RESOURCES = $app
 & $tool install face-live; Need ($LASTEXITCODE -eq 0) 'face-live'
 $env:ZSE_ORT_LIB = "$app\onnxruntime.dll"
 $p = Start-Process "$app\zse-worker.exe" -PassThru -NoNewWindow -RedirectStandardOutput result\live.bin -RedirectStandardError result\live.txt -ArgumentList `

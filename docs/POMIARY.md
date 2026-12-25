@@ -1,0 +1,75 @@
+# Pomiary i stan sprawdzenia
+
+Stan na 25 grudnia 2026, wersja 2.0.0. Maszyna robocza: 2 rdzenie procesora serwerowego, bez karty graficznej, Linux.
+To mniej niż w typowym laptopie, więc czasy na zwykłym komputerze powinny być krótsze.
+
+## Od końca pytania do dźwięku
+
+| | Stara wersja (RTX 5060, 8 GB VRAM) | Nowa (2 rdzenie, bez karty) |
+|---|---|---|
+| Rozpoznanie mowy | ok. 0,5 s | 0,10-0,28 s |
+| Odpowiedź z FAQ | ok. 0,1 s | poniżej 0,02 s |
+| Głos | ok. 0,3 s | 0,14-0,43 s |
+| **Razem, odpowiedź z FAQ** | **ok. 1,6 s** | **0,25-0,91 s** |
+| Obraz | 25 kl./s, ok. 3 GB VRAM | 25 kl./s, 0 VRAM, ok. 5 ms procesora na klatkę |
+| Przerwanie wypowiedzi | do kilkuset ms | poniżej 1 ms do ciszy w odtwarzaczu |
+
+Kolumna „stara” pochodzi z dokumentacji poprzedniej wersji, nie z ponownego pomiaru.
+
+## Pamięć
+
+| Proces | RAM |
+|---|---|
+| Rozpoznawanie mowy | 1,1 GB |
+| Głos | 0,2-0,3 GB |
+| Twarz z paczki | 0,1 GB |
+| Wykrywanie mowy | 0,03 GB |
+| Okno i rdzeń | ok. 0,4 GB |
+| Model językowy 2B / 4B / 9B | ok. 1,9 / 3,6 / 6,4 GB (z obliczeń na podstawie rozmiaru, nie z pomiaru) |
+
+@@SOAK@@
+
+## Rozpoznawanie mowy w hałasie
+
+45 pytań po polsku z zakłóceniem gwarem. Liczy się, czy padła ta sama odpowiedź co na pytanie wpisane z klawiatury.
+
+| | Cicho | Gwar 10 dB | Gwar 5 dB |
+|---|---|---|---|
+| Nowa: Parakeet int8, procesor | 99% | 97% | 90% |
+| Stara: Whisper large-v3, karta | 99% | 95% | 92% |
+| Stara: Whisper turbo, karta | 99% | 91% | 86% |
+
+Pytania mówił syntezator, nie ludzie, więc porównanie między modelami jest miarodajne, a wartości bezwzględne
+optymistyczne. Sam gwar bez pytania w 27 z 30 prób daje jakiś tekst. Dlatego domyślny jest przycisk.
+Powtórzenie: `python tools/eval_speech.py`.
+
+## Trafność gotowych odpowiedzi
+
+106 pytań spoza przykładów w FAQ. Trafnych gotowych odpowiedzi: 67 z 85 możliwych, reszta idzie do modelu. **Błędnych
+gotowych odpowiedzi: 0.** Pilnuje tego test w CI.
+
+## Co zostało sprawdzone
+
+| Obszar | Jak |
+|---|---|
+| Filtry treści, liczby, nazwiska | 1190 tekstów porównanych z poprzednią wersją, zgodność pełna |
+| Cała rozmowa głosowa | prawdziwe modele, Linux i Windows, na czystych systemach w CI |
+| Instalacja, ponowna instalacja, usunięcie | Windows Server 2022 i 2025, Ubuntu 22.04 i 24.04, Debian 12, w CI |
+| Awaria procesu i całego programu | zabicie procesu: wraca sam; zabicie programu: nic nie zostaje |
+| Pobieranie | przerwanie, wznowienie, zła suma, brak miejsca, brak sieci |
+| Aktualizacje | lokalny serwer udający GitHuba: pobranie, zła suma, powrót, nieudana aktualizacja |
+| Model językowy | prawdziwy `llama-server` z malutkim modelem testowym: start, strumień, przerwanie, uszkodzony plik |
+| Okno | testy jednostkowe i przejście wszystkich widoków z klikaniem w wirtualnym ekranie |
+
+## Czego nie dało się sprawdzić
+
+- **Odpowiedzi prawdziwego Qwen3.5.** Środowisko budowania nie ma dostępu do Hugging Face. Sprawdzona jest cała
+  obsługa modelu, nie jakość tego, co mówi. Przed pokazem: zainstaluj model w programie, zadaj 20 pytań spoza FAQ,
+  porównaj z dokumentami szkoły. Pomoże `zse-tool qa pytania.txt`.
+- **Render twarzy na żywo na karcie graficznej.** Żadna maszyna testowa nie ma karty. Kod jest gotowy, a gdy karta nie
+  wystarcza lub sterownik zawodzi, program ma przejść na paczkę ruchu. Sprawdź: Zasoby, Twarz, „Na żywo”, licznik klatek.
+- **Dźwięk w Windows.** Maszyny CI nie mają karty dźwiękowej. Mikrofon i głośniki sprawdzono w Linuksie na urządzeniach
+  wirtualnych.
+- **Windows 10 i 11 w wersji domowej.** Testy idą na wersjach serwerowych o tym samym jądrze.
+- **Aktualizacja z prawdziwego wydania.** Możliwa dopiero, gdy na GitHubie będą dwa wydania.
+- **Rozpoznawanie mowy żywych ludzi** w prawdziwej, głośnej sali.
