@@ -36,3 +36,6 @@ __pycache__/
 /target
 node_modules
 /app/ui/dist
+/desktop/ui/dist
+/desktop/src-tauri/gen
+/desktop/src-tauri/binaries

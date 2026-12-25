@@ -1,0 +1,50 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "ZSE Avatar",
+  "version": "2.0.0",
+  "identifier": "pl.zse-zdwola.avatar",
+  "build": {
+    "frontendDist": "../ui/dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": { "script": "npm run dev", "cwd": "../ui" },
+    "beforeBuildCommand": { "script": "npm run build", "cwd": "../ui" }
+  },
+  "app": {
+    "windows": [
+      { "title": "ZSE Avatar", "width": 1280, "height": 800, "minWidth": 900, "minHeight": 600, "center": true, "backgroundColor": "#22303a" }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "deb", "appimage"],
+    "publisher": "Konrad Malinowski",
+    "category": "Education",
+    "shortDescription": "Wirtualny ambasador ZSE",
+    "longDescription": "Mówiący po polsku awatar Zespołu Szkół Elektronicznych w Zduńskiej Woli. Działa w całości na tym komputerze.",
+    "copyright": "MIT, patrz docs/LICENCJE.md",
+    "licenseFile": "../../LICENSE",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "resources": {
+      "../../assets/catalog.json": "catalog.json",
+      "../../assets/motion.json": "motion.json",
+      "../../assets/knowledge/": "knowledge/",
+      "../../assets/characters/": "characters/"
+    },
+    "windows": {
+      "webviewInstallMode": { "type": "embedBootstrapper" },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Polish", "English"],
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "installer.nsh"
+      }
+    },
+    "linux": {
+      "deb": { "depends": ["libasound2 | libasound2t64"], "recommends": ["libvulkan1"] }
+    }
+  }
+}

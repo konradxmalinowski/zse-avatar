@@ -1,20 +1,14 @@
 # Renders the motion pack of a character (thousands of pictures, hours of CPU time) in 20 parallel jobs.
-# The result is attached to a draft release; a maintainer looks at it and publishes the draft.
+# Download the artifact, look at it in the app and commit it as assets/characters/<name>/motion.zsepack.
 name: Paczka ruchu awatara
 
 on:
-  push:
-    branches: [main, "rebuild/**"]
-    paths:
-      - assets/motion.json
-      - assets/characters/**
-      - crates/zse-worker/src/face/pack.rs
-      - crates/zse-worker/src/face/lp.rs
-      - .github/workflows/avatar-pack.yml
   workflow_dispatch:
+    inputs:
+      character: { description: "Folder w assets/characters", default: konrad }
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: avatar-pack-${{ github.ref }}
@@ -23,7 +17,7 @@ concurrency:
 env:
   SHARDS: 20
   ORT: 1.31.1
-  CHARACTER: konrad
+  CHARACTER: ${{ inputs.character }}
   LP: https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0
 
 jobs:
@@ -80,9 +74,5 @@ jobs:
           ZSE_ORT_LIB=$PWD/onnxruntime-linux-x64-$ORT/lib/libonnxruntime.so ./zse-worker face-pack --model lp \
             --character assets/characters/$CHARACTER --motion assets/motion.json --parts parts --merge 1 --out $CHARACTER.zsepack
           sha256sum $CHARACTER.zsepack | tee $CHARACTER.zsepack.sha256
-      - name: Szkic wydania z paczką
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          TAG=character-$CHARACTER-${GITHUB_SHA::7}
-          gh release create $TAG --draft --prerelease --target $GITHUB_SHA --title "Postać: $CHARACTER (${GITHUB_SHA::7})" \
-            --notes "Paczka ruchu dla programu ZSE Avatar. To nie jest instalator." $CHARACTER.zsepack $CHARACTER.zsepack.sha256
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ env.CHARACTER }}-zsepack", path: "${{ env.CHARACTER }}.zsepack*", retention-days: 30 }

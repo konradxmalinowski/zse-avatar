@@ -126,7 +126,10 @@ impl Bank {
         let find = |v: &[f32], x: f32| -> (usize, f32) {
             let x = x.clamp(v[0], v[v.len() - 1]);
             let i = v.windows(2).position(|w| x <= w[1]).unwrap_or(v.len() - 2);
-            (i, (x - v[i]) / (v[i + 1] - v[i]))
+            // Mostly one of the two pictures: an even mix of two lip shapes would look blurred.
+            let f = (x - v[i]) / (v[i + 1] - v[i]);
+            let f = f * f * (3.0 - 2.0 * f);
+            (i, f * f * (3.0 - 2.0 * f))
         };
         let (oi, of) = find(&self.idx.open, open);
         let (wi, wf) = find(&self.idx.wide, wide);

@@ -74,7 +74,7 @@ pub fn lips(phones: &[Phone], t: f32) -> (f32, f32) {
         let Some((open, wide, dom)) = p.p.chars().next().and_then(viseme) else { continue };
         let half = (p.t1 - p.t0) * 0.5;
         let d = ((t - mid).abs() - half * 0.5).max(0.0);
-        let loud = if open > 0.0 { 0.62 + 0.45 * p.e } else { 1.0 };
+        let loud = if open > 0.0 { 0.82 + 0.45 * p.e } else { 1.0 };
         let a = dom * (-(d / 0.038).powi(2)).exp() + 1e-4;
         so += a * open * loud;
         wo += a;

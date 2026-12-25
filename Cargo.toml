@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/zse-ipc", "crates/zse-worker", "crates/zse-core", "crates/zse-audio"]
+members = ["crates/zse-ipc", "crates/zse-worker", "crates/zse-core", "crates/zse-audio", "desktop/src-tauri"]
 
 [workspace.package]
 version = "2.0.0"
