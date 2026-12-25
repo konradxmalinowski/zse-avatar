@@ -9,7 +9,6 @@ let snap: Snapshot;
 let fail: Record<string, string> = {};
 
 vi.mock("@tauri-apps/api/core", () => ({
-  Channel: class { onmessage = () => undefined; },
   invoke: (cmd: string, args?: Record<string, unknown>) => {
     calls.push([cmd, args]);
     if (fail[cmd]) return Promise.reject(fail[cmd]);

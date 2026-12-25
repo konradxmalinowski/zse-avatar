@@ -2,11 +2,16 @@
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force result | Out-Null
 function Ok($t) { Write-Host "OK  $t" }
+# Not Start-Process -Wait: that would also wait for the application started after an update.
+function Run($exe, [string[]]$a, $s = 240) {
+  $p = Start-Process $exe -ArgumentList $a -PassThru
+  if (-not $p.WaitForExit($s * 1000)) { $p.Kill(); throw "$exe nie skonczyl w $s s" }
+}
 function Need($c, $t) { if (-not $c) { throw $t } }
 $setup = (Get-ChildItem in\*-setup.exe)[0].FullName
 $app = "$env:LOCALAPPDATA\ZSE Avatar"
 
-Start-Process $setup -ArgumentList '/S' -Wait
+Run $setup '/S'
 foreach ($f in 'zse-avatar.exe', 'zse-worker.exe', 'onnxruntime.dll', 'DirectML.dll', 'catalog.json', 'characters\konrad\motion.zsepack', 'uninstall.exe') {
   Need (Test-Path "$app\$f") "brak $f"
 }
@@ -51,7 +56,7 @@ Ok 'po zabiciu programu nic nie zostaje'
 
 # The same way an update runs: silent, over the running version, then start again.
 Start-Process "$app\zse-avatar.exe"; Start-Sleep 6
-Start-Process $setup -ArgumentList '/S', '/R' -Wait; Start-Sleep 8
+Run $setup '/S', '/R'; Start-Sleep 8
 Need (Get-Process zse-avatar -ErrorAction SilentlyContinue) 'po aktualizacji program nie wstal'
 Need ((Get-Content "$env:ZSE_DATA_DIR\data\settings.json" -Raw) -match '0\.35') 'ustawienia zginely'
 Need (Test-Path "$env:ZSE_DATA_DIR\models\asr-parakeet\installed.json") 'modele zginely'
@@ -68,7 +73,7 @@ $out = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes("$PWD\result\live
 Write-Host 'Render na zywo przez DirectML na tej maszynie:' ($out.Substring(0, [Math]::Min(400, $out.Length)) -replace '[^\x20-\x7e]', ' ')
 Remove-Item result\live.bin
 
-Start-Process "$app\uninstall.exe" -ArgumentList '/S' -Wait; Start-Sleep 6
+Run "$app\uninstall.exe" '/S'; Start-Sleep 6
 Need (-not (Test-Path "$app\zse-avatar.exe")) 'program nie zostal usuniety'
 Need (-not (Test-Path $desk)) 'skrot nie zostal usuniety'
 Need (Test-Path "$env:ZSE_DATA_DIR\data\settings.json") 'ciche odinstalowanie nie moze usuwac danych'

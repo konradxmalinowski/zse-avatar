@@ -1,5 +1,5 @@
 // Types of the Rust side and the calls to it.
-import { Channel, invoke } from "@tauri-apps/api/core";
+import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
 export type Phase = "loading" | "idle" | "hearing" | "transcribing" | "thinking" | "speaking";
@@ -66,10 +66,17 @@ export function on<T>(event: string, f: (x: T) => void): () => void {
 }
 
 /** Pictures of the face as they are drawn. */
-export function frames(f: (jpeg: ArrayBuffer) => void) {
-  const c = new Channel<ArrayBuffer>();
-  c.onmessage = f;
-  void call("frames", { channel: c });
+/** Calls `f` with every picture of the face until it says stop; waits for one to be drawn before taking the next. */
+export async function frames(f: (jpeg: ArrayBuffer) => Promise<void>, stopped: () => boolean) {
+  while (!stopped()) {
+    try {
+      const jpeg = await invoke<ArrayBuffer>("frame");
+      if (!(jpeg instanceof ArrayBuffer)) throw new Error("no picture");
+      if (!stopped()) await f(jpeg);
+    } catch {
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
 }
 
 export const mb = (v: number | null | undefined) =>

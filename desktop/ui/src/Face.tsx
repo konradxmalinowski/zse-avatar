@@ -7,25 +7,18 @@ export function Face() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [live, setLive] = useState(false);
   useEffect(() => {
-    let busy = false;
     let gone = false;
     let seen = false;
-    frames((data) => {
-      if (busy || gone || !(data instanceof ArrayBuffer)) return; // a slow window skips pictures instead of falling behind
-      busy = true;
-      createImageBitmap(new Blob([data], { type: "image/jpeg" }))
-        .then((b) => {
-          const c = canvas.current;
-          if (c && !gone) {
-            if (c.width !== b.width) c.width = c.height = b.width;
-            c.getContext("2d", { alpha: false })?.drawImage(b, 0, 0);
-            if (!seen) setLive((seen = true));
-          }
-          b.close();
-        })
-        .catch(() => undefined)
-        .finally(() => { busy = false; });
-    });
+    void frames(async (data) => {
+      const b = await createImageBitmap(new Blob([data], { type: "image/jpeg" }));
+      const c = canvas.current;
+      if (c && !gone) {
+        if (c.width !== b.width) c.width = c.height = b.width;
+        c.getContext("2d", { alpha: false })?.drawImage(b, 0, 0);
+        if (!seen) setLive((seen = true));
+      }
+      b.close();
+    }, () => gone);
     return () => { gone = true; };
   }, []);
   return (

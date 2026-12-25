@@ -10,10 +10,7 @@ use std::{
     },
     time::Duration,
 };
-use tauri::{
-    ipc::{Channel, InvokeResponseBody},
-    AppHandle, Emitter, Manager, RunEvent, State, WindowEvent,
-};
+use tauri::{ipc::Response, AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
 use zse_audio::{Devices, Input, Output};
 use zse_core::{
     catalog::ItemStatus,
@@ -42,7 +39,7 @@ struct App {
     out: Arc<Output>,
     mic: Input,
     updater: Updater,
-    frames: Arc<Mutex<Option<Channel<InvokeResponseBody>>>>,
+    frames: tokio::sync::Mutex<tokio::sync::watch::Receiver<Vec<u8>>>,
     cancel: Arc<AtomicBool>,
     installing: Arc<Mutex<()>>,
     /// Said once, after the window is ready.
@@ -123,10 +120,14 @@ fn save_settings(s: State<App>, settings: Settings) -> Reply<()> {
     say(s.engine.apply(settings))
 }
 
-/// Pictures of the face go through a binary channel, one JPEG per message.
+/// The next picture of the face. The window asks for each one, so a slow window skips pictures instead of falling
+/// behind, and nothing piles up in a program that runs all day.
 #[tauri::command]
-fn frames(s: State<App>, channel: Channel<InvokeResponseBody>) {
-    *s.frames.lock().unwrap() = Some(channel);
+async fn frame(s: State<'_, App>) -> Result<Response, String> {
+    let mut f = s.frames.lock().await;
+    f.changed().await.map_err(|e| e.to_string())?;
+    let jpeg = f.borrow_and_update().clone();
+    Ok(Response::new(jpeg))
 }
 
 #[tauri::command]
@@ -409,9 +410,9 @@ fn setup(app: &mut tauri::App) -> anyhow::Result<()> {
     let updater = Updater::new(&dirs.updates);
     let outcome = updater.outcome();
     let h = app.handle().clone();
-    let frames: Arc<Mutex<Option<Channel<InvokeResponseBody>>>> = Arc::default();
+    let (send_frame, frames) = tokio::sync::watch::channel(vec![]);
     let out = Arc::new(Output::new(settings.speaker.clone(), settings.volume));
-    let (h2, f2) = (h.clone(), frames.clone());
+    let h2 = h.clone();
     let engine = Engine::new(
         dirs,
         settings.clone(),
@@ -420,9 +421,7 @@ fn setup(app: &mut tauri::App) -> anyhow::Result<()> {
             let _ = h2.emit("engine", e);
         }),
         Arc::new(move |jpg| {
-            if let Some(c) = &*f2.lock().unwrap() {
-                let _ = c.send(InvokeResponseBody::Raw(jpg));
-            }
+            let _ = send_frame.send(jpg);
         }),
     )?;
     let e2 = engine.clone();
@@ -432,7 +431,7 @@ fn setup(app: &mut tauri::App) -> anyhow::Result<()> {
         out,
         mic,
         updater,
-        frames,
+        frames: tokio::sync::Mutex::new(frames),
         cancel: Arc::default(),
         installing: Arc::default(),
         greetings: Mutex::new(note.into_iter().collect()),
@@ -489,7 +488,7 @@ pub fn run() {
             start_engine,
             restart_engine,
             save_settings,
-            frames,
+            frame,
             ptt,
             ask,
             interrupt,

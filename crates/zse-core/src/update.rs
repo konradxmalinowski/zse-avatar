@@ -288,7 +288,7 @@ impl Updater {
 pub fn replace_file(new: &Path, old: &Path) -> Result<()> {
     let (tmp, keep) = (old.with_extension("new"), old.with_extension("previous"));
     fs::copy(new, &tmp).context("Nie można zapisać nowej wersji")?;
-    fs::File::open(&tmp)?.sync_all()?;
+    fs::OpenOptions::new().write(true).open(&tmp)?.sync_all()?; // Windows flushes only files opened for writing
     fs::copy(old, &keep)?;
     if let Err(e) = fs::rename(&tmp, old) {
         let _ = fs::remove_file(&tmp);
