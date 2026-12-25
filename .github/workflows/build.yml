@@ -51,6 +51,7 @@ jobs:
 
   try-windows:
     needs: package
+    if: ${{ !cancelled() }}  # one system may fail to build; the other one is still tried
     strategy:
       fail-fast: false
       matrix: { os: [windows-2022, windows-2025] }
@@ -70,6 +71,7 @@ jobs:
 
   try-linux:
     needs: package
+    if: ${{ !cancelled() }}  # one system may fail to build; the other one is still tried
     strategy:
       fail-fast: false
       matrix: { image: ["ubuntu:22.04", "ubuntu:24.04", "debian:12"] }
