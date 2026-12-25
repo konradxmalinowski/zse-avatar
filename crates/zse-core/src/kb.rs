@@ -146,13 +146,19 @@ pub fn chunk(text: &str, size: usize, overlap: usize) -> Vec<String> {
     out
 }
 
-fn xml_text(bytes: &[u8], paragraph: &[&[u8]], cell: &[&[u8]]) -> Result<String> {
+fn xml_text(bytes: &[u8], paragraph: &[&str], cell: &[&str]) -> Result<String> {
     use quick_xml::events::Event;
     let mut r = quick_xml::Reader::from_reader(bytes);
     let (mut out, mut buf) = (String::new(), vec![]);
     loop {
         match r.read_event_into(&mut buf)? {
-            Event::Text(t) => out.push_str(&t.unescape()?),
+            Event::Text(t) => out.push_str(&t),
+            Event::CData(t) => out.push_str(&t),
+            // "&amp;" and "&#322;" arrive separately from the text around them.
+            Event::GeneralRef(r) => match r.resolve_char_ref()? {
+                Some(c) => out.push(c),
+                None => out.push_str(quick_xml::escape::resolve_predefined_entity(&r).unwrap_or(" ")),
+            },
             Event::End(e) if paragraph.contains(&e.name().as_ref()) => out.push('\n'),
             Event::End(e) if cell.contains(&e.name().as_ref()) => out.push_str(" | "),
             Event::Eof => return Ok(out),
@@ -176,8 +182,8 @@ pub fn read_document(p: &Path) -> Result<String> {
     };
     let text = match ext.as_str() {
         "txt" | "md" => String::from_utf8_lossy(&fs::read(p)?).into_owned(),
-        "docx" => xml_text(&member("word/document.xml")?, &[b"w:p"], &[b"w:tc"])?,
-        "odt" => xml_text(&member("content.xml")?, &[b"text:p", b"text:h"], &[b"table:table-cell"])?,
+        "docx" => xml_text(&member("word/document.xml")?, &["w:p"], &["w:tc"])?,
+        "odt" => xml_text(&member("content.xml")?, &["text:p", "text:h"], &["table:table-cell"])?,
         // The PDF library panics on some damaged files; that must not take the application down.
         "pdf" => std::panic::catch_unwind(|| pdf_extract::extract_text(p)).map_err(|_| anyhow::anyhow!("nie udało się odczytać PDF"))??,
         _ => bail!("nieobsługiwany format .{ext} (obsługiwane: PDF, DOCX, ODT, TXT, MD)"),
@@ -445,4 +451,53 @@ pub fn delete_faq(own: &Path, key: &str) -> Result<()> {
 #[doc(hidden)]
 pub fn _is_followup(q: &str) -> bool {
     is_followup(q)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    #[test]
+    fn documents_are_read() {
+        let d = tempfile::tempdir().unwrap();
+        let docx = d.path().join("a.docx");
+        let mut z = zip::ZipWriter::new(fs::File::create(&docx).unwrap());
+        z.start_file("word/document.xml", zip::write::SimpleFileOptions::default()).unwrap();
+        z.write_all("<w:document xmlns:w=\"x\"><w:p><w:t>Koło R&amp;D dzia&#322;a we wtorki od piętnastej do siedemnastej w sali dwieście dwa.</w:t></w:p><w:p><w:t>Zapisy u opiekuna.</w:t></w:p></w:document>".as_bytes()).unwrap();
+        z.finish().unwrap();
+        assert_eq!(
+            read_document(&docx).unwrap(),
+            "Koło R&D działa we wtorki od piętnastej do siedemnastej w sali dwieście dwa.\nZapisy u opiekuna.\n"
+        );
+
+        // A PDF with a correct table of offsets, then one that used to overflow the stack.
+        let line = "The robotics club meets every Tuesday from three to five in room two hundred and two.";
+        let content = format!("BT /F1 12 Tf 20 700 Td ({line}) Tj ET");
+        let pdf = |extra: &str| {
+            let objects = [
+                format!("<</Type/Catalog/Pages 2 0 R{extra}>>"),
+                "<</Type/Pages/Kids[3 0 R]/Count 1>>".into(),
+                "<</Type/Page/Parent 2 0 R/MediaBox[0 0 600 800]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>".into(),
+                format!("<</Length {}>>\nstream\n{content}\nendstream", content.len()),
+                "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>".into(),
+            ];
+            let (mut out, mut at) = (String::from("%PDF-1.4\n"), vec![]);
+            for (i, o) in objects.iter().enumerate() {
+                at.push(out.len());
+                out += &format!("{} 0 obj\n{o}\nendobj\n", i + 1);
+            }
+            let x = out.len();
+            out += "xref\n0 6\n0000000000 65535 f \n";
+            at.iter().for_each(|a| out += &format!("{a:010} 00000 n \n"));
+            out + &format!("trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n{x}\n%%EOF\n")
+        };
+        let p = d.path().join("a.pdf");
+        fs::write(&p, pdf("")).unwrap();
+        assert!(read_document(&p).unwrap().contains("every Tuesday"));
+        fs::write(&p, pdf(&format!("/X {}{}", "[".repeat(20000), "]".repeat(20000)))).unwrap();
+        assert!(read_document(&p).is_err());
+        fs::write(&p, "%PDF-1.4 uszkodzony").unwrap();
+        assert!(read_document(&p).is_err());
+    }
 }

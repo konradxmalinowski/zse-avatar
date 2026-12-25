@@ -258,7 +258,7 @@ fn unpack(archive: &Path, kind: &str, strip: usize, keep: Option<&[String]>, des
         let mut z = zip::ZipArchive::new(f)?;
         for i in 0..z.len() {
             let mut m = z.by_index(i)?;
-            let Some(to) = place(Path::new(&m.name().replace('\\', "/")))? else { continue };
+            let Some(to) = place(Path::new(&m.name()?.replace('\\', "/")))? else { continue };
             if m.is_dir() {
                 fs::create_dir_all(to)?;
             } else {

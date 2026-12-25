@@ -12,6 +12,9 @@ Skrypt buduje interfejs, `zse-worker`, pobiera ONNX Runtime (z sumą kontrolną)
 
 ## Praca nad kodem
 
+W Windows przed samym `cargo build` ustaw `$env:CL = '/FI"' + (Resolve-Path tools\build\msvc.h) + '"'` (skrypt powyżej
+robi to sam). Bez tego nowsze Visual Studio odrzuca nagłówki espeak-ng.
+
 ```bash
 cargo build --release -p zse-worker && node tools/build/fetch.mjs
 (cd desktop && ui/node_modules/.bin/tauri dev)                       # okno z podmianą na żywo

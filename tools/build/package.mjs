@@ -9,6 +9,7 @@ const run = (cmd, args, cwd = root) => {
   console.log(`> ${cmd} ${args.join(" ")}`);
   execFileSync(cmd, args, { cwd, stdio: "inherit", shell: win });
 };
+if (win) process.env.CL = `/FI"${join(root, "tools", "build", "msvc.h")}" ${process.env.CL ?? ""}`;
 run("npm", ["ci", "--no-audit", "--no-fund"], join(root, "desktop/ui"));
 run("cargo", ["build", "--release", "--locked", "-p", "zse-worker"]);
 run("node", ["tools/build/fetch.mjs"]);

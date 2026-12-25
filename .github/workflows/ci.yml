@@ -38,6 +38,8 @@ jobs:
       - name: Formatowanie
         if: runner.os == 'Linux'
         run: cargo fmt --all --check
+      - if: runner.os == 'Windows'
+        run: echo "CL=/FI\"$(cygpath -w "$PWD/tools/build/msvc.h")\"" >> "$GITHUB_ENV"
       - name: Proces pomocniczy i ONNX Runtime
         run: cargo build --release --locked -p zse-worker && node tools/build/fetch.mjs
       - name: Clippy

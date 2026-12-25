@@ -14,15 +14,15 @@ fancy-regex = "0.14"
 unicode-normalization = "0.1"
 sha2 = "0.10"
 ureq = { version = "2", features = ["json", "native-certs"] }
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 tar = "0.4"
 flate2 = "1"
 bzip2 = "0.5"
 sysinfo = { version = "0.33", default-features = false, features = ["system", "disk", "component"] }
 nvml-wrapper = "0.10"
 time = { version = "0.3", features = ["local-offset", "formatting", "macros"] }
-quick-xml = "0.37"
-pdf-extract = "0.8"
+quick-xml = "0.43"
+pdf-extract = "0.12"
 semver = "1"
 getrandom = "0.2"
 
