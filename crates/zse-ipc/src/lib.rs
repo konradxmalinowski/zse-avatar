@@ -73,7 +73,6 @@ pub struct Phone {
 #[serde(rename_all = "snake_case")]
 pub enum Device {
     Cpu,
-    Cuda,
     DirectMl,
 }
 
@@ -97,8 +96,6 @@ pub enum Request {
     VadReset,
     /// tts
     Synth { id: u64, text: String, speed: f32 },
-    /// embed
-    Embed { id: u64, texts: Vec<String> },
     /// face: phonemes of the next sentence; they are played against `Clock`.
     Speech { utt: u64, phones: Vec<Phone>, seconds: f32 },
     /// face: sentence `utt` is at `pos` seconds right now.
@@ -118,8 +115,6 @@ pub enum Event {
     Probs { id: u64, probs: Vec<f32> },
     /// tts: payload is mono f32 at `rate`.
     Audio { id: u64, rate: u32, phones: Vec<Phone>, ms: u64 },
-    /// embed: payload is `n * dim` f32, unit length rows.
-    Vectors { id: u64, n: usize, dim: usize, ms: u64 },
     /// face: payload is a JPEG.
     Frame { n: u64, ms: f32 },
     /// face, once a second.

@@ -1,6 +1,6 @@
 //! Speech recognition with NVIDIA Parakeet TDT 0.6b v3 (25 European languages, Polish included) and Silero VAD.
 
-use crate::{mel::{Mel, N_MEL}, rt::{session, Src}, Args};
+use crate::{mel::{Mel, N_MEL}, rt::{session, session_with, Src}, Args};
 use anyhow::{ensure, Context, Result};
 use ndarray::{Array1, Array2, Array3, ArrayView3, Axis};
 use ort::{inputs, session::Session, value::Tensor};
@@ -23,7 +23,8 @@ impl Asr {
         let threads = a.num("threads", 4)?;
         let dev = a.device()?;
         let gpu = a.num("gpu", 0)?;
-        let open = |f: &str, d, t| session(Src::File(&dir.join(f)), d, gpu, t);
+        let lean = a.get("lean") == Some("1");
+        let open = |f: &str, d, t| session_with(Src::File(&dir.join(f)), d, gpu, t, lean);
         let tokens = std::fs::read_to_string(dir.join("tokens.txt")).context("tokens.txt")?
             .lines().map(|l| l.rsplit_once(' ').map_or(l, |x| x.0).to_string()).collect();
         let mut s = Self {

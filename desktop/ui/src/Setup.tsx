@@ -1,9 +1,14 @@
 import { useMemo, useState } from "react";
-import { bytes, call, mb, type Install, type Snapshot } from "./api";
+import { bytes, call, mb, type Install, type Item, type Snapshot } from "./api";
 import { Progress } from "./ui";
 
+const WHAT: Record<Item["kind"], string> = {
+  asr: "Rozpoznawanie mowy", vad: "Wykrywanie głosu", voice: "Głos Konrada", runtime: "Silnik modelu językowego", llm: "Model językowy", face: "Render twarzy",
+};
+const DOING: Record<string, string> = { connect: "Łączę się z serwerem", verify: "Sprawdzam plik", unpack: "Rozpakowuję" };
+
 /** First start: what this computer can do, what has to be fetched, and one button. */
-export function Setup({ snap, install, onDone }: { snap: Snapshot; install: Install | null; onDone: () => Promise<void> }) {
+export function Setup({ snap, install, refresh, onDone }: { snap: Snapshot; install: Install | null; refresh: () => Promise<void>; onDone: () => Promise<void> }) {
   const [state, setState] = useState<"ask" | "work" | "error">("ask");
   const [error, setError] = useState("");
   const [llm, setLlm] = useState<string>(snap.plan.llm ?? "none");
@@ -16,15 +21,21 @@ export function Setup({ snap, install, onDone }: { snap: Snapshot; install: Inst
   const at = items.findIndex((i) => i.id === install?.id);
   const gpu = snap.hw.gpus.map((g) => `${g.name}${g.vram_mb ? `, ${mb(g.vram_mb)}` : ""}`).join("; ") || "brak osobnej karty";
 
+  // Speech and voice are here, only the language model is missing: the avatar can already answer from the FAQ.
+  const enough = state === "error" && !snap.missing.some((m) => !m.startsWith("llm-") && m !== "runtime-llm" && m !== "face-live");
+  const finish = async () => {
+    await call("save_settings", { settings: { ...snap.settings, llm: llm === snap.plan.llm ? snap.settings.llm : llm, setup_done: true } });
+    await onDone();
+  };
   const go = async () => {
     setState("work");
     try {
       await call("save_settings", { settings: { ...snap.settings, llm: llm === snap.plan.llm ? snap.settings.llm : llm } });
       await call("install", { ids: items.map((i) => i.id) });
-      await call("save_settings", { settings: { ...snap.settings, llm: llm === snap.plan.llm ? snap.settings.llm : llm, setup_done: true } });
-      await onDone();
+      await finish();
     } catch (e) {
       setError(String(e));
+      await refresh();
       setState("error");
     }
   };
@@ -55,7 +66,7 @@ export function Setup({ snap, install, onDone }: { snap: Snapshot; install: Inst
           <tbody>
             {items.map((i, n) => (
               <tr key={i.id} className={at > n ? "done" : at === n ? "now" : ""}>
-                <th>{i.name}</th>
+                <th>{WHAT[i.kind]}</th>
                 <td>{at === n && install ? <Progress done={install.done} total={install.total} /> : at > n ? "gotowe" : i.partial_bytes ? `zostało ${bytes(i.download_bytes - i.partial_bytes)}` : bytes(i.download_bytes)}</td>
               </tr>
             ))}
@@ -66,13 +77,14 @@ export function Setup({ snap, install, onDone }: { snap: Snapshot; install: Inst
           {state === "work" ? (
             <>
               <button onClick={() => void call("cancel_install")}>Wstrzymaj</button>
-              <span>{install ? (install.phase === "download" ? `${bytes(install.speed)}/s` : install.phase === "verify" ? "Sprawdzam plik" : "Rozpakowuję") : "Zaczynam"}</span>
+              <span>{install ? DOING[install.phase] ?? `${bytes(install.speed)}/s` : "Zaczynam"}</span>
             </>
           ) : (
             <button className="main" onClick={() => void go()}>
               {items.length === 0 ? "Uruchom" : state === "error" ? "Wznów pobieranie" : `Pobierz ${bytes(left)} i uruchom`}
             </button>
           )}
+          {enough && <button onClick={() => void finish()}>Uruchom teraz, model pobiorę później</button>}
         </p>
       </div>
     </main>

@@ -1,5 +1,6 @@
 //! Downloads that survive a lost connection, a closed application and a corrupted file.
 
+use crate::logs;
 use anyhow::{bail, Context, Result};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -55,21 +56,32 @@ fn explain(e: &ureq::Error) -> String {
         ureq::Error::Status(c, _) => format!("Serwer odpowiedział kodem {c}."),
         ureq::Error::Transport(t) => match t.kind() {
             ureq::ErrorKind::Dns | ureq::ErrorKind::ConnectionFailed => "Brak połączenia z internetem.".into(),
-            _ => format!("Połączenie przerwane ({t})."),
+            _ => {
+                logs::warn("sieć", t.to_string());
+                match t.url().and_then(|u| u.host_str()) {
+                    Some(h) => format!("Nie można połączyć się z serwerem {h}."),
+                    None => "Połączenie przerwane.".into(),
+                }
+            }
         },
     }
 }
 
-/// Fetch into `part`, continuing what is already there, until its SHA-256 matches. Several addresses are tried, each
-/// more than once; progress is kept between attempts and between runs.
+/// Fetch into `part`, continuing what is already there, until its SHA-256 matches. Several addresses are tried in
+/// turn; progress is kept between attempts and between runs.
 pub fn fetch(urls: &[String], sha256: &str, part: &Path, cancel: &AtomicBool, progress: &mut dyn FnMut(Progress)) -> Result<()> {
     let mut last = String::from("brak adresu");
-    let mut wait = Duration::from_millis(RETRY_MS.load(Ordering::Relaxed));
-    for attempt in 0..3 * urls.len().max(1) {
-        let url = &urls[attempt % urls.len()];
-        match once(url, part, cancel, progress) {
+    let size = || fs::metadata(part).map_or(0, |m| m.len());
+    let (mut failed, mut n) = (0, 0);
+    let first = Duration::from_millis(RETRY_MS.load(Ordering::Relaxed));
+    // Attempts are counted from the last progress: a large file comes through even when the line drops every minute.
+    while failed < 3.max(urls.len()) && !urls.is_empty() {
+        let before = size();
+        let r = once(&urls[n % urls.len()], part, cancel, progress);
+        n += 1;
+        match r {
             Ok(()) => {
-                let total = fs::metadata(part)?.len();
+                let total = size();
                 let got = sha256_file(part, cancel, &mut |n| progress(Progress { done: n, total, speed: 0, phase: "verify" }))?;
                 if got == sha256 {
                     return Ok(());
@@ -77,12 +89,19 @@ pub fn fetch(urls: &[String], sha256: &str, part: &Path, cancel: &AtomicBool, pr
                 // Wrong content: nothing of it can be reused.
                 fs::remove_file(part)?;
                 last = "Pobrany plik ma złą sumę kontrolną.".into();
+                failed += 1;
             }
             Err(e) if cancel.load(Ordering::Relaxed) => return Err(e),
             Err(e) => {
                 last = format!("{e:#}");
-                std::thread::sleep(wait);
-                wait = (wait * 2).min(Duration::from_secs(12));
+                if size() > before {
+                    // This address works, stay with it.
+                    failed = 0;
+                    n -= 1;
+                } else {
+                    failed += 1;
+                }
+                std::thread::sleep(first * (failed as u32 + 1));
             }
         }
     }

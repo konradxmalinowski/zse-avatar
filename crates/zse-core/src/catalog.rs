@@ -171,6 +171,8 @@ impl Catalog {
         let mut before = 0;
         for f in &item.files {
             let part = self.part(f);
+            let have = fs::metadata(&part).map_or(0, |m| m.len());
+            progress(Progress { done: (before + have).min(total), total, speed: 0, phase: "connect" });
             download::fetch(&f.urls, &f.sha256, &part, cancel, &mut |p| {
                 progress(Progress { done: (before + p.done).min(total), total, ..p })
             })?;

@@ -179,7 +179,7 @@ pub struct Worker(Arc<Inner>);
 
 fn event_id(e: &Event) -> Option<u64> {
     match e {
-        Event::Pong { id } | Event::Text { id, .. } | Event::Probs { id, .. } | Event::Audio { id, .. } | Event::Vectors { id, .. } => Some(*id),
+        Event::Pong { id } | Event::Text { id, .. } | Event::Probs { id, .. } | Event::Audio { id, .. } => Some(*id),
         Event::Error { id, .. } => *id,
         _ => None,
     }

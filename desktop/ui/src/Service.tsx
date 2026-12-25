@@ -35,7 +35,7 @@ export function Diagnostics({ snap, tick, refresh, tell }: { snap: Snapshot; tic
             {tick?.parts.map((p) => (
               <tr key={p.name} data-state={p.state}>
                 <th>{PART[p.name] ?? p.name}</th>
-                <td className="state">{p.name === "llm" && p.state === "stopped" ? (snap.plan.llm ? "poza pamięcią" : "wyłączony") : STATE[p.state]}</td>
+                <td className="state">{p.name === "llm" && p.state === "stopped" ? (!snap.plan.llm ? "wyłączony" : snap.catalog.find((c) => c.id === snap.plan.llm)?.installed ? "poza pamięcią" : "niepobrany") : STATE[p.state]}</td>
                 <td>{p.error ?? [p.model, p.device].filter(Boolean).join(", ")}{p.restarts > 0 && ` Ponowne uruchomienia: ${p.restarts}.`}</td>
                 <td>{p.pid ? mb(p.ram_mb) : ""}</td>
                 <td>{p.load_ms != null ? `start ${ms(p.load_ms)}` : ""}</td>
@@ -98,7 +98,7 @@ export function UpdatesView({ install, tell }: { install: Install | null; tell: 
   return (
     <main className="page">
       <h1>Aktualizacje</h1>
-      <p className="lead">Masz wersję {u?.current ?? "…"}. {busy === "check" ? "Sprawdzam wydania." : u?.error ?? (next ? `Dostępna jest ${next.version} z ${next.date}.` : "To najnowsze wydanie.")}</p>
+      <p className="lead">Masz wersję {u?.current ?? "…"}. {busy === "check" ? "Sprawdzam wydania." : u?.error ?? (next ? `Dostępna jest ${next.version} z ${next.date}.` : u?.releases.length ? "To najnowsze wydanie." : "Na GitHubie nie ma jeszcze żadnego wydania.")}</p>
       {u?.outcome?.result === "updated" && <p>Aktualizacja z {u.outcome.from} do {u.outcome.to} powiodła się.</p>}
       {u?.outcome?.result === "failed" && <p className="warn">Aktualizacja do {u.outcome.to} nie powiodła się. Działa nadal wersja {u.outcome.from}.</p>}
       {dev && <p>Program uruchomiono z folderu projektu, dlatego nie zaktualizuje się sam.</p>}
@@ -127,7 +127,7 @@ export function UpdatesView({ install, tell }: { install: Install | null; tell: 
         <h2>Historia zmian</h2>
         {u?.releases.length ? u.releases.map((r) => (
           <details key={r.version}><summary>{r.version}, {r.date}</summary><pre className="text">{r.notes || "Bez opisu zmian."}</pre></details>
-        )) : <p>{busy ? "" : "Lista wydań będzie widoczna po połączeniu z internetem."}</p>}
+        )) : <p>{busy ? "" : u?.error ? "Lista wydań będzie widoczna po połączeniu z internetem." : "Pusta."}</p>}
         <p className="do"><button disabled={busy !== null} onClick={() => void check(true)}>Sprawdź teraz</button></p>
       </section>
     </main>

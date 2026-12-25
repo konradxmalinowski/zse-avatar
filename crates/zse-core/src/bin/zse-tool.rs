@@ -5,6 +5,7 @@
 //!   zse-tool install ID...           download and install models
 //!   zse-tool talk [QUESTION...]      whole conversation without a window: question -> speech -> recognition ->
 //!                                    answer -> voice -> face, with timing
+//!   zse-tool faq                     questions from stdin -> key of the ready answer or -
 //!   zse-tool qa FILE                 questions (one per line) through FAQ and model, as a Markdown table
 
 use anyhow::{bail, Result};
@@ -95,6 +96,12 @@ fn main() -> Result<()> {
             }
         }
         "talk" => talk(d, rest)?,
+        "faq" => {
+            let k = zse_core::kb::Knowledge::load(&d.resources.join("knowledge"), &d.knowledge())?;
+            for l in std::io::stdin().lines() {
+                println!("{}", k.best_faq(&zse_core::hearing::clean(&l?)).filter(|m| m.ready()).map_or("-", |m| &m.entry.key));
+            }
+        }
         "qa" => {
             let q: Vec<String> = std::fs::read_to_string(&rest[0])?.lines().filter(|l| !l.trim().is_empty()).map(String::from).collect();
             let (e, _sp, answers, _) = engine(d)?;

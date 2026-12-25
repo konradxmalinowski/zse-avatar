@@ -101,7 +101,7 @@ export function App() {
   }, [refresh, tell]);
 
   if (!snap) return null;
-  if (!snap.settings.setup_done) return <Setup snap={snap} install={install} onDone={start} />;
+  if (!snap.settings.setup_done) return <Setup snap={snap} install={install} refresh={refresh} onDone={start} />;
   const page = { snap, refresh, tell };
   return (
     <div className={snap.kiosk ? "app kiosk" : "app"}>

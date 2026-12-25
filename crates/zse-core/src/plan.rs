@@ -19,7 +19,9 @@ pub fn llm_need_mb(id: &str) -> u64 {
 }
 
 /// Speech recognition, voice, face pack and the window itself, MB of RAM (measured, docs/POMIARY.md).
-const BASE_RAM: u64 = 1700;
+const BASE_RAM: u64 = 2200;
+/// The same with one copy of the recogniser's weights instead of two.
+const BASE_RAM_LEAN: u64 = 1800;
 /// Neural face on the graphics card, MB of VRAM.
 const FACE_VRAM: u64 = 1900;
 
@@ -42,6 +44,8 @@ pub struct Plan {
     pub ctx: u32,
     pub llm_threads: usize,
     pub asr_threads: usize,
+    /// Speech recognition saves memory at the price of some speed.
+    pub asr_lean: bool,
     pub face_live: bool,
     pub face_adapter: i32,
     pub fps: u32,
@@ -103,7 +107,9 @@ pub fn make(hw: &Hardware, s: &Settings, m: &Measured) -> Plan {
     });
 
     let vram_llm = if hw.vulkan { vram.saturating_sub(if face_live { FACE_VRAM } else { 0 }) } else { 0 };
-    let ram_llm = ram_limit.saturating_sub(BASE_RAM);
+    let asr_lean = s.profile == Profile::Low || ram_limit < 7000;
+    let base = if asr_lean { BASE_RAM_LEAN } else { BASE_RAM };
+    let ram_llm = ram_limit.saturating_sub(base);
     let fits_gpu = |id: &str| vram_llm >= llm_need_mb(id);
     let fits_ram = |id: &str| ram_llm >= llm_need_mb(id);
     let auto = || -> Option<&'static str> {
@@ -139,7 +145,7 @@ pub fn make(hw: &Hardware, s: &Settings, m: &Measured) -> Plan {
     let low = s.profile == Profile::Low;
     Plan {
         profile: s.profile, llm, llm_gpu, llm_vram_mb: vram_llm, ctx: if low { 3072 } else { 4096 },
-        llm_threads: threads.saturating_sub(1).max(1), asr_threads: threads.min(8), face_live,
+        llm_threads: threads.saturating_sub(1).max(1), asr_threads: threads.min(8), asr_lean, face_live,
         face_adapter: gpu.map_or(0, |g| g.adapter),
         fps: s.face_fps.unwrap_or(if low { 20 } else { 25 }), size: s.face_size.unwrap_or(if low { 384 } else { 512 }),
         jpeg: if low { 80 } else { 88 }, ram_limit_mb: ram_limit, cpu_percent, notes,
@@ -197,7 +203,7 @@ pub(crate) mod tests {
                         let p = make(&hw, &Settings { profile, ..Default::default() }, &Measured::default());
                         let need = p.llm.as_deref().map_or(0, llm_need_mb);
                         let on_card = p.llm_gpu && need <= p.llm_vram_mb;
-                        assert!(on_card || need + BASE_RAM <= p.ram_limit_mb || need == 0, "{ram}/{vram} {p:?}");
+                        assert!(on_card || need + if p.asr_lean { BASE_RAM_LEAN } else { BASE_RAM } <= p.ram_limit_mb || need == 0, "{ram}/{vram} {p:?}");
                         assert!(p.ram_limit_mb < hw.ram_mb);
                         assert!(!p.face_live || vram * 1024 >= FACE_VRAM);
                     }

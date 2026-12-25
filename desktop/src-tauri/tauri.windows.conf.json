@@ -1,0 +1,8 @@
+{
+  "bundle": {
+    "resources": {
+      "../../target/runtime/onnxruntime.dll": "onnxruntime.dll",
+      "../../target/runtime/DirectML.dll": "DirectML.dll"
+    }
+  }
+}

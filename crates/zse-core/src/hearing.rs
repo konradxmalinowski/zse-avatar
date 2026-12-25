@@ -95,6 +95,8 @@ pub fn is_echo(text: &str, spoken: &str) -> bool {
 pub fn clean(text: &str) -> String {
     // The recogniser spells the school's acronym the way it sounds.
     let t = sub(regex!(r"(?i)\bz(et|ed)?[ -]?[ei]s[ -]?[ei]\b|\bzetese\b"), text, "ZSE");
+    // The patron's name is rare outside this school and comes out as "Stasic", "Stasicz" or "Staszyc".
+    let t = regex!(r"(?i)\bsta(?:s|sz|ś)[iy]cz?(a|em|owi|u|ie)?\b").replace_all(&t, "Staszic$1").into_owned();
     let t = t.split_whitespace().collect::<Vec<_>>().join(" ");
     // Hesitation sounds alone are not a question.
     if has(regex!(r"(?i)^[\s.,!?]*((e+|y+|m+|a+|hm+|mhm|aha|yhm|uhm|no|tak|ok|okej)[\s.,!?]*)*$"), &t) {
@@ -141,6 +143,7 @@ mod tests {
     #[test]
     fn transcripts_are_cleaned() {
         assert_eq!(clean("Gdzie jest zet es e?"), "Gdzie jest ZSE?");
+        assert_eq!(clean("Czy Stasic był księdzem? Opowiedz o Staszycu."), "Czy Staszic był księdzem? Opowiedz o Staszicu.");
         assert_eq!(clean("Yyy..."), "");
         assert_eq!(clean("tak tak tak tak tak"), "");
         assert_eq!(clean(" Kim był  Staszic? "), "Kim był Staszic?");

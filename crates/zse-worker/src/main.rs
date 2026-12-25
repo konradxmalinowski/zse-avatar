@@ -1,12 +1,11 @@
 //! Worker processes of ZSE Avatar. One program, one role per process:
 //!
-//! `zse-worker asr|tts|embed|face --model DIR [--device cpu|cuda|directml] [--threads N] ...`
+//! `zse-worker asr|vad|tts|face --model DIR [--device cpu|directml] [--threads N] ...`
 //!
 //! Requests come on stdin, results go to stdout (see `zse-ipc`). The process ends when stdin closes.
 //! `zse-worker face-pack ...` renders the motion pack used on computers without a fast GPU.
 
 mod asr;
-mod embed;
 mod face;
 mod mel;
 mod rt;
@@ -43,7 +42,6 @@ impl Args {
     pub fn device(&self) -> Result<Device> {
         Ok(match self.get("device").unwrap_or("cpu") {
             "cpu" => Device::Cpu,
-            "cuda" => Device::Cuda,
             "directml" => Device::DirectMl,
             o => bail!("unknown device {o}"),
         })
@@ -81,7 +79,7 @@ fn fail(id: Option<u64>, e: anyhow::Error) {
 
 fn run() -> Result<()> {
     let mut argv = std::env::args().skip(1);
-    let role = argv.next().context("role missing: asr, tts, embed, face or face-pack")?;
+    let role = argv.next().context("role missing: asr, vad, tts, face or face-pack")?;
     let args = Args::parse(argv)?;
     if role == "face-pack" {
         return face::pack::build(&args);
@@ -141,25 +139,6 @@ fn run() -> Result<()> {
                     }
                     Request::Ping { id } => rt::send(&Event::Pong { id }, &[]),
                     _ => fail(None, anyhow::anyhow!("tts: unsupported request")),
-                }
-            }
-        }
-        "embed" => {
-            let mut m = embed::Embedder::load(&args)?;
-            ready(Device::Cpu, m.name());
-            for (req, _) in rx {
-                match req {
-                    Request::Embed { id, texts } => {
-                        let t = Instant::now();
-                        match m.embed(&texts) {
-                            Ok((dim, v)) => rt::send(
-                                &Event::Vectors { id, n: texts.len(), dim, ms: t.elapsed().as_millis() as u64 },
-                                &f32_to_bytes(&v)),
-                            Err(e) => fail(Some(id), e),
-                        }
-                    }
-                    Request::Ping { id } => rt::send(&Event::Pong { id }, &[]),
-                    _ => fail(None, anyhow::anyhow!("embed: unsupported request")),
                 }
             }
         }

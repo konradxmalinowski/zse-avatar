@@ -50,15 +50,23 @@ pub enum Src<'a> {
 }
 
 pub fn session(src: Src, device: Device, gpu: i32, threads: usize) -> Result<Session> {
+    session_with(src, device, gpu, threads, false)
+}
+
+pub fn session_with(src: Src, device: Device, gpu: i32, threads: usize, lean: bool) -> Result<Session> {
     let mut b = Session::builder(env()?)?
         .with_optimization_level(GraphOptimizationLevel::Level3).map_err(|e| anyhow::anyhow!("{e}"))?
         .with_intra_threads(threads.max(1)).map_err(|e| anyhow::anyhow!("{e}"))?
-        .with_inter_threads(1).map_err(|e| anyhow::anyhow!("{e}"))?;
+        .with_inter_threads(1).map_err(|e| anyhow::anyhow!("{e}"))?
+        // Idle threads sleep instead of spinning: the avatar waits most of the time.
+        .with_intra_op_spinning(false).map_err(|e| anyhow::anyhow!("{e}"))?;
+    if lean {
+        // Keeps one copy of the weights instead of two: a quarter less memory for a fifth more time.
+        b = b.with_prepacking(false).map_err(|e| anyhow::anyhow!("{e}"))?;
+    }
     // A GPU that was asked for but cannot be used is an error, not a silent fall back to a slow CPU.
     b = match device {
         Device::Cpu => b,
-        Device::Cuda => b.with_execution_providers([ep::CUDA::default().with_device_id(gpu).build().error_on_failure()])
-            .map_err(|e| anyhow::anyhow!("CUDA: {e}"))?,
         Device::DirectMl => b
             .with_memory_pattern(false).map_err(|e| anyhow::anyhow!("{e}"))?
             .with_execution_providers([ep::DirectML::default().with_device_id(gpu).build().error_on_failure()])

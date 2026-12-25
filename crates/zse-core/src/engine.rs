@@ -223,7 +223,10 @@ impl Engine {
         for (k, v) in args {
             a.extend([format!("--{k}"), v.clone()]);
         }
-        Worker::start(Spec { name: role.into(), program: self.worker_exe.clone(), args: a, envs: vec![], limits: self.limits() }, sink)
+        // The package keeps ONNX Runtime among the resources; the worker looks next to itself otherwise.
+        let lib = self.dirs.resources.join(if cfg!(windows) { "onnxruntime.dll" } else { "libonnxruntime.so" });
+        let envs = if lib.exists() { vec![("ZSE_ORT_LIB".to_string(), lib.to_string_lossy().to_string())] } else { vec![] };
+        Worker::start(Spec { name: role.into(), program: self.worker_exe.clone(), args: a, envs, limits: self.limits() }, sink)
     }
 
     fn start_face(self: &Arc<Self>) {
@@ -326,7 +329,7 @@ impl Engine {
         *self.last_active.lock().unwrap() = Instant::now();
         self.start_face();
         let path = |id: &str| self.catalog.path(id).to_string_lossy().to_string();
-        let asr = self.worker("asr", &[("model", path("asr-parakeet")), ("threads", p.asr_threads.to_string())], |_, _| {});
+        let asr = self.worker("asr", &[("model", path("asr-parakeet")), ("threads", p.asr_threads.to_string()), ("lean", (p.asr_lean as u8).to_string())], |_, _| {});
         let vad = self.worker("vad", &[("model", path("vad-silero"))], |_, _| {});
         let tts = self.worker("tts", &[("model", path(&s.voice)), ("threads", p.asr_threads.min(4).to_string())], |_, _| {});
         {
@@ -398,7 +401,7 @@ impl Engine {
             return Ok(());
         }
         self.llm_paused.store(false, Ordering::SeqCst);
-        let speech = old.voice != s.voice || before.asr_threads != now.asr_threads || old.priority != s.priority || before.cpu_percent != now.cpu_percent;
+        let speech = old.voice != s.voice || before.asr_threads != now.asr_threads || before.asr_lean != now.asr_lean || old.priority != s.priority || before.cpu_percent != now.cpu_percent;
         let llm = before.llm != now.llm || before.llm_gpu != now.llm_gpu || before.ctx != now.ctx || before.llm_threads != now.llm_threads
             || before.llm_vram_mb != now.llm_vram_mb || old.priority != s.priority || before.cpu_percent != now.cpu_percent;
         let face = before.face_live != now.face_live || old.character != s.character;
