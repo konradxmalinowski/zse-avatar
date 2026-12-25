@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { call, on, type EngineEvent, type Install, type Latency, type Phase, type Settings, type Snapshot, type Tick, type Updates } from "./api";
-import { Knowledge, Models } from "./Library";
-import logo from "./logo.png";
-import { Preferences, Resources } from "./Options";
-import { Diagnostics, UpdatesView } from "./Service";
+import { call, on, type EngineEvent, type Install, type Phase, type Settings, type Snapshot, type Tick, type Updates } from "./api";
+import { useLook } from "./look";
+import type { Reading } from "./Performance";
+import { Settings as SettingsView, type PageName } from "./Settings";
 import { Setup } from "./Setup";
 import { Talk, type Turn } from "./Talk";
 
-const VIEWS = ["Rozmowa", "Baza wiedzy", "Ustawienia", "Modele", "Zasoby", "Diagnostyka", "Aktualizacje"] as const;
-type View = (typeof VIEWS)[number];
+const NOTE_MS = 9000;
 
 /** Conversation on the screen, built from the engine's messages. */
 export function advance(turns: Turn[], e: EngineEvent): Turn[] {
@@ -26,12 +24,13 @@ export function advance(turns: Turn[], e: EngineEvent): Turn[] {
 
 export function App() {
   const [snap, setSnap] = useState<Snapshot | null>(null);
-  const [view, setView] = useState<View>("Rozmowa");
+  /** Open settings page; null: the conversation. */
+  const [page, setPage] = useState<PageName | null>(null);
+  const [look, setLook] = useLook();
   const [phase, setPhase] = useState<Phase>("loading");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [tick, setTick] = useState<Tick | null>(null);
-  const [level, setLevel] = useState(0);
-  const [latency, setLatency] = useState<Latency | null>(null);
+  const [past, setPast] = useState<Reading[]>([]);
   const [install, setInstall] = useState<Install | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [update, setUpdate] = useState<string | null>(null);
@@ -41,7 +40,7 @@ export function App() {
   const tell = useCallback((t: string) => {
     setNote(t);
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setNote(null), 9000);
+    timer.current = window.setTimeout(() => setNote(null), NOTE_MS);
   }, []);
   const refresh = useCallback(async () => {
     const s = await call<Snapshot>("snapshot");
@@ -58,12 +57,11 @@ export function App() {
     const off = [
       on<EngineEvent>("engine", (e) => {
         if (e.type === "phase") setPhase(e.phase);
-        else if (e.type === "latency") setLatency(e.latency);
         else if (e.type === "not_heard") tell("Nic nie usłyszałem. Przytrzymaj przycisk przez całe pytanie.");
         else if (e.type === "notice") { tell(e.text); void refresh(); }
         setTurns((t) => advance(t, e));
       }),
-      on<Tick>("tick", setTick), on<number>("level", setLevel), on<Install>("install", setInstall),
+      on<Tick>("tick", (t) => { setTick(t); setPast((p) => [...p.slice(-59), t.load]); }), on<Install>("install", setInstall),
     ];
     void (async () => {
       const s = await call<Snapshot>("snapshot");
@@ -81,7 +79,7 @@ export function App() {
 
   const kiosk = useCallback(async () => {
     await call("set_kiosk", { on: !snap?.kiosk });
-    setView("Rozmowa");
+    setPage(null);
     await refresh();
   }, [snap?.kiosk, refresh]);
   useEffect(() => {
@@ -100,34 +98,25 @@ export function App() {
     }, 350);
   }, [refresh, tell]);
 
+  const back = useCallback(() => setPage(null), []);
+
   if (!snap) return null;
-  if (!snap.settings.setup_done) return <Setup snap={snap} install={install} refresh={refresh} onDone={start} />;
-  const page = { snap, refresh, tell };
+  if (!snap.settings.setup_done) return <Setup snap={snap} tick={tick} install={install} refresh={refresh} onDone={start} />;
+  const problem = failed
+    ? snap.missing.some((m) => !m.startsWith("llm-") && m !== "runtime-llm" && m !== "face-live")
+      ? { text: "Brakuje plików potrzebnych do rozmowy.", action: "Pobierz modele", run: () => setPage("Modele AI") }
+      : { text: failed, action: "Spróbuj ponownie", run: () => void start() }
+    : tick?.mic_error ? { text: tick.mic_error, action: "Wybierz mikrofon", run: () => setPage("Głos") } : null;
   return (
     <div className={snap.kiosk ? "app kiosk" : "app"}>
-      {!snap.kiosk && (
-        <nav>
-          <img src={logo} alt="Zespół Szkół Elektronicznych w Zduńskiej Woli" />
-          {VIEWS.map((v) => (
-            <button key={v} aria-current={v === view ? "page" : undefined} onClick={() => setView(v)}>
-              {v}{v === "Aktualizacje" && update && <i title={`Dostępna wersja ${update}`}>{update}</i>}
-              {v === "Diagnostyka" && tick?.parts.some((p) => p.state === "failed") && <i>błąd</i>}
-            </button>
-          ))}
-        </nav>
-      )}
-      {/* The conversation stays mounted, so the face keeps its picture while another page is open. */}
-      <div hidden={view !== "Rozmowa"} className="view">
-        <Talk snap={snap} phase={phase} turns={turns} level={level} latency={latency} note={failed ?? note} micError={tick?.mic_error ?? null}
-          onClear={() => setTurns([])} onKiosk={() => void kiosk()} />
+      {/* The conversation stays mounted, so the face keeps its picture while settings are open. */}
+      <div hidden={page !== null} className="view">
+        <Talk shown={page === null} snap={snap} phase={phase} turns={turns} note={note} problem={problem} look={look} setLook={setLook}
+          onClear={() => setTurns([])} onKiosk={() => void kiosk()} onSettings={() => setPage("Ogólne")} />
       </div>
-      {view === "Baza wiedzy" && <Knowledge {...page} />}
-      {view === "Ustawienia" && <Preferences snap={snap} save={save} />}
-      {view === "Modele" && <Models {...page} install={install} />}
-      {view === "Zasoby" && <Resources snap={snap} tick={tick} save={save} />}
-      {view === "Diagnostyka" && <Diagnostics {...page} tick={tick} />}
-      {view === "Aktualizacje" && <UpdatesView install={install} tell={tell} />}
-      {view !== "Rozmowa" && note && <p className="toast" role="alert">{note}</p>}
+      {page && <SettingsView page={page} go={setPage} back={back} snap={snap} tick={tick} past={past} install={install} update={update} look={look} setLook={setLook}
+        save={save} refresh={refresh} tell={tell} kiosk={() => void kiosk()} />}
+      {page && note && <p className="toast" role="alert">{note}</p>}
     </div>
   );
 }

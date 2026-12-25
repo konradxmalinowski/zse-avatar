@@ -1,11 +1,8 @@
-import "@fontsource/barlow/latin-400.css";
-import "@fontsource/barlow/latin-ext-400.css";
-import "@fontsource/barlow/latin-500.css";
-import "@fontsource/barlow/latin-ext-500.css";
-import "@fontsource/barlow/latin-600.css";
-import "@fontsource/barlow/latin-ext-600.css";
+import "@fontsource-variable/geist";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { applyLook, readLook } from "./look";
 import "./style.css";
 
+applyLook(readLook()); // before the first paint, so a dark window never flashes white
 createRoot(document.getElementById("root")!).render(<App />);

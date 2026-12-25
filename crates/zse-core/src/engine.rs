@@ -410,7 +410,7 @@ impl Engine {
         let need: Vec<String> =
             self.missing().into_iter().filter(|m| m.starts_with("asr") || m.starts_with("vad") || m.starts_with("voice")).collect();
         if !need.is_empty() {
-            bail!("Brakuje modeli: {}. Pobierz je w widoku Modele.", need.join(", "));
+            bail!("Brakuje modeli: {}. Pobierz je w Ustawieniach, na stronie Modele AI.", need.join(", "));
         }
         let (p, s) = (self.plan(), self.settings());
         proc::set_cpu_limit(p.cpu_percent);

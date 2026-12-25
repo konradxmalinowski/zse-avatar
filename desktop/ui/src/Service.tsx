@@ -1,18 +1,18 @@
 import { save } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
-import { bytes, call, mb, ms, type Install, type LogLine, type Snapshot, type Stats, type Tick, type Updates } from "./api";
-import { Progress } from "./ui";
+import { bytes, call, mb, ms, type Install, type LogLine, type Snapshot, type Tick, type Updates } from "./api";
+import type { Edit } from "./Options";
+import { Group, Page, Progress, Row, Switch } from "./ui";
 
-const PART: Record<string, string> = { asr: "Rozpoznawanie mowy", vad: "Wykrywanie głosu", tts: "Głos", face: "Twarz", llm: "Model językowy" };
+export const PART: Record<string, string> = { asr: "Rozpoznawanie mowy", vad: "Wykrywanie głosu", tts: "Głos", face: "Twarz", llm: "Model językowy" };
 const STATE = { starting: "uruchamia się", ready: "działa", stopped: "zatrzymany", failed: "błąd" };
 
 export function Diagnostics({ snap, tick, refresh, tell }: { snap: Snapshot; tick: Tick | null; refresh: () => Promise<void>; tell: (t: string) => void }) {
   const [log, setLog] = useState<LogLine[]>([]);
   const [only, setOnly] = useState(false);
-  const [stats, setStats] = useState<Stats | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    const get = () => { void call<LogLine[]>("log_lines", { count: 400 }).then(setLog); void call<Stats>("stats").then(setStats); };
+    const get = () => { void call<LogLine[]>("log_lines", { count: 400 }).then(setLog); };
     get();
     const t = setInterval(get, 2000);
     return () => clearInterval(t);
@@ -22,38 +22,27 @@ export function Diagnostics({ snap, tick, refresh, tell }: { snap: Snapshot; tic
     if (p) await call("save_report", { path: p }).then(() => tell("Raport zapisany."), (e) => tell(String(e)));
   };
   const rows = only ? log.filter((l) => l.level !== "info") : log;
-  const n = (k: string) => [stats?.today[k] ?? 0, stats?.total[k] ?? 0];
-  const sum = (p: string) => [stats?.today, stats?.total].map((d) => Object.entries(d ?? {}).filter(([k]) => k.startsWith(p)).reduce((a, [, v]) => a + v, 0));
-  const top = Object.entries(stats?.total ?? {}).filter(([k]) => k.startsWith("faq:")).sort((a, b) => b[1] - a[1]).slice(0, 5);
   return (
-    <main className="page">
-      <h1>Diagnostyka</h1>
-      <section>
-        <h2>Składniki</h2>
-        <table className="parts">
-          <tbody>
-            {tick?.parts.map((p) => (
-              <tr key={p.name} data-state={p.state}>
-                <th>{PART[p.name] ?? p.name}</th>
-                <td className="state">{p.name === "llm" && p.state === "stopped" ? (!snap.plan.llm ? "wyłączony" : snap.catalog.find((c) => c.id === snap.plan.llm)?.installed ? "poza pamięcią" : "niepobrany") : STATE[p.state]}</td>
-                <td>{p.error ?? [p.model, p.device].filter(Boolean).join(", ")}{p.restarts > 0 && ` Ponowne uruchomienia: ${p.restarts}.`}</td>
-                <td>{p.pid ? mb(p.ram_mb) : ""}</td>
-                <td>{p.load_ms != null ? `start ${ms(p.load_ms)}` : ""}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <Page title="Diagnostyka">
+      <Group title="Składniki">
+        {!tick && <p className="hint">Czekam na pierwszy odczyt.</p>}
+        {tick?.parts.map((p) => (
+          <div className="part" key={p.name} data-state={p.state}>
+            <b>{PART[p.name] ?? p.name}</b>
+            <span className="state">{p.name === "llm" && p.state === "stopped" ? (!snap.plan.llm ? "wyłączony" : snap.catalog.find((c) => c.id === snap.plan.llm)?.installed ? "poza pamięcią" : "niepobrany") : STATE[p.state]}</span>
+            <span className="more">{p.error ?? [p.model, p.device, p.pid ? mb(p.ram_mb) : "", p.load_ms != null ? `start ${ms(p.load_ms)}` : ""].filter(Boolean).join(", ")}{p.restarts > 0 && ` Ponowne uruchomienia: ${p.restarts}.`}</span>
+          </div>
+        ))}
         {tick?.speaker_error && <p className="warn">{tick.speaker_error}</p>}
         {tick?.mic_error && <p className="warn">{tick.mic_error}</p>}
         <p className="do">
           <button disabled={busy} onClick={() => { setBusy(true); void call("restart_engine").catch((e) => tell(String(e))).finally(() => { setBusy(false); void refresh(); }); }}>
-            {busy ? "Uruchamiam ponownie" : "Uruchom składniki ponownie"}
+            {busy ? "Uruchamiam ponownie" : "Uruchom ponownie"}
           </button>
           <button onClick={() => void store()}>Zapisz raport</button>
         </p>
-      </section>
-      <section>
-        <h2>Komputer</h2>
+      </Group>
+      <Group title="Komputer">
         <dl className="facts">
           <div><dt>System</dt><dd>{snap.hw.os}</dd></div>
           <div><dt>Procesor</dt><dd>{snap.hw.cpu}, {snap.hw.cores} rdzeni, {snap.hw.threads} wątków</dd></div>
@@ -63,31 +52,16 @@ export function Diagnostics({ snap, tick, refresh, tell }: { snap: Snapshot; tic
           <div><dt>DirectX 12</dt><dd>{snap.hw.directx12 ? "dostępny" : "brak"}</dd></div>
           <div><dt>AVX2</dt><dd>{snap.hw.avx2 ? "tak" : "nie"}</dd></div>
         </dl>
-      </section>
-      <section>
-        <h2>Statystyki stoiska</h2>
-        <p>Zapisywane są tylko liczniki, nigdy treść pytań.</p>
-        <table className="stats">
-          <thead><tr><td /><th>Dziś</th><th>Łącznie</th></tr></thead>
-          <tbody>
-            {([["Rozmowy", n("conversations")], ["Pytania głosem", n("questions_voice")], ["Pytania pisane", n("questions_text")], ["Gotowe odpowiedzi", sum("faq:")],
-              ["Odpowiedzi modelu", n("answers_llm")], ["Brak informacji", n("refusals")], ["Tematy zablokowane", sum("blocked:")], ["Nie usłyszano", n("not_heard")]] as [string, number[]][])
-              .map(([l, v]) => <tr key={l}><th>{l}</th><td>{v[0]}</td><td>{v[1]}</td></tr>)}
-          </tbody>
-        </table>
-        {top.length > 0 && <p>Najczęstsze tematy: {top.map(([k, v]) => `${k.slice(4)} (${v})`).join(", ")}</p>}
-        <p className="do"><button onClick={() => void call("stats_clear").then(() => call<Stats>("stats")).then(setStats)}>Wyzeruj liczniki</button></p>
-      </section>
-      <section>
-        <h2>Log</h2>
-        <label className="check"><input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} /> Tylko ostrzeżenia i błędy</label>
+      </Group>
+      <Group title="Dziennik">
+        <Row label="Tylko ostrzeżenia i błędy">{(id) => <Switch id={id} on={only} onChange={setOnly} />}</Row>
         <pre className="lines" tabIndex={0}>{rows.length ? rows.slice(-300).map((l, i) => <span key={i} data-level={l.level}>{`${l.time.slice(11, 19)}  ${l.part}: ${l.text}\n`}</span>) : "Brak wpisów."}</pre>
-      </section>
-    </main>
+      </Group>
+    </Page>
   );
 }
 
-export function UpdatesView({ install, tell }: { install: Install | null; tell: (t: string) => void }) {
+export function About({ snap, set, install, tell }: Edit & { install: Install | null; tell: (t: string) => void }) {
   const [u, setU] = useState<Updates | null>(null);
   const [busy, setBusy] = useState<string | null>("check");
   const check = async (online: boolean) => { setBusy("check"); setU(await call<Updates>("updates", { online })); setBusy(null); };
@@ -96,15 +70,12 @@ export function UpdatesView({ install, tell }: { install: Install | null; tell: 
   const next = u?.releases.find((r) => r.newer);
   const dev = u?.package === "none";
   return (
-    <main className="page">
-      <h1>Aktualizacje</h1>
-      <p className="lead">Masz wersję {u?.current ?? "…"}. {busy === "check" ? "Sprawdzam wydania." : u?.error ?? (next ? `Dostępna jest ${next.version} z ${next.date}.` : u?.releases.length ? "To najnowsze wydanie." : "Na GitHubie nie ma jeszcze żadnego wydania.")}</p>
+    <Page title="O programie" lead={<>ZSE Avatar {u?.current ?? snap.version}. {busy === "check" ? "Sprawdzam, czy jest nowsza wersja." : u?.error ?? (next ? `Dostępna jest wersja ${next.version} z ${next.date}.` : u?.releases.length ? "To najnowsza wersja." : "Nie ma jeszcze żadnego wydania.")}</>}>
       {u?.outcome?.result === "updated" && <p>Aktualizacja z {u.outcome.from} do {u.outcome.to} powiodła się.</p>}
       {u?.outcome?.result === "failed" && <p className="warn">Aktualizacja do {u.outcome.to} nie powiodła się. Działa nadal wersja {u.outcome.from}.</p>}
       {dev && <p>Program uruchomiono z folderu projektu, dlatego nie zaktualizuje się sam.</p>}
       {next && (
-        <section>
-          <h2>Wersja {next.version}</h2>
+        <Group title={`Wersja ${next.version}`}>
           <pre className="text">{next.notes || "Bez opisu zmian."}</pre>
           {busy === next.version && install?.id === "update" && <Progress done={install.done} total={install.total} />}
           <p className="do">
@@ -113,23 +84,29 @@ export function UpdatesView({ install, tell }: { install: Install | null; tell: 
               : <button className="main" disabled={busy !== null || !next.installable || dev} onClick={() => void run(next.version, () => call("update_download", { version: next.version }))}>Pobierz {bytes(next.bytes)}</button>}
           </p>
           <p className="hint">Ustawienia, baza wiedzy i modele zostają. Instalator obecnej wersji jest zachowywany, żeby można było do niej wrócić.</p>
-        </section>
+        </Group>
       )}
       {u && u.stored.some((v) => v !== next?.version) && (
-        <section>
-          <h2>Powrót do innej wersji</h2>
+        <Group title="Powrót do innej wersji">
           {u.stored.filter((v) => v !== next?.version).map((v) => (
             <p key={v} className="do"><button disabled={busy !== null || dev} onClick={() => void run(v, () => call("update_apply", { version: v }))}>Przywróć wersję {v}</button></p>
           ))}
-        </section>
+        </Group>
       )}
-      <section>
-        <h2>Historia zmian</h2>
+      <Group title="Historia zmian">
         {u?.releases.length ? u.releases.map((r) => (
           <details key={r.version}><summary>{r.version}, {r.date}</summary><pre className="text">{r.notes || "Bez opisu zmian."}</pre></details>
-        )) : <p>{busy ? "" : u?.error ? "Lista wydań będzie widoczna po połączeniu z internetem." : "Pusta."}</p>}
+        )) : <p>{busy ? "" : u?.error ? "Lista wydań będzie widoczna po połączeniu z internetem." : "Pojawi się po pierwszym wydaniu."}</p>}
+      </Group>
+      <Group title="Aktualizacje">
+        <Row label="Sprawdzaj przy starcie" hint="Program pyta GitHuba o nowe wersje. Nic nie instaluje bez Twojej zgody.">
+          {(id) => <Switch id={id} on={snap.settings.check_updates} onChange={(v) => set({ check_updates: v })} />}
+        </Row>
         <p className="do"><button disabled={busy !== null} onClick={() => void check(true)}>Sprawdź teraz</button></p>
-      </section>
-    </main>
+      </Group>
+      <Group title="Licencje">
+        <p className="hint">Program ma licencję MIT, a proces pomocniczy zse-worker licencję GPL-3.0. Licencje modeli są przy każdym z nich na stronie Modele AI. Konrad jest postacią fikcyjną o wygenerowanym wyglądzie.</p>
+      </Group>
+    </Page>
   );
 }

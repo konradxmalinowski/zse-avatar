@@ -7,7 +7,8 @@
    Wybierz „Więcej informacji”, potem „Uruchom mimo to”. Czy plik jest oryginalny, sprawdzisz sumą z pliku `SHA256SUMS`:
    `Get-FileHash ZSE-Avatar_…-setup.exe`.
 2. Program instaluje się dla bieżącego użytkownika, bez uprawnień administratora, i tworzy skrót na pulpicie.
-3. Przy pierwszym uruchomieniu zobaczysz, co wykryto w komputerze i co trzeba pobrać. Kliknij „Pobierz i uruchom”.
+3. Pierwsze uruchomienie prowadzi przez konfigurację: co wykryto w komputerze, który model językowy wybrać, pobieranie
+   i próba wszystkich składników. Pobieranie można wstrzymać i wznowić.
 
 To samo jednym poleceniem w PowerShellu:
 
@@ -29,12 +30,12 @@ albo bez instalacji: `chmod +x ZSE-Avatar_…_amd64.AppImage && ./ZSE-Avatar_…
 - Każdy plik jest sprawdzany sumą SHA-256. Uszkodzony jest usuwany i pobierany od nowa.
 - Program sprawdza wolne miejsce przed pobraniem, nie w połowie.
 - Gdy nie uda się pobrać samego modelu językowego, można zacząć bez niego. Awatar odpowiada wtedy sprawdzonymi
-  odpowiedziami, a model dociągniesz później w widoku Modele.
+  odpowiedziami, a model dociągniesz później w Ustawieniach, na stronie Modele AI.
 
 ## Komputer bez internetu
 
-Zainstaluj program i skopiuj folder `models` z komputera, na którym awatar już działa (adres folderu jest w widoku
-Modele, na dole). W Windows to `%LOCALAPPDATA%\ZSE Avatar Data\models`, w Linuksie `~/.local/share/zse-avatar/models`.
+Zainstaluj program i skopiuj folder `models` z komputera, na którym awatar już działa (adres folderu jest w Ustawieniach,
+na dole strony Modele AI). W Windows to `%LOCALAPPDATA%\ZSE Avatar Data\models`, w Linuksie `~/.local/share/zse-avatar/models`.
 
 ## Usuwanie
 

@@ -68,7 +68,7 @@ gotowych odpowiedzi: 0.** Pilnuje tego test w CI.
   obsługa modelu, nie jakość tego, co mówi. Przed pokazem: zainstaluj model w programie, zadaj 20 pytań spoza FAQ,
   porównaj z dokumentami szkoły. Pomoże `zse-tool qa pytania.txt`.
 - **Render twarzy na żywo na karcie graficznej.** Żadna maszyna testowa nie ma karty. Kod jest gotowy, a gdy karta nie
-  wystarcza lub sterownik zawodzi, program ma przejść na paczkę ruchu. Sprawdź: Zasoby, Twarz, „Na żywo”, licznik klatek.
+  wystarcza lub sterownik zawodzi, program ma przejść na paczkę ruchu. Sprawdź: Ustawienia, Awatar, „Na żywo”, licznik klatek na stronie Wydajność.
 - **Dźwięk w Windows.** Maszyny CI nie mają karty dźwiękowej. Mikrofon i głośniki sprawdzono w Linuksie na urządzeniach
   wirtualnych.
 - **Windows 10 i 11 w wersji domowej.** Testy idą na wersjach serwerowych o tym samym jądrze.

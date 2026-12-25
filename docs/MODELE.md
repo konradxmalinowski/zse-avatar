@@ -1,7 +1,7 @@
 # Modele
 
-Instalator zawiera program, bazę wiedzy i dwa wyglądy Konrada. Resztę program pobiera przy pierwszym uruchomieniu albo z widoku
-Modele. Lista z adresami, rozmiarami i sumami SHA-256 jest w [`assets/catalog.json`](../assets/catalog.json).
+Instalator zawiera program, bazę wiedzy i dwa wyglądy Konrada. Resztę program pobiera przy pierwszym uruchomieniu albo ze strony
+Modele AI w Ustawieniach. Lista z adresami, rozmiarami i sumami SHA-256 jest w [`assets/catalog.json`](../assets/catalog.json).
 
 | Element | Do czego | Pobranie | Skąd | Licencja |
 |---|---|---|---|---|
@@ -25,6 +25,7 @@ w `crates/zse-worker/src/asr.rs`; reszta programu widzi tylko komunikat „nagra
 ## Nowa postać
 
 1. Portret `assets/characters/<nazwa>/portrait.jpg` i `character.json` (kwadrat wokół głowy i dolna część twarzy).
+   `python tools/characters/widen.py` dorabia `wide.jpg`: ścianę i ramiona po bokach, żeby postać wypełniała okno.
 2. Workflow „Paczka ruchu awatara” liczy ok. 3800 obrazów na 20 maszynach (ok. 40 minut) i zapisuje
    plik `motion.zsepack` na gałęzi, na której go uruchomiono (nigdy na `main`).
 3. Dopisz postać do listy w `desktop/ui/src/characters.ts`.

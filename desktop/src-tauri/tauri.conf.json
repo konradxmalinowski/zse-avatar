@@ -24,7 +24,7 @@
         "minWidth": 900,
         "minHeight": 600,
         "center": true,
-        "backgroundColor": "#22303a"
+        "backgroundColor": "#15191b"
       }
     ],
     "security": {
@@ -43,7 +43,6 @@
     "shortDescription": "Wirtualny ambasador ZSE",
     "longDescription": "Mówiący po polsku awatar Zespołu Szkół Elektronicznych w Zduńskiej Woli. Działa w całości na tym komputerze.",
     "copyright": "MIT, patrz docs/LICENCJE.md",
-    "licenseFile": "../../LICENSE",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -52,6 +51,7 @@
       "icons/icon.ico"
     ],
     "resources": {
+      "../../LICENSE": "LICENSE.txt",
       "../../assets/catalog.json": "catalog.json",
       "../../assets/motion.json": "motion.json",
       "../../assets/knowledge/": "knowledge/",
@@ -64,11 +64,12 @@
       "nsis": {
         "installMode": "currentUser",
         "languages": [
-          "Polish",
-          "English"
+          "Polish"
         ],
         "displayLanguageSelector": false,
         "installerIcon": "icons/icon.ico",
+        "sidebarImage": "icons/installer-sidebar.bmp",
+        "headerImage": "icons/installer-header.bmp",
         "installerHooks": "installer.nsh"
       }
     },

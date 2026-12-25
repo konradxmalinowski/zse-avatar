@@ -3,5 +3,5 @@
   "identifier": "main",
   "description": "What the window may do: the application's own commands and the file dialogs",
   "windows": ["main"],
-  "permissions": ["core:default", "dialog:allow-open", "dialog:allow-save", "dialog:allow-ask"]
+  "permissions": ["core:default", "dialog:allow-open", "dialog:allow-save", "dialog:allow-ask", "core:window:allow-set-theme"]
 }

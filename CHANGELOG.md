@@ -11,6 +11,8 @@ Awatar jest teraz zwykłym programem na Windows i Linux.
 - Karta graficzna przestała być konieczna. Działa każda: NVIDIA, AMD, Intel.
 - Pierwsze słowo odpowiedzi z FAQ po 0,2-0,9 s, także bez karty (wcześniej ok. 1,6 s na RTX 5060).
 - Odpowiedzi modelu są wypowiadane zdanie po zdaniu, każde po sprawdzeniu.
+- Nowy interfejs: Konrad wypełnia całe okno, sterowanie mieści się w jednym pasku, a zapis rozmowy jest opcjonalny.
+  Motyw jasny i ciemny, tryb bez interfejsu (F9), konfiguracja krok po kroku ze sprawdzeniem wszystkich składników.
 - Własne dokumenty i odpowiedzi dodawane w programie.
 - Profile wydajności, limity zasobów, podgląd obciążenia, diagnostyka z raportem.
 - Aktualizacje z poziomu programu i powrót do poprzedniej wersji.

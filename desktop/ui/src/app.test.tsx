@@ -30,6 +30,7 @@ const sent = (c: string) => calls.filter(([n]) => n === c).map(([, a]) => a);
 
 beforeEach(() => {
   cleanup();
+  localStorage.clear();
   calls.length = 0;
   fail = {};
   const item = (id: string, kind: "asr" | "llm" | "runtime" | "voice", installed: boolean) => ({ id, kind, name: id, description: `${id}.`, license: "MIT", source: "", version: "1", disk_mb: 1,
@@ -87,36 +88,94 @@ test("conversation, interruption and engine notices reach the screen", async () 
   await screen.findByText(/kończy się pamięć/);
 });
 
-test("every page opens and shows its content", async () => {
+test("every settings page opens and shows its content", async () => {
   render(<App />);
   await screen.findByText("Możesz pytać");
-  for (const [page, text] of [["Baza wiedzy", "Kim był Staszic?"], ["Ustawienia", "Sposób mówienia"], ["Modele", "Miejsce na dysku"], ["Zasoby", "Opis planu."],
-    ["Diagnostyka", "Statystyki stoiska"], ["Aktualizacje", "Wersja 2.1.0"]] as const) {
+  fireEvent.click(screen.getByRole("button", { name: "Ustawienia" }));
+  for (const [page, text] of [["Ogólne", "Sposób mówienia"], ["Awatar", "Szczegółowość"], ["Głos", "Mikrofon"], ["Modele AI", "Foldery na dysku"], ["Wydajność", "Opis planu."],
+    ["Wygląd", "Motyw"], ["Baza wiedzy", "Kim był Staszic?"], ["Prywatność", "Statystyki stoiska"], ["Diagnostyka", "Dziennik"], ["O programie", "Wersja 2.1.0"]] as const) {
     fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${page}`) }));
     await screen.findByText(text);
   }
-  screen.getByRole("button", { name: "Przywróć wersję 1.9.0" });
+  await screen.findByRole("button", { name: "Przywróć wersję 1.9.0" });
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByText("Wersja 2.1.0")).toBeNull());
 });
 
 test("the custom profile opens limits and saves the last value only", async () => {
   render(<App />);
   await screen.findByText("Możesz pytać");
-  fireEvent.click(screen.getByRole("button", { name: "Zasoby" }));
+  fireEvent.click(screen.getByRole("button", { name: "Ustawienia" }));
+  fireEvent.click(screen.getByRole("button", { name: "Wydajność" }));
   fireEvent.click(screen.getByRole("radio", { name: /Własny/ }));
-  const ram = await screen.findByLabelText("RAM");
+  const ram = await screen.findByLabelText("Pamięć RAM");
   for (const v of ["4096", "5120", "6144"]) fireEvent.change(ram, { target: { value: v } });
   await waitFor(() => expect(sent("save_settings")).toHaveLength(1));
   expect(sent("save_settings")[0]).toMatchObject({ settings: { profile: "custom", limits: { ram_mb: 6144 } } });
 });
 
-test("first start: downloads what is missing, and works without the language model when its server is down", async () => {
+test("the theme is applied and remembered", async () => {
+  render(<App />);
+  await screen.findByText("Możesz pytać");
+  fireEvent.click(screen.getByRole("button", { name: "Ustawienia" }));
+  fireEvent.click(screen.getByRole("button", { name: "Wygląd" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Ciemny" }));
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  expect(JSON.parse(localStorage.getItem("look")!)).toMatchObject({ theme: "dark" });
+});
+
+test("the interface can be hidden, and space still opens the microphone", async () => {
+  render(<App />);
+  await screen.findByText("Możesz pytać");
+  fireEvent.click(screen.getByRole("button", { name: "Ukryj interfejs" }));
+  expect(screen.queryByLabelText("Napisz pytanie")).toBeNull();
+  fireEvent.keyDown(document.body, { code: "Space" });
+  fireEvent.keyUp(document.body, { code: "Space" });
+  expect(sent("ptt")).toHaveLength(2);
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  screen.getByLabelText("Napisz pytanie");
+});
+
+const begin = async () => {
+  fireEvent.click(await screen.findByRole("button", { name: "Rozpocznij konfigurację" }));
+  fireEvent.click(screen.getByRole("button", { name: "Dalej" }));
+};
+
+test("first start: the trial must pass before the conversation opens", async () => {
+  snap = { ...snap, running: false, phase: "loading", missing: ["runtime-llm", "llm-qwen3.5-4b"], settings: { ...snap.settings, setup_done: false } };
+  render(<App />);
+  await begin();
+  fireEvent.click(screen.getByRole("button", { name: /^Pobierz/ }));
+  await screen.findByText("Wszystko działa");
+  expect(sent("install")[0]).toEqual({ ids: ["runtime-llm", "llm-qwen3.5-4b"] });
+  expect(sent("start_engine")).toHaveLength(1);
+  expect(sent("save_settings").at(-1)).toMatchObject({ settings: { setup_done: false } });
+  fireEvent.click(screen.getByRole("button", { name: "Dalej" }));
+  fireEvent.click(screen.getByRole("button", { name: "Rozpocznij rozmowę" }));
+  await screen.findByLabelText("Napisz pytanie");
+  expect(sent("save_settings").at(-1)).toMatchObject({ settings: { setup_done: true } });
+});
+
+test("first start works without the language model when its server is down", async () => {
   snap = { ...snap, running: false, phase: "loading", missing: ["runtime-llm", "llm-qwen3.5-4b"], settings: { ...snap.settings, setup_done: false } };
   fail = { install: "Nie można połączyć się z serwerem huggingface.co." };
   render(<App />);
-  fireEvent.click(await screen.findByRole("button", { name: /Pobierz .* i uruchom/ }));
+  await begin();
+  fireEvent.click(screen.getByRole("button", { name: /^Pobierz/ }));
   await screen.findByText(/huggingface/);
-  expect(sent("install")[0]).toEqual({ ids: ["runtime-llm", "llm-qwen3.5-4b"] });
-  fireEvent.click(screen.getByRole("button", { name: /Uruchom teraz/ }));
-  await waitFor(() => expect(sent("start_engine")).toHaveLength(1));
-  expect(sent("save_settings").at(-1)).toMatchObject({ settings: { setup_done: true } });
+  screen.getByRole("button", { name: "Wznów" });
+  fireEvent.click(screen.getByRole("button", { name: "Pomiń model językowy" }));
+  await screen.findByText("Wszystko działa");
+});
+
+test("first start: a failed trial can be repeated", async () => {
+  snap = { ...snap, running: false, phase: "loading", missing: ["asr-x"], settings: { ...snap.settings, llm: "none", setup_done: false }, plan: { ...snap.plan, llm: null } };
+  fail = { start_engine: "Brak pliku zse-worker." };
+  render(<App />);
+  await begin();
+  fireEvent.click(screen.getByRole("button", { name: "Uruchom" }));
+  await screen.findByText("Coś się nie uruchomiło");
+  fail = {};
+  fireEvent.click(screen.getByRole("button", { name: "Spróbuj ponownie" }));
+  await screen.findByText("Wszystko działa");
 });

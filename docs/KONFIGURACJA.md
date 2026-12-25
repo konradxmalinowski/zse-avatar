@@ -5,24 +5,30 @@ Linuksie `~/.config/zse-avatar`). Uszkodzony plik program odkłada na bok i star
 
 ## Stoisko
 
-- **Pełny ekran:** F11, przycisk „Pełny ekran” albo start z `--kiosk` (dopisz do skrótu za cudzysłowem).
-- **Zapraszanie przechodzących:** Ustawienia, Rozmowa. Konrad co jakiś czas się odzywa, gdy nikt nie rozmawia.
-- **Czyszczenie rozmowy:** po ustalonej ciszy ekran wraca do początku, a awatar zapomina poprzednie pytanie.
+- **Pełny ekran:** F11, ikona pełnego ekranu nad awatarem albo start z `--kiosk` (dopisz do skrótu za cudzysłowem).
+- **Zapraszanie przechodzących:** Ustawienia, Ogólne. Konrad co jakiś czas się odzywa, gdy nikt nie rozmawia.
+- **Nowa rozmowa:** po ustalonej ciszy ekran wraca do początku, a awatar zapomina poprzednie pytanie.
 - **Zwalnianie pamięci:** po 20 minutach bez rozmowy model językowy opuszcza pamięć. Z włączonym zapraszaniem zostaje.
-- **Statystyki:** Diagnostyka. Zapisywane są liczniki, nigdy treść pytań. Przed imprezą można je wyzerować.
+- **Statystyki:** Ustawienia, Prywatność. Zapisywane są liczniki, nigdy treść pytań. Przed imprezą można je wyzerować.
 
 ## Sposób mówienia
 
 Domyślnie trzeba przytrzymać przycisk albo spację. W gwarze to jedyny pewny sposób. Tryb swobodny sam wykrywa początek
 i koniec wypowiedzi, nadaje się do cichego pokoju. Własny głos z głośników awatar rozpoznaje i pomija.
 
+## Wygląd
+
+Ustawienia, Wygląd: motyw jasny, ciemny albo taki jak w systemie, wielkość tekstu, napisy pod awatarem i zapis rozmowy
+w kolumnie obok. F9 chowa cały interfejs i zostawia samego Konrada, spacja nadal włącza mikrofon. F9 albo Esc przywraca
+przyciski.
+
 ## Profile i limity
 
-Widok Zasoby. Profil Automatyczny dobiera modele do sprzętu i mówi zwykłymi zdaniami, co wybrał i dlaczego. W profilu
+Ustawienia, Wydajność. Profil Automatyczny dobiera modele do sprzętu i mówi zwykłymi zdaniami, co wybrał i dlaczego. W profilu
 Własnym ustawiasz:
 
 - **RAM:** limit dla wszystkich procesów awatara razem. Program dobiera do niego modele, a gdy zużycie mimo to go
-  przekroczy, robi to, co wybrano w „Brak pamięci”: mniejszy model, wyłączenie modelu albo samo ostrzeżenie.
+  przekroczy, robi to, co wybrano w „Gdy brakuje pamięci”: mniejszy model, wyłączenie modelu albo samo ostrzeżenie.
 - **Pamięć karty:** ile może zająć model językowy i twarz. Reszta modelu trafia do zwykłej pamięci.
 - **Procesor:** w Windows twardy limit pilnowany przez system, w Linuksie ograniczenie do części rdzeni.
 - **Wątki** i **priorytet** procesów.

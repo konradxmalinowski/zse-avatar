@@ -1,172 +1,148 @@
 import { useEffect, useState } from "react";
-import { CHARACTERS } from "./characters";
-import { call, mb, ms, type Devices, type Profile, type Settings, type Snapshot, type Tick } from "./api";
-import { Meter, Range, Row, Select } from "./ui";
+import { call, type Devices, type Settings, type Snapshot, type Stats, type Tick } from "./api";
+import { CHARACTERS, portrait } from "./characters";
+import type { Look } from "./look";
+import { Choice, Group, Page, Range, Row, Select, Switch, Wave } from "./ui";
 
-type Save = (s: Settings) => void;
+export interface Edit { snap: Snapshot; set: (p: Partial<Settings>) => void }
 
-export function Preferences({ snap, save }: { snap: Snapshot; save: Save }) {
+export function General({ snap, set, kiosk }: Edit & { kiosk: () => void }) {
   const s = snap.settings;
-  const set = (p: Partial<Settings>) => save({ ...s, ...p });
-  const [dev, setDev] = useState<Devices | null>(null);
-  useEffect(() => void call<Devices>("devices").then(setDev), []);
-  const list = (names: string[] | undefined, def: string | null | undefined, cur: string | null): [string, string][] => [
-    ["", `Domyślne systemu${def ? ` (${def})` : ""}`],
-    ...(names ?? []).map((n): [string, string] => [n, n]),
-    ...(cur && names && !names.includes(cur) ? [[cur, `${cur} (niepodłączone)`] as [string, string]] : []),
-  ];
-  const voices = snap.catalog.filter((c) => c.kind === "voice");
-  const llms = snap.catalog.filter((c) => c.kind === "llm");
   return (
-    <main className="page">
-      <h1>Ustawienia</h1>
-      <section>
-        <h2>Rozmowa</h2>
-        <Row label="Sposób mówienia" hint="W gwarze przycisk jest pewniejszy: awatar nie reaguje na rozmowy obok.">
-          {(id) => <Select id={id} value={s.talk_mode} onChange={(v) => set({ talk_mode: v })} options={[["ptt", "Z przyciskiem"], ["auto", "Swobodnie, bez przycisku"]]} />}
+    <Page title="Ogólne">
+      <Group title="Rozmowa">
+        <Row label="Sposób mówienia" hint="W gwarze przycisk jest pewniejszy, bo Konrad nie reaguje na rozmowy obok.">
+          {(id) => <Choice id={id} label="Sposób mówienia" value={s.talk_mode} onChange={(v) => set({ talk_mode: v })} options={[["ptt", "Z przyciskiem"], ["auto", "Swobodnie"]]} />}
         </Row>
-        <Row label="Zapraszanie przechodzących" hint="Konrad odzywa się sam, gdy nikt nie rozmawia. Na stoisko.">
-          {(id) => <Select id={id} value={String(s.invite_every_s)} onChange={(v) => set({ invite_every_s: Number(v) })}
-            options={[["0", "Wyłączone"], ["60", "Co minutę"], ["90", "Co półtorej minuty"], ["180", "Co 3 minuty"]]} />}
-        </Row>
-        <Row label="Czyszczenie rozmowy" hint="Po takiej ciszy ekran wraca do początku, a awatar zapomina poprzednie pytanie.">
+        <Row label="Nowa rozmowa" hint="Po takiej ciszy ekran wraca do początku, a Konrad zapomina poprzednie pytania.">
           {(id) => <Select id={id} value={String(s.reset_after_s)} onChange={(v) => set({ reset_after_s: Number(v) })}
             options={[["60", "Po minucie"], ["120", "Po 2 minutach"], ["300", "Po 5 minutach"], ["0", "Nigdy"]]} />}
         </Row>
-      </section>
-      <section>
-        <h2>Dźwięk i wygląd</h2>
-        <Row label="Mikrofon">{(id) => <Select id={id} value={s.microphone ?? ""} options={list(dev?.inputs, dev?.default_input, s.microphone)} onChange={(v) => set({ microphone: v || null })} />}</Row>
-        <Row label="Głośniki">{(id) => <Select id={id} value={s.speaker ?? ""} options={list(dev?.outputs, dev?.default_output, s.speaker)} onChange={(v) => set({ speaker: v || null })} />}</Row>
-        <Row label="Głośność">{(id) => <Range id={id} value={s.volume} min={0} max={1} step={0.05} show={(v) => `${Math.round(v * 100)}%`} onChange={(v) => set({ volume: v })} />}</Row>
-        <Row label="Głos">
-          {(id) => <Select id={id} value={s.voice} onChange={(v) => set({ voice: v })}
-            options={voices.map((v) => [v.id, `${v.description.replace(/\.$/, "")}${v.installed ? "" : " (niepobrany)"}`])} />}
+      </Group>
+      <Group title="Stoisko">
+        <Row label="Zapraszanie przechodzących" hint="Konrad odzywa się sam, gdy nikt nie rozmawia.">
+          {(id) => <Select id={id} value={String(s.invite_every_s)} onChange={(v) => set({ invite_every_s: Number(v) })}
+            options={[["0", "Wyłączone"], ["60", "Co minutę"], ["90", "Co półtorej minuty"], ["180", "Co 3 minuty"]]} />}
         </Row>
-        <Row label="Wygląd Konrada">{(id) => <Select id={id} value={s.character} options={CHARACTERS} onChange={(v) => set({ character: v })} />}</Row>
-        <Row label="Tempo mówienia">{(id) => <Range id={id} value={s.speech_speed} min={0.7} max={1.4} step={0.05} show={(v) => `${v.toFixed(2).replace(".", ",")}×`} onChange={(v) => set({ speech_speed: v })} />}</Row>
-        <p className="do"><button disabled={!snap.running} onClick={() => void call("greet")}>Odtwórz powitanie</button></p>
-      </section>
-      <section>
-        <h2>Model językowy</h2>
-        <Row label="Model" hint="Odpowiada na pytania, na które szkoła nie przygotowała gotowej odpowiedzi.">
-          {(id) => <Select id={id} value={s.llm ?? ""} onChange={(v) => set({ llm: v || null })}
-            options={[["", "Dobrany do komputera"], ...llms.map((l): [string, string] => [l.id, `${l.name}${l.installed ? "" : " (niepobrany)"}`]), ["none", "Wyłączony, tylko sprawdzone odpowiedzi"]]} />}
+        <Row label="Pełny ekran" hint="Zostaje sam awatar i przycisk rozmowy. Wyjście: F11.">
+          {(id) => <button id={id} onClick={kiosk}>Włącz</button>}
         </Row>
-        <Row label="Zwalnianie pamięci" hint="Po tym czasie bez rozmowy model opuszcza pamięć. Wraca przy następnym pytaniu.">
-          {(id) => <Select id={id} value={String(s.unload_after_min)} onChange={(v) => set({ unload_after_min: Number(v) })}
-            options={[["5", "Po 5 minutach"], ["20", "Po 20 minutach"], ["60", "Po godzinie"], ["0", "Nigdy"]]} />}
-        </Row>
-      </section>
-      <section>
-        <h2>Prywatność i aktualizacje</h2>
-        <Row label="Zapisuj treść pytań w logu" hint="Wyłączone: log zawiera tylko długość pytań. Włączaj na czas szukania błędu.">
-          {(id) => <input id={id} type="checkbox" checked={s.log_text} onChange={(e) => set({ log_text: e.target.checked })} />}
-        </Row>
-        <Row label="Sprawdzaj aktualizacje przy starcie" hint="Program pyta o nowe wydania tylko GitHuba i nic nie instaluje bez zgody.">
-          {(id) => <input id={id} type="checkbox" checked={s.check_updates} onChange={(e) => set({ check_updates: e.target.checked })} />}
-        </Row>
-      </section>
-    </main>
+      </Group>
+    </Page>
   );
 }
 
-const PROFILES: [Profile, string, string][] = [
-  ["auto", "Automatyczny", "Dobiera wszystko do wykrytego sprzętu."],
-  ["low", "Oszczędny", "Mały model, twarz z paczki, 20 klatek, najwyżej połowa pamięci RAM."],
-  ["balanced", "Zrównoważony", "Średni model, zostawia zapas dla innych programów."],
-  ["high", "Wysoki", "Największy model, który się zmieści, i render twarzy na żywo."],
-  ["custom", "Własny", "Limity ustawiasz poniżej."],
-];
-
-export function Resources({ snap, tick, save }: { snap: Snapshot; tick: Tick | null; save: Save }) {
-  const { settings: s, hw, plan } = snap;
-  const l = tick?.load;
-  const set = (p: Partial<Settings>) => save({ ...s, ...p });
-  const lim = (p: Partial<Settings["limits"]>) => set({ limits: { ...s.limits, ...p } });
-  const ours = tick?.parts.reduce((a, p) => a + (p.ram_mb ?? 0), 0) ?? 0;
-  const vram = Math.max(0, ...hw.gpus.filter((g) => !g.integrated).map((g) => g.vram_mb ?? 0));
-  const pct = (v: number | null | undefined) => (v == null ? "niedostępne" : `${Math.round(v)}%`);
-  const deg = (v: number | null | undefined) => (v == null ? "niedostępne" : `${Math.round(v)} °C`);
+export function AvatarPage({ snap, set }: Edit) {
+  const { settings: s, plan, hw } = snap;
   return (
-    <main className="page">
-      <h1>Zasoby</h1>
-      <section>
-        <h2>Teraz</h2>
-        <table className="gauges">
-          <tbody>
-            <tr><th>Procesor</th><td><Meter value={l?.cpu_percent ?? null} max={100} /></td><td>{pct(l?.cpu_percent)}</td></tr>
-            <tr><th>RAM</th><td><Meter value={l?.ram_used_mb ?? null} max={l?.ram_total_mb || 1} /></td><td>{l ? `${mb(l.ram_used_mb)} z ${mb(l.ram_total_mb)}` : "czekam na pomiar"}</td></tr>
-            <tr><th>W tym awatar</th><td><Meter value={ours} max={plan.ram_limit_mb} /></td><td>{mb(ours)}, limit {mb(plan.ram_limit_mb)}</td></tr>
-            <tr><th>Karta graficzna</th><td><Meter value={l?.gpu_percent ?? null} max={100} warn={2} /></td><td>{pct(l?.gpu_percent)}</td></tr>
-            <tr><th>Pamięć karty</th><td><Meter value={l?.vram_used_mb ?? null} max={l?.vram_total_mb || 1} /></td><td>{l?.vram_used_mb == null ? "niedostępne" : `${mb(l.vram_used_mb)} z ${mb(l.vram_total_mb)}`}</td></tr>
-          </tbody>
-        </table>
-        <dl className="facts">
-          <div><dt>Temperatura procesora</dt><dd>{deg(l?.cpu_temp)}</dd></div>
-          <div><dt>Temperatura karty</dt><dd>{deg(l?.gpu_temp)}</dd></div>
-          <div><dt>Wolne na dysku</dt><dd>{mb(l?.disk_free_mb)}</dd></div>
-          <div><dt>Obraz twarzy</dt><dd>{tick?.face ? `${Math.round(tick.face.fps)} kl./s` : "zatrzymany"}</dd></div>
-          <div><dt>Rozpoznanie mowy</dt><dd>{ms(tick?.latency.asr_ms)}</dd></div>
-          <div><dt>Odpowiedź, pierwsze zdanie</dt><dd>{ms(tick?.latency.answer_ms)}</dd></div>
-          <div><dt>Synteza głosu</dt><dd>{ms(tick?.latency.tts_ms)}</dd></div>
-          <div><dt>Od pytania do głosu</dt><dd>{ms(tick?.latency.total_ms)}</dd></div>
-        </dl>
-      </section>
-      <section>
-        <h2>Profil</h2>
-        <fieldset className="profiles">
-          <legend className="sr">Profil wydajności</legend>
-          {PROFILES.map(([v, n, d]) => (
-            <label key={v} className={s.profile === v ? "on" : ""}>
-              <input type="radio" name="profile" checked={s.profile === v} onChange={() => set({ profile: v })} />
-              <b>{n}</b><span>{d}</span>
+    <Page title="Awatar">
+      <Group title="Postać">
+        <div className="people" role="radiogroup" aria-label="Postać">
+          {CHARACTERS.map(([id, name, about]) => (
+            <label key={id}>
+              <input type="radio" name="character" checked={s.character === id} onChange={() => set({ character: id })} />
+              <img src={portrait(id)} alt="" draggable={false} />
+              <b>{name}</b><span>{about}</span>
             </label>
           ))}
-        </fieldset>
-        <ul className="notes">{plan.notes.map((n) => <li key={n}>{n}</li>)}</ul>
-      </section>
-      {s.profile === "custom" && (
-        <section>
-          <h2>Własne limity</h2>
-          <Row label="RAM" hint="Dla wszystkich procesów awatara razem. Po przekroczeniu działa ustawienie „Brak pamięci”.">
-            {(id) => <Range id={id} value={s.limits.ram_mb ?? plan.ram_limit_mb} min={2048} max={Math.max(3072, hw.ram_mb - 1024)} step={256} show={mb} onChange={(v) => lim({ ram_mb: v })} />}
-          </Row>
-          {vram > 0 && (
-            <Row label="Pamięć karty graficznej">
-              {(id) => <Range id={id} value={s.limits.vram_mb ?? vram} min={0} max={vram} step={256} show={mb} onChange={(v) => lim({ vram_mb: v })} />}
-            </Row>
-          )}
-          <Row label="Procesor" hint={hw.os.startsWith("Windows") ? "Windows pilnuje tego limitu." : "Działa przez liczbę rdzeni, od następnego uruchomienia rozmowy."}>
-            {(id) => <Range id={id} value={s.limits.cpu_percent ?? 85} min={20} max={100} step={5} show={(v) => `${v}%`} onChange={(v) => lim({ cpu_percent: v })} />}
-          </Row>
-          <Row label="Wątki obliczeń">
-            {(id) => <Range id={id} value={s.limits.threads ?? plan.asr_threads} min={1} max={hw.threads} step={1} show={String} onChange={(v) => lim({ threads: v })} />}
-          </Row>
-        </section>
-      )}
-      <section>
-        <h2>Twarz</h2>
-        <Row label="Sposób rysowania" hint="Render na żywo liczy każdą klatkę siecią neuronową na karcie graficznej. Paczka ruchu odtwarza obrazy policzone wcześniej tym samym modelem.">
-          {(id) => <Select id={id} value={s.face_mode} onChange={(v) => set({ face_mode: v })} options={[["auto", "Automatycznie"], ["live", "Render na żywo"], ["pack", "Paczka ruchu"]]} />}
+        </div>
+      </Group>
+      <Group title="Obraz">
+        <Row label="Rysowanie twarzy" hint="Na żywo liczy każdą klatkę na karcie graficznej. Paczka ruchu odtwarza obrazy policzone wcześniej i działa na każdym komputerze.">
+          {(id) => <Select id={id} value={s.face_mode} onChange={(v) => set({ face_mode: v })} options={[["auto", "Automatycznie"], ["live", "Na żywo"], ["pack", "Paczka ruchu"]]} />}
         </Row>
-        <Row label="Klatki na sekundę">
-          {(id) => <Select id={id} value={String(s.face_fps ?? "")} onChange={(v) => set({ face_fps: v ? Number(v) : null })} options={[["", `Z profilu (${plan.fps})`], ["15", "15"], ["20", "20"], ["25", "25"], ["30", "30"]]} />}
+        <Row label="Płynność">
+          {(id) => <Select id={id} value={String(s.face_fps ?? "")} onChange={(v) => set({ face_fps: v ? Number(v) : null })}
+            options={[["", `Z profilu, ${plan.fps} kl./s`], ["15", "15 kl./s"], ["20", "20 kl./s"], ["25", "25 kl./s"], ["30", "30 kl./s"]]} />}
         </Row>
-        <Row label="Rozdzielczość twarzy">
-          {(id) => <Select id={id} value={String(s.face_size ?? "")} onChange={(v) => set({ face_size: v ? Number(v) : null })} options={[["", `Z profilu (${plan.size} px)`], ["256", "256 px"], ["384", "384 px"], ["512", "512 px"]]} />}
+        <Row label="Szczegółowość">
+          {(id) => <Select id={id} value={String(s.face_size ?? "")} onChange={(v) => set({ face_size: v ? Number(v) : null })}
+            options={[["", `Z profilu, ${plan.size} px`], ["256", "Niska, 256 px"], ["384", "Średnia, 384 px"], ["512", "Pełna, 512 px"]]} />}
         </Row>
         {hw.directx12 && !plan.face_live && s.face_mode !== "pack" && (
-          <p className="do"><button onClick={() => void call("retry_live_face")}>Sprawdź render na żywo jeszcze raz</button></p>
+          <Row label="Karta graficzna" hint="Program uznał, że karta nie nadąża z rysowaniem na żywo.">
+            {(id) => <button id={id} onClick={() => void call("retry_live_face")}>Sprawdź jeszcze raz</button>}
+          </Row>
         )}
-      </section>
-      <section>
-        <h2>Procesy</h2>
-        <Row label="Priorytet">{(id) => <Select id={id} value={s.priority} onChange={(v) => set({ priority: v })} options={[["low", "Niski"], ["normal", "Zwykły"], ["high", "Podwyższony"]]} />}</Row>
-        <Row label="Brak pamięci" hint="Co zrobić, gdy awatar przekroczy limit albo komputerowi kończy się RAM.">
-          {(id) => <Select id={id} value={s.low_memory} onChange={(v) => set({ low_memory: v })} options={[["downgrade", "Przejdź na mniejszy model"], ["stop", "Wyłącz model językowy"], ["warn", "Tylko ostrzeż"]]} />}
+      </Group>
+    </Page>
+  );
+}
+
+export function Voice({ snap, set, tick }: Edit & { tick: Tick | null }) {
+  const s = snap.settings;
+  const [dev, setDev] = useState<Devices | null>(null);
+  useEffect(() => void call<Devices>("devices").then(setDev), []);
+  const list = (names: string[] | undefined, def: string | null | undefined, cur: string | null): [string, string][] => [
+    ["", def ? `Domyślny: ${def}` : "Domyślny systemu"],
+    ...(names ?? []).map((n): [string, string] => [n, n]),
+    ...(cur && names && !names.includes(cur) ? [[cur, `${cur} (niepodłączony)`] as [string, string]] : []),
+  ];
+  return (
+    <Page title="Głos">
+      <Group title="Słuchanie">
+        <Row label="Mikrofon">{(id) => <Select id={id} value={s.microphone ?? ""} options={list(dev?.inputs, dev?.default_input, s.microphone)} onChange={(v) => set({ microphone: v || null })} />}</Row>
+        <Row label="Poziom" hint={tick?.mic_error ?? "Powiedz coś. Jeśli linie stoją w miejscu, wybierz inny mikrofon."}>{() => <Wave bars={44} />}</Row>
+      </Group>
+      <Group title="Mówienie">
+        <Row label="Głos">
+          {(id) => <Select id={id} value={s.voice} onChange={(v) => set({ voice: v })}
+            options={snap.catalog.filter((c) => c.kind === "voice").map((v) => [v.id, `${v.description.replace(/\.$/, "")}${v.installed ? "" : " (niepobrany)"}`])} />}
         </Row>
-      </section>
-    </main>
+        <Row label="Tempo">{(id) => <Range id={id} value={s.speech_speed} min={0.7} max={1.4} step={0.05} show={(v) => `${v.toFixed(2).replace(".", ",")}×`} onChange={(v) => set({ speech_speed: v })} />}</Row>
+        <Row label="Głośniki" hint={tick?.speaker_error}>{(id) => <Select id={id} value={s.speaker ?? ""} options={list(dev?.outputs, dev?.default_output, s.speaker)} onChange={(v) => set({ speaker: v || null })} />}</Row>
+        <Row label="Głośność">{(id) => <Range id={id} value={s.volume} min={0} max={1} step={0.05} show={(v) => `${Math.round(v * 100)}%`} onChange={(v) => set({ volume: v })} />}</Row>
+        <Row label="Próba" hint="Konrad powie swoje powitanie.">{(id) => <button id={id} disabled={!snap.running} onClick={() => void call("greet")}>Odtwórz powitanie</button>}</Row>
+      </Group>
+    </Page>
+  );
+}
+
+export function Appearance({ look, set }: { look: Look; set: (p: Partial<Look>) => void }) {
+  return (
+    <Page title="Wygląd">
+      <Group title="Okno">
+        <Row label="Motyw">
+          {(id) => <Choice id={id} label="Motyw" value={look.theme} onChange={(v) => set({ theme: v })} options={[["system", "Jak system"], ["light", "Jasny"], ["dark", "Ciemny"]]} />}
+        </Row>
+        <Row label="Wielkość tekstu">
+          {(id) => <Choice id={id} label="Wielkość tekstu" value={look.size} onChange={(v) => set({ size: v })} options={[["normal", "Zwykła"], ["large", "Większa"]]} />}
+        </Row>
+      </Group>
+      <Group title="Rozmowa">
+        <Row label="Napisy" hint="Pytanie i odpowiedź pod awatarem.">{(id) => <Switch id={id} on={look.captions} onChange={(v) => set({ captions: v })} />}</Row>
+        <Row label="Zapis rozmowy" hint="Cała rozmowa w kolumnie obok awatara, zamiast napisów.">{(id) => <Switch id={id} on={look.transcript} onChange={(v) => set({ transcript: v })} />}</Row>
+        <Row label="Chowaj pasek narzędzi" hint="Znika po trzech sekundach bez ruchu myszą. F9 chowa cały interfejs.">{(id) => <Switch id={id} on={look.autohide} onChange={(v) => set({ autohide: v })} />}</Row>
+      </Group>
+    </Page>
+  );
+}
+
+export function Privacy({ snap, set }: Edit) {
+  const [stats, setStats] = useState<Stats | null>(null);
+  const load = () => call<Stats>("stats").then(setStats);
+  useEffect(() => void load(), []);
+  const n = (k: string) => [stats?.today[k] ?? 0, stats?.total[k] ?? 0];
+  const sum = (p: string) => [stats?.today, stats?.total].map((d) => Object.entries(d ?? {}).filter(([k]) => k.startsWith(p)).reduce((a, [, v]) => a + v, 0));
+  const top = Object.entries(stats?.total ?? {}).filter(([k]) => k.startsWith("faq:")).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const rows: [string, number[]][] = [["Rozmowy", n("conversations")], ["Pytania głosem", n("questions_voice")], ["Pytania pisane", n("questions_text")], ["Gotowe odpowiedzi", sum("faq:")],
+    ["Odpowiedzi modelu", n("answers_llm")], ["Brak informacji", n("refusals")], ["Tematy zablokowane", sum("blocked:")], ["Nie usłyszano", n("not_heard")]];
+  return (
+    <Page title="Prywatność" lead="Rozmowa zostaje na tym komputerze. Program łączy się z internetem tylko po modele i nowe wersje.">
+      <Group title="Dziennik">
+        <Row label="Zapisuj treść pytań" hint="Wyłączone: w dzienniku jest tylko długość pytania. Włączaj na czas szukania błędu.">
+          {(id) => <Switch id={id} on={snap.settings.log_text} onChange={(v) => set({ log_text: v })} />}
+        </Row>
+      </Group>
+      <Group title="Statystyki stoiska">
+        <p className="hint">Same liczniki, nigdy treść pytań.</p>
+        <table className="stats">
+          <thead><tr><td /><th>Dziś</th><th>Łącznie</th></tr></thead>
+          <tbody>{rows.map(([l, v]) => <tr key={l}><th>{l}</th><td>{v[0]}</td><td>{v[1]}</td></tr>)}</tbody>
+        </table>
+        {top.length > 0 && <p className="hint">Najczęstsze tematy: {top.map(([k, v]) => `${k.slice(4)} (${v})`).join(", ")}</p>}
+        <p className="do"><button onClick={() => void call("stats_clear").then(load)}>Wyzeruj liczniki</button></p>
+      </Group>
+    </Page>
   );
 }

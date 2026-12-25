@@ -71,7 +71,9 @@ pub fn run(a: &Args, rx: Receiver<(Request, Vec<u8>)>, ready: impl Fn(Device, St
     let first = t.elapsed().as_secs_f32() * 1000.0;
     ready(if live { a.device()? } else { Device::Cpu }, if live { "liveportrait" } else { "motion-pack" }.into());
     let label = if live { "live" } else { "pack" };
-    rt::send(&Event::FaceStats { fps: 1000.0 / first.max(0.1), ms: first, mode: label.into() }, &[]);
+    // What this computer will show, not how many it could draw.
+    let most = a.num("fps", 25u32)?.clamp(5, 30) as f32;
+    rt::send(&Event::FaceStats { fps: (1000.0 / first.max(0.1)).min(most), ms: first, mode: label.into() }, &[]);
 
     let (mut fps, mut quality, mut size) = (a.num("fps", 25u32)?.clamp(5, 30), 88u8, SIZE as u32);
     let mut speech: HashMap<u64, (Vec<Phone>, f32)> = HashMap::new();
