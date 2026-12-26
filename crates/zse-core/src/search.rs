@@ -10,7 +10,7 @@ const STOP: &str = "a aby ale albo az bo by byc czy dla do go i ich im ja jak ja
 ktorych mi mnie moge mozna moze mozesz mozecie na nad nas nam nasz nie o od oraz po pod przez sa sie swoj ta tak te tego tej \
 ten tez to tu tym u was wam wasz wasza wasze waszej waszym waszych waszego we w z za ze zeby co cos chce chcialbym chcialabym \
 powiedz prosze jestem jestes macie mam ma masz jakis jakas opowiedz troche no wy ty pan pani tutaj bede bedzie taki takie \
-szkola szkole szkoly szkolnej szkolne szkolny zse";
+szkola szkole szkoly szkolnej szkolne szkolny zse czym czego sluzy sluza polega byl byla bylo byli dziala dzialaja wyjasnij wytlumacz";
 
 fn stop() -> &'static HashSet<&'static str> {
     static S: std::sync::OnceLock<HashSet<&str>> = std::sync::OnceLock::new();
@@ -97,7 +97,21 @@ impl Idf {
 fn weight(idf: &Idf, t: &str) -> f32 {
     match t {
         "kied" | "kiedy" | "gdzi" | "gdzie" | "ile" | "ilu" | "kto" | "kim" | "czym" | "czemu" | "dlaczego" | "dlaczeg" | "skad" | "ktor" => 2.2,
+        // "Kiedy powstał Rzym?" is not a question about the school.
+        "powsta" | "zbudowan" | "koszt" | "urodzi" | "lat" => 1.5,
         _ => idf.of(t).clamp(1.0, 5.5),
+    }
+}
+
+/// Which part of question `a` the wording `b` covers, 0..1. "Kiedy powstała Unia Europejska?" shares only its first half
+/// with "Kiedy powstała szkoła?".
+pub fn covered(idf: &Idf, a: &[String], b: &[String]) -> f32 {
+    let all: f32 = a.iter().map(|t| weight(idf, t)).sum();
+    let hit: f32 = a.iter().map(|t| weight(idf, t) * b.iter().map(|u| likeness(t, u)).fold(0.0, f32::max)).sum();
+    if all > 0.0 {
+        hit / all
+    } else {
+        0.0
     }
 }
 

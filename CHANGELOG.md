@@ -9,6 +9,8 @@ Awatar jest teraz zwykłym programem na Windows i Linux.
   graficznej w Windows albo paczka ruchu, płynna na każdym procesorze.
 - Dwa wyglądy Konrada: android (domyślny) i uczeń w marynarce.
 - Karta graficzna przestała być konieczna. Działa każda: NVIDIA, AMD, Intel.
+- Ponad 180 gotowych odpowiedzi zamiast 45: życie szkoły, rekrutacja i punkty, terminy i zasady egzaminów, wyniki, miasto oraz
+  podstawy elektroniki, elektryki, informatyki i robotyki. Odpowiedzi z datami same się przedawniają.
 - Pierwsze słowo odpowiedzi z FAQ po 0,2-0,9 s, także bez karty (wcześniej ok. 1,6 s na RTX 5060).
 - Odpowiedzi modelu są wypowiadane zdanie po zdaniu, każde po sprawdzeniu.
 - Nowy interfejs: Konrad wypełnia całe okno, sterowanie mieści się w jednym pasku, a zapis rozmowy jest opcjonalny.

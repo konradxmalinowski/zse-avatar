@@ -2,6 +2,7 @@
 
   python tools/knowledge/build.py crawl     pages and documents of zse-zdwola.pl into tools/knowledge/raw (30 min)
   python tools/knowledge/build.py index     raw + tools/knowledge/docs -> assets/knowledge/chunks.jsonl
+  python tools/knowledge/build.py docs      only tools/knowledge/docs changed: keep the crawled passages, no raw needed
   python tools/knowledge/build.py all
 
 pip install -r tools/knowledge/requirements.txt; OCR of poster pages also needs tesseract with Polish data.
@@ -308,7 +309,11 @@ EXCLUDE = re.compile(r"lista-zakwalifikowanych|lista_|BZP-|Obwieszczenie|Zalaczn
                      r"wycieczka-pracownicza|Turcja_ZSE|oferta-pracy|dokumenty-dla-pracownika|fundusz-socjalny|zfz-|"
                      # old EU-project rules: their project recruitment and bonus points confuse school admission
                      r"W-PROJEKCIE|Regulamin_Projektu|REGULAMIN-STAZY|Instrukcja_rekrutacyjna|"
-                     r"Regulamin%20rekrutacji|Regulamin rekrutacji uczni|HARMONOGRAM-UDZIELANIA|harmonogram-udzielania", re.I)
+                     r"Regulamin%20rekrutacji|Regulamin rekrutacji uczni|HARMONOGRAM-UDZIELANIA|harmonogram-udzielania|"
+                     # staff paperwork, timetables of finished courses: they only push useful passages out
+                     r"ZFSS|reg_?rady_?pedag|Harmonogram-(ASSO|szkolen)|od-05\.10\.2020|umowa.z.uczniem", re.I)
+# Photo galleries: nothing but file names.
+GALLERY = re.compile(r"(\S+_\d+_\d{8}_\d+\s*){3,}")
 # Content-based: student name tables and ranking lists must never reach the avatar.
 PERSONAL = re.compile(r"imi[eę] (i )?nazwisko|lista (os[oó]b|uczni[oó]w|kandydat[oó]w) zakwalifikowanych|"
                       r"zdobyte punkty|lista rankingowa", re.I)
@@ -340,6 +345,11 @@ def load_documents():
             docs.append({"url": url, "title": Path(urlparse(url).path).stem.replace("_", " "), "date": "", "text": t})
         else:
             print(f"  skip (scan/no text): {url}")
+    return docs + own_documents()
+
+
+def own_documents():
+    docs = []
     DOCS.mkdir(parents=True, exist_ok=True)
     for f in sorted(DOCS.rglob("*")):
         t = ""
@@ -408,10 +418,27 @@ def build_index():
     print(f"documents: {len(docs)}, chunks: {len(chunks)}, removed person-list lines: {dropped}, "
           f"chunks dropped for naming {PEOPLE_MAX}+ persons: {people_dropped}")
     OUT.mkdir(parents=True, exist_ok=True)
+    save(chunks)
+
+
+def save(chunks):
     with open(OUT / "chunks.jsonl", "w", encoding="utf-8") as f:
         for c in chunks:
             f.write(json.dumps(c, ensure_ascii=False) + "\n")
-    print(f"saved {OUT / 'chunks.jsonl'}; run `cargo test -p zse-core` before committing")
+    print(f"saved {OUT / 'chunks.jsonl'}: {len(chunks)} passages; run `cargo test -p zse-core` before committing")
+
+
+def refresh_docs():
+    """Replace the passages of tools/knowledge/docs, keep the crawled ones that still pass the filters."""
+    old = [json.loads(l) for l in open(OUT / "chunks.jsonl", encoding="utf-8")]
+    kept = [c for c in old if not c["pinned"] and not EXCLUDE.search(c["url"]) and not GALLERY.search(c["text"])]
+    print(f"crawled passages: {len(kept)} kept, {sum(not c['pinned'] for c in old) - len(kept)} dropped")
+    own = []
+    for d in own_documents():
+        text = d["text"].strip()
+        for c in [text] if d.get("pinned") and len(text) < 2500 else chunk(text):
+            own.append({"text": c, "title": d["title"], "url": d["url"], "date": "", "pinned": bool(d.get("pinned"))})
+    save(kept + own)
 
 
 if __name__ == "__main__":
@@ -422,5 +449,7 @@ if __name__ == "__main__":
         crawl_api()
     if cmd in ("ocr", "crawl", "all"):
         ocr_pages()
+    if cmd == "docs":
+        refresh_docs()
     if cmd in ("index", "all"):
         build_index()

@@ -20,7 +20,7 @@ prepared answers, 8 GB for the language model.
 
 ## How it answers
 
-Parakeet recognises the speech. A question that matches one of 45 answers prepared by the school gets that answer, and the
+Parakeet recognises the speech. A question that matches one of over 180 prepared answers (the school, admission, exams, basics of technology) gets that answer, and the
 voice starts after 0.2-0.9 s. Otherwise Qwen3.5 answers from passages of the school's documents. Every sentence is checked
 before it is spoken: a number that is not in the sources or a name that is not on the public list does not pass. Piper makes
 the voice and LivePortrait the face, at 25 frames a second.

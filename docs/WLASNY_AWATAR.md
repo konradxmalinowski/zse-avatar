@@ -10,8 +10,10 @@ Tożsamość jest dziś zapisana w kilku miejscach kodu. Przeniesienie jej do je
 - `assets/knowledge/faq.md`: gotowe odpowiedzi. Wpis to nagłówek `## klucz`, kilka linii `? pytanie` i odpowiedź czytana
   na głos. Pisz pełnymi zdaniami, liczby słownie. Zostaw wpisy, w których awatar mówi, że jest
   programem, tylko dopasuj ich treść.
+  Linia `! od 2027-02-01 tekst` podmienia odpowiedź od podanego dnia, więc stare terminy same znikają.
 - `assets/knowledge/chunks.jsonl`: fragmenty dokumentów dla modelu językowego. Tworzy je `tools/knowledge/build.py`: ustaw
   w nim `SITE`, wyczyść `tools/knowledge/docs`, włóż tam własne pliki i uruchom `python tools/knowledge/build.py all`.
+  Gdy zmieniasz tylko pliki w `docs`, wystarczy `python tools/knowledge/build.py docs`.
 
 Na próbę wystarczy samo FAQ i dokumenty dodane w programie, w Ustawieniach na stronie Baza wiedzy.
 

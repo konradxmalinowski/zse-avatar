@@ -46,8 +46,14 @@ Powtórzenie: `python tools/eval_speech.py`.
 
 ## Trafność gotowych odpowiedzi
 
-106 pytań spoza przykładów w FAQ. Trafnych gotowych odpowiedzi: 67 z 85 możliwych, reszta idzie do modelu. **Błędnych
-gotowych odpowiedzi: 0.** Pilnuje tego test w CI.
+334 pytania testowe, w tym 38 bez gotowej odpowiedzi. Konrad mówi od razu właściwą odpowiedź na 277 z 296, reszta idzie do
+modelu. **Błędnych gotowych odpowiedzi: 0.** Pilnuje tego test w CI. Część sformułowań z tych zestawów trafiła potem do FAQ,
+więc wynik jest optymistyczny.
+
+Uczciwszy obraz daje próba na 73 pytaniach ułożonych już po napisaniu odpowiedzi, zanim cokolwiek do nich dopasowano. Bez modelu
+językowego stara baza (45 odpowiedzi) trafiała w 1 z nich, nowa w 42.
+
+Daty (ferie, matury, egzaminy) mają w `faq.md` termin ważności. Po nim awatar mówi odpowiedź ogólną zamiast starej daty.
 
 ## Co zostało sprawdzone
 

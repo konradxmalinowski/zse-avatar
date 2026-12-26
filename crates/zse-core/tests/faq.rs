@@ -1,5 +1,5 @@
-//! Does the avatar pick the right ready answer? 50 questions of the school's own test set and 56 other wordings,
-//! some as a speech recogniser hears them, some without any ready answer.
+//! Does the avatar pick the right ready answer? 50 questions of the school's own test set, 56 other wordings
+//! (some as a speech recogniser hears them) and a wide set on school life, exams and technology. Some have no ready answer.
 
 use serde::Deserialize;
 use std::path::Path;
@@ -18,7 +18,11 @@ fn kb() -> Knowledge {
 #[test]
 fn right_ready_answer() {
     let k = kb();
-    for (set, min_hit) in [(include_str!("data/questions.json"), 0.75), (include_str!("data/questions_more.json"), 0.70)] {
+    for (set, min_hit) in [
+        (include_str!("data/questions.json"), 0.75),
+        (include_str!("data/questions_more.json"), 0.70),
+        (include_str!("data/questions_wide.json"), 0.85),
+    ] {
         let set: Vec<Q> = serde_json::from_str(set).unwrap();
         let (mut hit, mut want, mut wrong) = (0, 0, 0);
         for q in &set {
@@ -47,7 +51,7 @@ fn right_ready_answer() {
 #[test]
 fn the_model_sees_the_right_passage_when_there_is_no_ready_answer() {
     let k = kb();
-    for set in [include_str!("data/questions.json"), include_str!("data/questions_more.json")] {
+    for set in [include_str!("data/questions.json"), include_str!("data/questions_more.json"), include_str!("data/questions_wide.json")] {
         let set: Vec<Q> = serde_json::from_str(set).unwrap();
         let (mut n, mut ok) = (0, 0);
         for q in set.iter().filter(|q| q.faq.is_some()) {
@@ -63,6 +67,42 @@ fn the_model_sees_the_right_passage_when_there_is_no_ready_answer() {
         }
         println!("{ok}/{n}");
         assert!(ok * 10 >= n * 7, "{ok} of {n}");
+    }
+}
+
+/// Every listed wording leads to its own answer, and no safety rule blocks a question the knowledge base answers.
+#[test]
+fn every_wording_in_the_faq_reaches_its_answer() {
+    let k = kb();
+    for e in &k.faq {
+        for q in &e.questions {
+            let m = k.best_faq(q).unwrap();
+            assert!(m.ready() && m.entry.key == e.key, "{q}: {} instead of {}", m.entry.key, e.key);
+            assert!(zse_core::safety::check_question(q).is_none(), "{q} is blocked");
+        }
+        assert!(e.answer.chars().count() < 480, "{}: too long to be spoken", e.key);
+        assert!(!e.answer.contains(['—', '–', '*']), "{}: characters that cannot be read aloud", e.key);
+    }
+}
+
+/// Detailed questions have no ready answer, so the model must get the passage with the fact.
+#[test]
+fn the_model_gets_the_facts_for_detailed_questions() {
+    let k = kb();
+    for (q, fact) in [
+        ("Jaka średnia jest potrzebna do stypendium Młodzi zawodowcy?", "4,3"),
+        ("Do kiedy składa się deklarację na letni egzamin zawodowy?", "7 lutego 2027"),
+        ("Ile minut trwa matura z matematyki?", "180 minut"),
+        ("Ile osób zdawało rozszerzony angielski?", "124 osoby"),
+        ("Jaki rezystor dać do czerwonej diody przy 5 V?", "330 omów"),
+        ("Ile warstw ma model OSI?", "7 warstw"),
+        ("Ilu maturzystów zdawało rozszerzoną informatykę?", "23 osoby"),
+        ("Kto założył Zduńską Wolę?", "Złotnicki"),
+        ("Jaką wartość ma projekt Elektronika Automatyka?", "2,1 miliona"),
+        ("Jakiego koloru jest przewód ochronny?", "żółto-zielony"),
+    ] {
+        assert!(k.best_faq(q).is_none_or(|m| !m.ready()), "{q}: has a ready answer now");
+        assert!(k.context(q, None, 3600).text.contains(fact), "{q}: no passage with {fact}");
     }
 }
 

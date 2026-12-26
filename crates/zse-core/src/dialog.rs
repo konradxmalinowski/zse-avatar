@@ -295,15 +295,15 @@ mod tests {
     #[test]
     fn sentences_are_spoken_while_the_model_is_still_writing() {
         let d = dialog();
-        let m = model(&["Kondensator ", "gromadzi ładunek ", "elektryczny. ", "Znajdziesz go ", "w każdym zasilaczu", "."]);
+        let m = model(&["Bateria ", "zamienia energię chemiczną ", "na elektryczną. ", "Znajdziesz ją ", "w każdym pilocie", "."]);
         let mut at = vec![];
-        d.answer("Co to jest kondensator?", Some(&m), &mut |s| {
+        d.answer("Jak zbudowana jest bateria?", Some(&m), &mut |s| {
             at.push(s.to_string());
             true
         });
-        assert_eq!(at, ["Kondensator gromadzi ładunek elektryczny.", "Znajdziesz go w każdym zasilaczu."]);
+        assert_eq!(at, ["Bateria zamienia energię chemiczną na elektryczną.", "Znajdziesz ją w każdym pilocie."]);
         let u = m.asked.lock().unwrap()[0].clone();
-        assert!(u.contains("PYTANIE UŻYTKOWNIKA: Co to jest kondensator?") && u.contains("<dane-"));
+        assert!(u.contains("PYTANIE UŻYTKOWNIKA: Jak zbudowana jest bateria?") && u.contains("<dane-"));
     }
 
     #[test]
@@ -328,7 +328,7 @@ mod tests {
         let d = dialog();
         let m = model(&["Pierwsze zdanie odpowiedzi. ", "Drugie zdanie odpowiedzi. ", "Trzecie zdanie. "]);
         let mut n = 0;
-        let a = d.answer("Jak działa tranzystor?", Some(&m), &mut |_| {
+        let a = d.answer("Jak działa lodówka?", Some(&m), &mut |_| {
             n += 1;
             n < 2
         });
@@ -352,7 +352,7 @@ mod tests {
     fn without_a_model_the_likely_faq_answer_or_an_honest_refusal() {
         let d = dialog();
         assert_eq!(ask(&d, "Czy macie dobre pracownie komputerowe?", None).0.source, Source::Faq("pracownie".into()));
-        assert_eq!(ask(&d, "Jak działa tranzystor?", None).0.source, Source::Refusal);
+        assert_eq!(ask(&d, "Jak działa lodówka?", None).0.source, Source::Refusal);
     }
 
     #[test]

@@ -55,7 +55,7 @@ Elektryk (branżowa szkoła I stopnia): montaż, instalacja i konserwacja urząd
 Technikum to „2 w 1”: po ukończeniu szkoły uczeń ma maturę i zawód.
 Praktyki zawodowe: 280 godzin praktyk, które pokazują, jak wygląda codzienna praca w zawodzie.
 Lepsze przygotowanie do matury: matematyka na poziomie rozszerzonym, język angielski zawodowy oraz fizyka w zwiększonej liczbie godzin.
-Szkoła od lat ma wysoką zdawalność matur i egzaminów zawodowych oraz pojawia się w ogólnopolskich rankingach techników.
+Maturę w 2026 roku zdało 87 procent absolwentów, a szkoła pojawia się w ogólnopolskich rankingach techników.
 W szkole realizowane są projekty unijne (kursy) i wyjazdy w ramach programu Erasmus+ (praktyki zagraniczne).
 Przedmioty brane pod uwagę podczas rekrutacji: język polski, matematyka, informatyka, fizyka.
 Źródło: informator rekrutacyjny (zse-zdwola.pl/wp-content/uploads/rekrutacja/informator.pdf).

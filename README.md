@@ -25,7 +25,7 @@ Jeśli na liście wydań nie ma jeszcze wersji 2, zbuduj program ze źródeł.
 ## Jak odpowiada
 
 1. **Parakeet** zamienia mowę na tekst.
-2. Jeśli pytanie pasuje do jednej z 45 gotowych odpowiedzi szkoły, Konrad mówi właśnie ją. Dźwięk słychać po 0,2-0,9 s.
+2. Jeśli pytanie pasuje do jednej z ponad 180 gotowych odpowiedzi (szkoła, rekrutacja, egzaminy, podstawy techniki), Konrad mówi właśnie ją. Dźwięk słychać po 0,2-0,9 s.
 3. W pozostałych sprawach **Qwen3.5** układa odpowiedź z fragmentów dokumentów szkoły.
 4. Każde zdanie jest sprawdzane przed wypowiedzeniem. Liczba, której nie ma w źródłach, i nazwisko spoza listy publicznej
    nie przejdą. Trudne tematy dostają stałą odpowiedź z numerem 116 111.

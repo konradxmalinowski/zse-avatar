@@ -5,7 +5,7 @@
 
 use crate::{
     regex,
-    search::{similarity, stems, Idf, Passages},
+    search::{covered, similarity, stems, Idf, Passages},
     text::{fold, has, sub},
 };
 use anyhow::{bail, Context, Result};
@@ -18,9 +18,11 @@ use std::{
 };
 
 /// A question gets the ready FAQ answer when it is this similar to one entry and clearly less similar to every other.
-/// Measured on 106 questions (tests/faq.rs): no wrong ready answers; what misses goes to the model with the right passage.
-pub const FAQ_MIN: f32 = 0.54;
-pub const FAQ_MARGIN: f32 = 0.19;
+/// Measured on 334 questions (tests/faq.rs): no wrong ready answers; what misses goes to the model with the right passage.
+pub const FAQ_MIN: f32 = 0.57;
+pub const FAQ_MARGIN: f32 = 0.15;
+/// A question that mostly speaks of something else gets no ready answer, however short the matching wording is.
+pub const FAQ_COVERED: f32 = 0.45;
 /// Lowest relevance of a passage that is shown to the model.
 pub const PASSAGE_MIN: f32 = 0.42;
 
@@ -65,17 +67,30 @@ pub struct KbStatus {
 }
 
 pub fn parse_faq(text: &str) -> Vec<FaqEntry> {
+    let t = time::OffsetDateTime::now_utc();
+    parse_faq_on(text, &format!("{:04}-{:02}-{:02}", t.year(), t.month() as u8, t.day()))
+}
+
+/// A line "! od 2027-02-01 text" replaces the answer from that day on, so that last year's dates are never spoken.
+fn parse_faq_on(text: &str, today: &str) -> Vec<FaqEntry> {
     let mut out = vec![];
     for block in format!("\n{text}").split("\n## ").skip(1) {
         let mut lines = block.lines();
         let key = lines.next().unwrap_or("").trim().to_string();
-        let (mut questions, mut answer) = (vec![], vec![]);
+        let (mut questions, mut answer, mut later) = (vec![], vec![], None::<(&str, &str)>);
         for l in lines.map(str::trim) {
             if let Some(q) = l.strip_prefix("? ") {
                 questions.push(q.trim().to_string());
+            } else if let Some((day, text)) = l.strip_prefix("! od ").and_then(|x| x.trim().split_once(' ')) {
+                if day <= today && later.is_none_or(|(d, _)| d < day) {
+                    later = Some((day, text.trim()));
+                }
             } else if !l.is_empty() && !l.starts_with('#') {
                 answer.push(l);
             }
+        }
+        if let Some((_, text)) = later {
+            answer = vec![text];
         }
         if !key.is_empty() && !questions.is_empty() && !answer.is_empty() {
             out.push(FaqEntry { key, questions, answer: answer.join(" "), own: false });
@@ -206,15 +221,17 @@ pub struct FaqMatch<'a> {
     pub score: f32,
     /// Distance to the second best entry.
     pub margin: f32,
+    /// Part of the question that some wording of this entry covers.
+    pub covered: f32,
 }
 
 impl FaqMatch<'_> {
     pub fn ready(&self) -> bool {
-        self.score >= FAQ_MIN && self.margin >= FAQ_MARGIN
+        self.score >= FAQ_MIN && self.margin >= FAQ_MARGIN && self.covered >= FAQ_COVERED
     }
     /// Without a language model a likely answer is better than none.
     pub fn likely(&self) -> bool {
-        self.ready() || self.score >= 0.38 && self.margin >= 0.12
+        self.ready() || self.score >= 0.42 && self.margin >= 0.10 && self.covered >= FAQ_COVERED
     }
 }
 
@@ -310,13 +327,16 @@ impl Knowledge {
     }
 
     pub fn best_faq(&self, question: &str) -> Option<FaqMatch<'_>> {
+        // "Cześć! Kim jesteś?" is a question, not a greeting.
+        let bare = sub(regex!(r"(?i)^\s*(cześć|hej|hejka|siema|witaj|witam|dzień dobry|dobry wieczór)[\s,.!]+(?=\w)"), question, "");
+        let question = bare.as_str();
         let q = stems(question);
         let folded = fold(question);
         let plain = |s: &str| fold(s).chars().filter(|c| c.is_alphanumeric()).collect::<String>();
         let me = plain(&folded);
         // A question made of stop words only ("Kim jesteś?") can still match literally.
         if let Some(e) = self.faq.iter().find(|e| e.questions.iter().any(|x| plain(x) == me)) {
-            return Some(FaqMatch { entry: e, score: 1.0, margin: 1.0 });
+            return Some(FaqMatch { entry: e, score: 1.0, margin: 1.0, covered: 1.0 });
         }
         if q.is_empty() {
             return None;
@@ -327,7 +347,8 @@ impl Knowledge {
         }
         let best = (0..per.len()).max_by(|a, b| per[*a].total_cmp(&per[*b]))?;
         let second = per.iter().enumerate().filter(|(i, _)| *i != best).map(|x| *x.1).fold(0.0, f32::max);
-        (per[best] > 0.0).then(|| FaqMatch { entry: &self.faq[best], score: per[best], margin: per[best] - second })
+        let covered = self.faq_stems.iter().filter(|(i, _)| *i == best).map(|(_, v)| covered(&self.faq_idf, &q, v)).fold(0.0, f32::max);
+        (per[best] > 0.0).then(|| FaqMatch { entry: &self.faq[best], score: per[best], margin: per[best] - second, covered })
     }
 
     /// Passages for the model. A short follow-up ("a ile to trwa?") is searched together with the previous question.
@@ -336,6 +357,12 @@ impl Knowledge {
         if let Some(p) = previous.filter(|_| is_followup(question)) {
             for (s, o) in score.iter_mut().zip(self.index.score(&format!("{p} {question}"))) {
                 *s = s.max(o - 0.02);
+            }
+        }
+        // The closest ready answer always reaches the model, even when it was not close enough to be spoken as it is.
+        if let Some(m) = self.best_faq(question).filter(|m| m.score >= 0.42) {
+            if let Some(i) = self.chunks.iter().position(|c| c.url == "FAQ" && c.title == m.entry.questions[0]) {
+                score[i] = score[i].max(1.0);
             }
         }
         let mut hits: Vec<(f32, usize)> = score
@@ -457,6 +484,13 @@ pub fn _is_followup(q: &str) -> bool {
 mod tests {
     use super::*;
     use std::io::Write;
+
+    #[test]
+    fn a_dated_answer_gives_way_to_the_general_one() {
+        let faq = "## ferie\n? Kiedy ferie?\n! od 2027-02-01 Termin ogłasza ministerstwo.\nOd osiemnastego stycznia.\n";
+        assert_eq!(parse_faq_on(faq, "2027-01-31")[0].answer, "Od osiemnastego stycznia.");
+        assert_eq!(parse_faq_on(faq, "2027-02-01")[0].answer, "Termin ogłasza ministerstwo.");
+    }
 
     #[test]
     fn documents_are_read() {
