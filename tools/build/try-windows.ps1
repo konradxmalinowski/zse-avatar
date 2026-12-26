@@ -37,7 +37,13 @@ function Shot($name) {
   $i.Save("$PWD\result\$name.png")
 }
 $log = "$env:ZSE_DATA_DIR\logs\zse-avatar.log"
-Start-Process "$app\zse-avatar.exe"; Start-Sleep 12; Shot 'first-run'
+# The first start prepares WebView2 and can take long on a cold machine; the log is the first thing the application makes.
+$from = Get-Date
+Start-Process "$app\zse-avatar.exe"
+for ($n = 0; $n -lt 90 -and -not (Test-Path $log); $n++) { Start-Sleep 1 }
+if (-not (Test-Path $log)) { Shot 'first-run'; throw 'program nie wystartowal w 90 s' }
+Write-Host "pierwszy start: $([int]((Get-Date) - $from).TotalSeconds) s"
+Start-Sleep 8; Shot 'first-run'
 Need (Get-Process zse-avatar -ErrorAction SilentlyContinue) 'okno sie zamknelo'
 Ok 'okno dziala (pierwsze uruchomienie)'
 Stop-Process -Name zse-avatar -Force; Start-Sleep 2
