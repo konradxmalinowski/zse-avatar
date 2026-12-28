@@ -50,6 +50,21 @@ fn real_server_starts_streams_stops_and_leaves_nothing() {
     assert!(!std::path::Path::new(&format!("/proc/{pid}")).exists());
     let _ = pid;
 
+    // A stop during loading or warm-up is final: no process stays and none is started on the processor instead.
+    for wait_ms in [0, 200, 1000, 2000, 3000] {
+        std::thread::scope(|sc| {
+            let h = sc.spawn(|| s.start(&rt, &m, "tiny", &p, Default::default(), &"Jesteś pomocny. ".repeat(60)));
+            while s.status().pid.is_none() && !h.is_finished() {
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+            std::thread::sleep(std::time::Duration::from_millis(wait_ms));
+            s.stop();
+            h.join().unwrap().unwrap();
+        });
+        assert_eq!(s.status().state, State::Stopped, "stopped after {wait_ms} ms");
+        assert!(matches!(s.chat("a", "b", 5, &mut |_| true), Err(LlmError::Other(_))), "a process was left after {wait_ms} ms");
+    }
+
     // A damaged file ends in an error with a reason, not in waiting.
     let bad = std::env::temp_dir().join("zse-bad.gguf");
     std::fs::write(&bad, b"GGUF nonsense").unwrap();

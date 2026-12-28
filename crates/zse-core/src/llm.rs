@@ -206,6 +206,10 @@ impl LlamaServer {
                 return Ok(());
             }
         }
+        // `stop` takes the process first and changes the state after it has ended.
+        if self.run.lock().unwrap().is_none() {
+            return Ok(());
+        }
         if let Err(e) = first {
             // A quick error on the card means it cannot compute: use the processor. A slow answer is still an answer.
             if gpu && warm.elapsed() < Duration::from_secs(40) {
@@ -213,10 +217,13 @@ impl LlamaServer {
             }
             logs::warn("llm", format!("rozgrzewka: {e:?}"));
         }
-        logs::info("llm", format!("rozgrzewka {} ms", warm.elapsed().as_millis()));
         let ms = t.elapsed().as_millis() as u64;
         let mut s = self.status.lock().unwrap();
+        if s.state != State::Starting || self.run.lock().unwrap().is_none() {
+            return Ok(());
+        }
         (s.state, s.load_ms) = (State::Ready, Some(ms));
+        logs::info("llm", format!("rozgrzewka {} ms", warm.elapsed().as_millis()));
         logs::info("llm", format!("gotowy: {name} ({}), ładowanie {ms} ms", s.device));
         Ok(())
     }
