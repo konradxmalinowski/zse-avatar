@@ -1,5 +1,14 @@
 # Zmiany
 
+## 2.0.1
+
+- Model językowy rozgrzewa się podczas ładowania, więc pierwsze pytanie nie czeka na przygotowanie karty graficznej
+  (na RTX 5060 zdarzyło się 21 s, teraz ok. 1 s).
+- Mniej błędów w odmianie słów w odpowiedziach modelu i mniej dopowiedzeń o szkole przy pytaniach z wiedzy ogólnej.
+- Nowe gotowe odpowiedzi: firmy przyjmujące na praktyki i pytania zadane po angielsku.
+- Zdania w rodzaju „w dostępnych mi informacjach” są zastępowane zwykłą odmową z numerem sekretariatu.
+- Pomiar karty graficznej nie przepada, gdy Windows zmieni kolejność kart. Po tej aktualizacji program zmierzy ją raz od nowa.
+
 ## 2.0.0
 
 Awatar jest teraz zwykłym programem na Windows i Linux.

@@ -110,20 +110,21 @@ impl LlamaServer {
         self.status().state == State::Ready
     }
 
-    /// Load `model`. Blocks until it can answer. A second caller waits for the first.
-    pub fn start(&self, runtime: &Path, model: &Path, name: &str, p: &Plan, limits: Limits) -> Result<()> {
+    /// Load `model` and let it read `system`, the beginning of every prompt. Blocks until it can answer. A second caller
+    /// waits for the first.
+    pub fn start(&self, runtime: &Path, model: &Path, name: &str, p: &Plan, limits: Limits, system: &str) -> Result<()> {
         let _one = self.starting.lock().unwrap();
         if self.running() {
             return Ok(());
         }
         let t = Instant::now();
         // The previous attempt may have failed because graphics memory ran out: then use the processor.
-        let mut result = self.launch(runtime, model, name, p, limits, p.llm_gpu, t);
+        let mut result = self.launch(runtime, model, name, p, limits, p.llm_gpu, t, system);
         if p.llm_gpu {
             if let Err(e) = &result {
                 logs::warn("llm", format!("karta graficzna: {e:#}; próbuję na procesorze"));
                 self.stop();
-                result = self.launch(runtime, model, name, p, limits, false, t);
+                result = self.launch(runtime, model, name, p, limits, false, t, system);
             }
         }
         if let Err(e) = &result {
@@ -136,7 +137,7 @@ impl LlamaServer {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn launch(&self, runtime: &Path, model: &Path, name: &str, p: &Plan, limits: Limits, gpu: bool, t: Instant) -> Result<()> {
+    fn launch(&self, runtime: &Path, model: &Path, name: &str, p: &Plan, limits: Limits, gpu: bool, t: Instant, system: &str) -> Result<()> {
         let key = secret();
         let port = std::net::TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
         let a = |s: &str| s.to_string();
@@ -191,7 +192,19 @@ impl LlamaServer {
             }
             std::thread::sleep(Duration::from_millis(80));
         }
-        *self.run.lock().unwrap() = Some(Running { daemon, url, key });
+        *self.run.lock().unwrap() = Some(Running { daemon, url: url.clone(), key: key.clone() });
+        // The first request ever compiles shaders, which took 21 s on an RTX 5060. Better now than after a question.
+        let warm = Instant::now();
+        if let Err(e) = stream_chat(&url, &key, system, "Cześć", 1, &mut |_| true) {
+            logs::warn("llm", format!("rozgrzewka: {e:?}"));
+        }
+        let now = self.status(); // notices a process that died
+        match now.state {
+            State::Starting => {}
+            State::Failed => bail!("{}", now.error.unwrap_or_default()),
+            _ => return Ok(()), // stopped by somebody else in the meantime
+        }
+        logs::info("llm", format!("rozgrzewka {} ms", warm.elapsed().as_millis()));
         let ms = t.elapsed().as_millis() as u64;
         let mut s = self.status.lock().unwrap();
         (s.state, s.load_ms) = (State::Ready, Some(ms));
@@ -232,7 +245,7 @@ pub fn stream_chat(
     let other = |e: anyhow::Error| LlmError::Other(e);
     let body = json!({
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-        "stream": true, "temperature": 0.1, "repeat_penalty": 1.1, "max_tokens": max_tokens,
+        "stream": true, "temperature": 0.1, "max_tokens": max_tokens,
         "chat_template_kwargs": {"enable_thinking": false}
     });
     let u = format!("{url}/v1/chat/completions");

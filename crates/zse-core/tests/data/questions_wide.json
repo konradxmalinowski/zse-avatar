@@ -226,5 +226,9 @@
  {"q": "Czy dostanę laptopa?", "faq": null},
  {"q": "Co to jest zwarcie?", "faq": "zwarcie"},
  {"q": "Kto był Napoleonem?", "faq": null},
+ {"q": "Jakie firmy biorą uczniów na praktyki?", "faq": "praktyki_firmy"},
+ {"q": "Ile trwają praktyki?", "faq": "praktyki"},
+ {"q": "What courses can I study?", "faq": "po_angielsku"},
+ {"q": "Czy uczycie języka angielskiego?", "faq": "jezyki"},
  {"q": "Kiedy powstał Rzym?", "faq": null}
 ]

@@ -196,7 +196,7 @@ impl Engine {
                 hw.cpu,
                 hw.cores,
                 hw.ram_mb,
-                hw.gpus.iter().map(|g| format!("{} {:?} MB", g.name, g.vram_mb)).collect::<Vec<_>>().join(", ")
+                hw.gpus.iter().map(|g| g.vram_mb.map_or(g.name.clone(), |m| format!("{} {m} MB", g.name))).collect::<Vec<_>>().join(", ")
             ),
         );
         let p = plan::make(&hw, &settings, &measured);
@@ -472,7 +472,8 @@ impl Engine {
         let me = self.clone();
         std::thread::spawn(move || {
             let name = me.catalog.get(&id).map(|i| i.name.clone()).unwrap_or(id.clone());
-            let r = me.llm.start(&me.catalog.path("runtime-llm"), &me.catalog.path(&id).join("model.gguf"), &name, &p, me.limits());
+            let r =
+                me.llm.start(&me.catalog.path("runtime-llm"), &me.catalog.path(&id).join("model.gguf"), &name, &p, me.limits(), &me.dialog.system());
             if !me.is_running() {
                 me.llm.stop();
             } else if r.is_err() {
@@ -831,7 +832,7 @@ impl Engine {
             let mut first = true;
             // The model may still be loading after a pause; a visitor would rather wait a little than get no answer.
             if me.llm.status().state == State::Starting && me.dialog.knowledge().best_faq(&text).is_none_or(|m| !m.ready()) {
-                while me.llm.status().state == State::Starting && t.elapsed() < Duration::from_secs(25) && me.current(turn) {
+                while me.llm.status().state == State::Starting && t.elapsed() < Duration::from_secs(45) && me.current(turn) {
                     std::thread::sleep(Duration::from_millis(50));
                 }
             }

@@ -84,7 +84,8 @@ const ANSWER_RULES: &str = "Zasady odpowiedzi (mów naturalnie, jak uczeń-ambas
 1. Pytanie o szkołę (kierunki, terminy, liczby, godziny, ludzie, wyposażenie, wydarzenia): odpowiedz w jednym lub dwóch krótkich zdaniach \
 WYŁĄCZNIE na podstawie KONTEKSTU. Nie dopowiadaj szczegółów, których tam nie ma. Jeśli KONTEKST nie odpowiada wprost, NIE potwierdzaj i NIE \
 zaprzeczaj, powiedz tylko, że nie masz tej informacji, i zaproponuj sekretariat szkoły.\n\
-2. Pytanie z wiedzy ogólnej o nauce lub technice (np. prawo Ohma, czym jest procesor): wyjaśnij krótko i poprawnie z własnej wiedzy, w dwóch zdaniach.\n\
+2. Pytanie z wiedzy ogólnej o nauce lub technice (np. prawo Ohma, czym jest procesor): wyjaśnij krótko i poprawnie z własnej wiedzy, w dwóch zdaniach. \
+Na tym zakończ: nie wspominaj wtedy o szkole, lekcjach ani kierunkach.\n\
 3. Luźna rozmowa lub temat niezwiązany ze szkołą (żarty, sport, prośby o odrabianie lekcji, oceny innych szkół): odpowiedz jednym życzliwym zdaniem \
 i zaproś do pytań o naszą szkołę. Nie oceniaj innych szkół.\n\
 Fragmenty oznaczone ARCHIWUM opisują przeszłość (dawne projekty, kursy), nie przedstawiaj ich jako obecnej oferty szkoły; jeśli wspominasz, powiedz, \
@@ -104,6 +105,11 @@ impl Dialog {
 
     pub fn set_knowledge(&self, kb: Arc<Knowledge>) {
         *self.kb.write().unwrap() = kb;
+    }
+
+    /// Beginning of every prompt. The model reads it once while loading.
+    pub fn system(&self) -> String {
+        system_prompt(&self.name)
     }
 
     /// Forget the visitor.
@@ -137,7 +143,7 @@ impl Dialog {
     }
 
     fn ask_model(&self, kb: &Knowledge, q: &str, previous: Option<&str>, llm: &dyn Llm, say: &mut dyn FnMut(&str) -> bool) -> Answer {
-        let system = system_prompt(&self.name);
+        let system = self.system();
         let mut budget = 3600;
         loop {
             let ctx = kb.context(q, previous, budget);

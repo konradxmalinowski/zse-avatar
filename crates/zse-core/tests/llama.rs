@@ -21,7 +21,7 @@ fn real_server_starts_streams_stops_and_leaves_nothing() {
     let s = LlamaServer::default();
     assert!(matches!(s.chat("a", "b", 5, &mut |_| true), Err(LlmError::Other(_))), "not running yet");
     let t = Instant::now();
-    s.start(&rt, &m, "tiny", &p, Default::default()).unwrap();
+    s.start(&rt, &m, "tiny", &p, Default::default(), "Jesteś pomocny.").unwrap();
     println!("start {} ms", t.elapsed().as_millis());
     assert_eq!(s.status().state, State::Ready);
     let pid = s.status().pid.unwrap();
@@ -53,7 +53,7 @@ fn real_server_starts_streams_stops_and_leaves_nothing() {
     // A damaged file ends in an error with a reason, not in waiting.
     let bad = std::env::temp_dir().join("zse-bad.gguf");
     std::fs::write(&bad, b"GGUF nonsense").unwrap();
-    let e = s.start(&rt, &bad, "bad", &p, Default::default()).unwrap_err().to_string();
+    let e = s.start(&rt, &bad, "bad", &p, Default::default(), "").unwrap_err().to_string();
     assert!(e.contains("nie uruchomił się"), "{e}");
     assert_eq!(s.status().state, State::Failed);
 }
