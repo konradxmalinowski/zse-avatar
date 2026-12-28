@@ -262,6 +262,12 @@ pub(crate) mod tests {
         let m = Measured { fingerprint: hw.fingerprint(), live_fps: Some(9.0) };
         let p = make(&hw, &Settings::default(), &m);
         assert!(!p.face_live && p.notes.iter().any(|n| n.contains("9 klatek")));
+        // The same two cards listed the other way round are still the same computer.
+        let mut two = hw.clone();
+        two.gpus.push(Gpu { name: "Druga".into(), vendor: Vendor::Amd, integrated: true, adapter: 1, driver: None, vram_mb: None });
+        let before = two.fingerprint();
+        two.gpus.reverse();
+        assert_eq!(two.fingerprint(), before);
         let other = Measured { fingerprint: "inny komputer".into(), live_fps: Some(9.0) };
         assert!(make(&hw, &Settings::default(), &other).face_live);
 

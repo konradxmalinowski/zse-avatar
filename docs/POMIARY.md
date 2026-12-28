@@ -1,6 +1,6 @@
 # Pomiary i stan sprawdzenia
 
-Stan na 25 grudnia 2026, wersja 2.0.0. Maszyny: Linux z 2 rdzeniami i maszyny GitHuba (Windows, Linux) z 4 wątkami, wszystkie bez karty graficznej.
+Tabele: 25 grudnia 2026, wersja 2.0.0. Pomiary z kartą graficzną są w osobnej części niżej. Maszyny do tabel: Linux z 2 rdzeniami i maszyny GitHuba (Windows, Linux) z 4 wątkami, wszystkie bez karty graficznej.
 To mniej niż w typowym laptopie, więc czasy na zwykłym komputerze powinny być krótsze.
 
 ## Od końca pytania do dźwięku
@@ -68,13 +68,17 @@ Daty (ferie, matury, egzaminy) mają w `faq.md` termin ważności. Po nim awatar
 | Model językowy | prawdziwy `llama-server` z malutkim modelem testowym: start, strumień, przerwanie, uszkodzony plik |
 | Okno | testy jednostkowe i przejście wszystkich widoków z klikaniem w wirtualnym ekranie |
 
+## Na komputerze z kartą (28 grudnia 2026)
+
+Windows 11, Ryzen 5 7600X, 32 GB RAM, RTX 5060 8 GB, Qwen3.5 9B na karcie.
+
+- **Odpowiedzi modelu:** 20 pytań spoza FAQ i podchwytliwych (`zse-tool qa`). Pierwsze zdanie zwykle po 0,8-1,4 s, raz po 5,7 s,
+  bez czasu głosu. W tej próbie bez zmyślonych liczb i nazwisk. Model nadal bywa ogólnikowy i czasem dopowiada coś o szkole.
+- **Render twarzy na żywo:** 8 klatek na sekundę przy 96% obciążenia karty, za mało. Program po kilku sekundach przechodzi na
+  paczkę ruchu (25 klatek) i zapamiętuje pomiar. Większość czasu zajmują sploty trójwymiarowe w DirectML.
+
 ## Czego nie dało się sprawdzić
 
-- **Odpowiedzi prawdziwego Qwen3.5.** Środowisko budowania nie ma dostępu do Hugging Face. Sprawdzona jest cała
-  obsługa modelu, nie jakość tego, co mówi. Przed pokazem: zainstaluj model w programie, zadaj 20 pytań spoza FAQ,
-  porównaj z dokumentami szkoły. Pomoże `zse-tool qa pytania.txt`.
-- **Render twarzy na żywo na karcie graficznej.** Żadna maszyna testowa nie ma karty. Kod jest gotowy, a gdy karta nie
-  wystarcza lub sterownik zawodzi, program ma przejść na paczkę ruchu. Sprawdź: Ustawienia, Awatar, „Na żywo”, licznik klatek na stronie Wydajność.
 - **Dźwięk w Windows.** Maszyny CI nie mają karty dźwiękowej. Mikrofon i głośniki sprawdzono w Linuksie na urządzeniach
   wirtualnych.
 - **Windows 10 i 11 w wersji domowej.** Testy idą na wersjach serwerowych o tym samym jądrze.

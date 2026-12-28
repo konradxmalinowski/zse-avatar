@@ -56,7 +56,7 @@ pub fn polish(answer: &str, r: &Rules) -> String {
         a = c.to_uppercase().collect::<String>() + &a[c.len_utf8()..];
     }
     let meta = regex!(
-        r"(?i)kontek(st|ś)|dostarczon|materiał|w (mojej|naszej) bazie|moim dostępie|mojej wiedzy o szkole|dostępnych (mi )?(danych|informacji|materiałach|dokumentach)|na podstawie (dostępnych|podanych)|w (moich |tych |podanych |dostarczonych )?dokumentach|z (moich |tych |podanych )?dokumentów|skontaktować się z naszymi rodzicami|nazwy plików"
+        r"(?i)kontek(st|ś)|dostarczon|materiał|w (mojej|naszej) bazie|moim dostępie|mojej wiedzy o szkole|dostępnych (mi )?(danych|informacj(i|ach)|materiałach|dokumentach)|na podstawie (dostępnych|podanych)|w (moich |tych |podanych |dostarczonych )?dokumentach|z (moich |tych |podanych )?dokumentów|skontaktować się z naszymi rodzicami|nazwy plików"
     );
     if has(meta, &a) {
         return r.refusal.clone();
@@ -157,6 +157,16 @@ mod tests {
             ["Szkoła jest przy ul. Dolnej.", "Dyrektorem jest mgr inż. Justyna Kunkel.", "Zapraszamy 21.05 o godz. 8.30!"]
         );
         assert_eq!(sentences("Tak. Mamy sześć kierunków."), ["Tak. Mamy sześć kierunków."]);
+    }
+
+    #[test]
+    fn talk_about_sources_is_replaced_by_the_refusal() {
+        let r = Rules::default();
+        for s in ["Niestety, w dostępnych mi informacjach nie ma numeru sali.", "W dostępnych informacjach tego nie ma."] {
+            assert_eq!(polish(s, &r), r.refusal, "{s}");
+        }
+        let fine = "Informacje o rekrutacji są dostępne w sekretariacie.";
+        assert_eq!(polish(fine, &r), fine);
     }
 
     #[test]

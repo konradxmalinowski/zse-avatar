@@ -195,15 +195,12 @@ impl Hardware {
         self.gpus.iter().filter(|g| !g.integrated).max_by_key(|g| g.vram_mb.unwrap_or(0))
     }
 
-    /// Changes when the hardware does; measurements are kept per fingerprint.
+    /// Changes when the hardware does; measurements are kept per fingerprint. Windows lists the cards in an order that
+    /// depends on the display in use, so they are sorted first.
     pub fn fingerprint(&self) -> String {
-        format!(
-            "{}|{}|{}|{}",
-            self.cpu,
-            self.threads,
-            self.ram_mb / 512,
-            self.gpus.iter().map(|g| format!("{}:{:?}", g.name, g.driver)).collect::<Vec<_>>().join(",")
-        )
+        let mut cards: Vec<String> = self.gpus.iter().map(|g| format!("{}:{}", g.name, g.driver.as_deref().unwrap_or("-"))).collect();
+        cards.sort();
+        format!("{}|{}|{}|{}", self.cpu, self.threads, self.ram_mb / 512, cards.join(","))
     }
 }
 

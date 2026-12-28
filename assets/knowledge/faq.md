@@ -101,6 +101,25 @@ Tak! W ramach programu Erasmus plus nasi uczniowie wyjeżdżają na zagraniczne 
 ? Czy są praktyki w firmach?
 W technikum każdy uczeń ma dwieście osiemdziesiąt godzin praktyk zawodowych, czyli po sto czterdzieści godzin w klasie trzeciej i czwartej. To okazja, żeby sprawdzić, jak wygląda prawdziwa praca w wybranym zawodzie.
 
+## praktyki_firmy
+? Jakie firmy przyjmują uczniów na praktyki?
+? W jakich firmach są praktyki?
+? Z jakimi firmami współpracuje szkoła?
+? Gdzie uczniowie odbywają praktyki?
+? W jakich zakładach mogę odbyć praktyki?
+Praktyki odbywają się w firmach i instytucjach w Polsce, a także za granicą. Od lat współpracujemy na przykład z firmą Norautron. Aktualnej listy firm nie mam, więc o miejsca w Twoim zawodzie zapytaj w sekretariacie szkoły.
+
+## po_angielsku
+? What courses do you offer?
+? What can I study here?
+? What can I learn at this school?
+? Do you speak English?
+? Can we talk in English?
+? Tell me about your school.
+? Czy mówisz po angielsku?
+? Czy możemy rozmawiać po angielsku?
+Rozmawiam tylko po polsku. W technikum uczymy sześciu zawodów: technik informatyk, technik programista, technik elektronik, technik automatyk, technik elektryk i technik robotyk. Jeśli wolisz rozmowę po angielsku, zapytaj w sekretariacie szkoły.
+
 ## kontakt
 ? Jaki jest numer telefonu do szkoły?
 ? Jakie są godziny pracy sekretariatu?

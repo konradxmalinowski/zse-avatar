@@ -34,8 +34,8 @@ Jeśli na liście wydań nie ma jeszcze wersji 2, zbuduj program ze źródeł.
 Wypowiedź można przerwać w każdej chwili. Własne dokumenty i odpowiedzi dodaje się w programie. Na stoisko jest pełny
 ekran (F11 albo `--kiosk`) i zapraszanie przechodzących.
 
-Czego nie udało się jeszcze sprawdzić, piszę otwarcie w [pomiarach](docs/POMIARY.md). Najważniejsze: jakość odpowiedzi
-modelu językowego i rysowanie twarzy na żywo na karcie graficznej.
+Czego nie udało się jeszcze sprawdzić, piszę otwarcie w [pomiarach](docs/POMIARY.md). Najważniejsze: rozmowa z żywymi
+ludźmi w głośnej sali. Twarz liczona na żywo jest na razie za wolna nawet na RTX 5060, więc program używa paczki ruchu.
 
 ## Budowanie ze źródeł
 
