@@ -1,6 +1,6 @@
 # Pomiary i stan sprawdzenia
 
-Stan na 25 grudnia 2026, wersja 2.0.0. Maszyny: Linux z 2 rdzeniami i maszyny GitHuba (Windows, Linux) z 4 wątkami, wszystkie bez karty graficznej.
+Tabele: 25 grudnia 2026, wersja 2.0.0. Pomiary z kartą graficzną są w osobnej części niżej. Maszyny do tabel: Linux z 2 rdzeniami i maszyny GitHuba (Windows, Linux) z 4 wątkami, wszystkie bez karty graficznej.
 To mniej niż w typowym laptopie, więc czasy na zwykłym komputerze powinny być krótsze.
 
 ## Od końca pytania do dźwięku

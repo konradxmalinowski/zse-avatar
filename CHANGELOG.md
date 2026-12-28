@@ -8,6 +8,7 @@
 - Nowe gotowe odpowiedzi: firmy przyjmujące na praktyki i pytania zadane po angielsku.
 - Zdania w rodzaju „w dostępnych mi informacjach” są zastępowane zwykłą odmową z numerem sekretariatu.
 - Pomiar karty graficznej nie przepada, gdy Windows zmieni kolejność kart. Po tej aktualizacji program zmierzy ją raz od nowa.
+- Linux: poprawka bezpieczeństwa biblioteki zbus (RUSTSEC-2026-0724).
 
 ## 2.0.0
 

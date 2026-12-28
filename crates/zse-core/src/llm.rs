@@ -195,14 +195,23 @@ impl LlamaServer {
         *self.run.lock().unwrap() = Some(Running { daemon, url: url.clone(), key: key.clone() });
         // The first request ever compiles shaders, which took 21 s on an RTX 5060. Better now than after a question.
         let warm = Instant::now();
-        if let Err(e) = stream_chat(&url, &key, system, "Cześć", 1, &mut |_| true) {
-            logs::warn("llm", format!("rozgrzewka: {e:?}"));
-        }
+        let first = stream_chat(&url, &key, system, "Cześć", 2, &mut |_| true);
         let now = self.status(); // notices a process that died
         match now.state {
             State::Starting => {}
             State::Failed => bail!("{}", now.error.unwrap_or_default()),
-            _ => return Ok(()), // stopped by somebody else in the meantime
+            _ => {
+                // Stopped by somebody else in the meantime, perhaps before there was a process to stop.
+                self.run.lock().unwrap().take();
+                return Ok(());
+            }
+        }
+        if let Err(e) = first {
+            // A quick error on the card means it cannot compute: use the processor. A slow answer is still an answer.
+            if gpu && warm.elapsed() < Duration::from_secs(40) {
+                bail!("rozgrzewka: {e:?}");
+            }
+            logs::warn("llm", format!("rozgrzewka: {e:?}"));
         }
         logs::info("llm", format!("rozgrzewka {} ms", warm.elapsed().as_millis()));
         let ms = t.elapsed().as_millis() as u64;
